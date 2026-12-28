@@ -16,14 +16,14 @@ Which change helps most?
 
 -   A. Put the diff before the digest, so that the diff is cached too.
 -   B. Send the digest as a tool result instead of a cached block.
--   C. Generate the digest in a fixed order and refresh it on a schedule instead of after every merge.
+-   C. Generate the digest in a fixed order and refresh it on a schedule.
 -   D. Add a merge counter to the top of the digest, so the cache can recognise the version.
 
 **E4.2** A review assistant returns findings as JSON through `output_config.format`, and the team also enables citations so each finding can point at the source text it came from. Every request now returns 400.
 
 What is wrong, and what should they do?
 
--   A. Structured output and citations cannot be combined and the pairing returns 400; drop citations and carry file path and line range as fields in the schema instead.
+-   A. The two features cannot be combined; drop citations and add path and line fields.
 -   B. Citations require the `structured-outputs-2025-11-13` beta header when used with a JSON schema.
 -   C. Citations are available only on Claude Fable 5.1, so the service must change model.
 -   D. Citations must be requested through `output_config` rather than on the document block.
@@ -33,7 +33,7 @@ What is wrong, and what should they do?
 What happens, and what is the correct design?
 
 -   A. The request succeeds, but the 1M context window leaves no room for the repository digest, so earlier turns are silently dropped.
--   B. `max_tokens` cannot exceed the 128,000-token output cap on current models, so the request is rejected; the agent must emit the rewrite in hunks or per-file chunks.
+-   B. The request is rejected, because the output cap is 128,000 tokens; emit the rewrite in smaller pieces.
 -   C. `max_tokens` above the cap is silently clamped, so the file comes back truncated with no error.
 -   D. The extended-output beta raises the synchronous cap to 300,000 tokens, so the caller should add that header.
 
@@ -61,7 +61,7 @@ Why?
 -   A. The permitted range on Opus 5.5 is 0 to 1 inclusive, and 0.2 is being sent as a string.
 -   B. Temperature is ignored when extended thinking is active, so the error must come from elsewhere in the request.
 -   C. Temperature must be nested inside `output_config` on current models.
--   D. `temperature` is deprecated from the 4.7 generation onward and any non-default value returns 400; reasoning depth is controlled with `output_config.effort` instead.
+-   D. `temperature` is deprecated, and a non-default value returns 400; use effort instead.
 
 **E4.7** A CI integration sets `thinking: {"type": "enabled", "budget_tokens": 8000}` on Claude Opus 5.5 so that difficult reviews get more reasoning. The requests return 400.
 
@@ -69,7 +69,7 @@ What is the correct configuration?
 
 -   A. Raise `budget_tokens` to at least 1,024 — 8,000 is valid, so the error lies elsewhere in the request.
 -   B. Switch to `thinking: {"type": "adaptive"}` and make `max_tokens` a multiple of 1,024.
--   C. Remove `budget_tokens`: `thinking` with a token budget returns 400 from the 4.7 generation onward, and reasoning depth is set with `output_config.effort`, not inside `thinking`.
+-   C. Remove `budget_tokens`, which returns 400, and set `output_config.effort` instead.
 -   D. Move the `thinking` block into a batch request, where token budgets are still accepted.
 
 **E4.8** A visual-regression step sends full-page screenshots at high resolution to check whether one button is still aligned. Hundreds of pages are checked on every run.
@@ -86,7 +86,7 @@ What is the most effective way to reduce image tokens?
 What constraint does this hit?
 
 -   A. A request may contain at most 20 images in total, so the agent must split the work into two requests.
--   B. Once a request carries more than 20 images, no image dimension may exceed 2,000 pixels; at 2,560 × 1,440 the screenshots must be downscaled or the request split.
+-   B. With more than 20 images, no side may exceed 2,000 pixels; downscale them or split the request.
 -   C. Images longer than 1,568 pixels on any edge are rejected regardless of how many there are.
 -   D. Screenshots must be converted to a lossless format before more than 20 can be attached.
 
@@ -106,7 +106,7 @@ What is wrong?
 -   A. Cache entries cannot be shared between API keys, so cross-tenant reuse is impossible by design.
 -   B. The repository digest should move into the `tools` array, which is cached per tenant.
 -   C. Each tenant should be given its own breakpoint, up to the limit of four.
--   D. Putting a per-tenant block ahead of the shared instructions makes every tenant’s prefix unique from the first token; the shared instructions must come first, with the tenant digest after them.
+-   D. The tenant block comes first, so no two tenants share a prefix.
 
 **E4.12** A repository agent sends the same long prefix on several requests within a few minutes.
 
@@ -123,7 +123,7 @@ Why?
 
 -   A. `input_tokens` already includes cache reads, so the discrepancy must be in output tokens.
 -   B. Cache writes are not billed, so only the reads are missing from the dashboard.
--   C. `input_tokens` counts only the tokens after the last cache breakpoint; total input is `cache_read_input_tokens` + `cache_creation_input_tokens` + `input_tokens`.
+-   C. `input_tokens` counts only the tokens after the last cache breakpoint.
 -   D. Cached tokens are billed to a separate meter that the Messages API does not report.
 
 **E4.14** A monorepo agent connects nine MCP servers and loads all 240 of their tool definitions on every request. Engineers report that the agent often calls a near-miss tool, and the prefix is dominated by definitions.
@@ -131,7 +131,7 @@ Why?
 What is the correct response?
 
 -   A. The request will exceed the platform limit of 10,000 tools and must be split.
--   B. Tool selection accuracy degrades past roughly 30–50 available tools and the definitions crowd the prefix; defer most tools with the tool search tool and keep the three to five most used loaded.
+-   B. Defer most tools with the tool search tool, and keep the three to five most used loaded.
 -   C. MCP tool definitions cannot be cached, so all 240 are reprocessed on every request; move them into the system prompt.
 -   D. Each tool needs its own subagent, so the work should be split across 240 subagent definitions.
 
@@ -142,7 +142,7 @@ How should the service make its Claude calls safe to retry?
 -   A. Send the webhook delivery ID as an `anthropic-idempotency-key` header.
 -   B. Set `custom_id` on the Messages API request so the server deduplicates it.
 -   C. Enable the tool runner beta, which deduplicates retried tool loops.
--   D. The Messages API has no idempotency key, so the service must deduplicate on its own side — keyed on the webhook delivery ID — before it calls the API at all.
+-   D. Deduplicate on the webhook delivery ID before calling the API.
 
 **E4.16** A nightly job writes a one-paragraph explanation for every open lint finding in a monorepo. The findings are simple, there are tens of thousands of them, and developers read the results the next morning.
 
@@ -168,7 +168,7 @@ What should it do?
 
 -   A. Treat 429 as fatal and fail the build, since rate-limit errors are never retryable.
 -   B. Raise `max_tokens`, since output tokens are the usual cause of a 429.
--   C. Honour the `retry-after` header when it is present and back off otherwise; capacity refills continuously under a token bucket, so immediate retries only consume what has just been replenished.
+-   C. Honour `retry-after` when it is present, and back off otherwise.
 -   D. Move to the Batches API, whose requests are exempt from rate limits.
 
 ------------------------------------------------------------------------
@@ -180,7 +180,7 @@ What should it do?
 What is the strongest objection?
 
 -   A. Fable 5.1 cannot be used with the Agent SDK, so the code agents cannot run on it.
--   B. Opus 5.5 is the documented recommended default at \$4/\$20 per MTok, while Fable 5.1 bills \$10/\$50; most of this fleet — commit messages, lint explanations — belongs further down the range, and the model should be chosen per workload.
+-   B. Most of these tasks are simple, so the model should fit each workload.
 -   C. Fable 5.1 does not support tool use, so none of these agents can call tools.
 -   D. Fable 5.1’s context window is too small to hold a repository digest.
 
@@ -200,7 +200,7 @@ What is the right correction?
 -   A. `max` is unavailable on Claude Haiku 5.5, so those requests are returning 400.
 -   B. `max` forces extended thinking on, which is incompatible with structured outputs.
 -   C. Effort is a hard token budget, so `max` will exhaust `max_tokens` on every request.
--   D. Effort trades latency and token cost for reasoning depth within a response; a one-sentence rewrite does not need it. Pick a level per workload — `low` for lookups and rewrites, higher for refactors — and hold it steady, because changing effort between requests restarts the prompt cache.
+-   D. A one-sentence rewrite needs little effort; set a level per workload and keep it.
 
 **E4.22** Which TWO statements about `output_config.effort` are correct? **(Select TWO)**
 
@@ -225,7 +225,7 @@ What is the correct answer?
 
 -   A. None is needed, because dateless identifiers roll forward automatically to the newest minor version.
 -   B. Thirty days.
--   C. At least 60 days’ notice, because a dateless identifier from 4.6 onward is a fixed snapshot and will eventually be retired like any other.
+-   C. At least 60 days’ notice, because the ID is a fixed snapshot that will be retired.
 -   D. Notice is given only to Priority Tier customers.
 
 **E4.25** A capacity plan for a CI integration on Claude Haiku 5.5 assumes that cache reads count toward the input-tokens-per-minute limit, and provisions roughly fifteen times the throughput the team actually needs.
@@ -235,7 +235,7 @@ Is the assumption correct?
 -   A. Yes — every Haiku model counts cache reads toward ITPM.
 -   B. Yes for Haiku 5.5, but only above the long-context threshold.
 -   C. No — no model counts cache reads toward ITPM.
--   D. No — cache reads do not count toward ITPM on Haiku 5.5; Haiku 3.5 is the documented exception. Cache writes and uncached input do count.
+-   D. No for Haiku 5.5, although an older Haiku model does count them.
 
 **E4.26** A CI integration on Claude Haiku 5.5 sends one very small request for each changed line. It hits rate limits at busy times, although it uses only a small part of its token limits.
 
@@ -263,7 +263,7 @@ What is happening, and what helps?
 What is wrong with this?
 
 -   A. `bypassPermissions` is available only in the Python SDK.
--   B. `bypassPermissions` is intended for CI, containers and other isolated environments where the agent’s actions cannot affect anything that matters; on a developer’s working tree, `acceptEdits` — or `dontAsk` with an explicit allow list — gives the same autonomy without removing the guardrails.
+-   B. That mode is meant for isolated environments, not a real working tree.
 -   C. `bypassPermissions` has no effect unless `allowedTools` is left empty.
 -   D. `bypassPermissions` also disables hooks, which is the real risk.
 
@@ -289,7 +289,7 @@ What does the caller receive?
 
 What does the agent see?
 
--   A. The tool does not execute, and Claude receives the hook’s rejection message as the tool result, so it typically tries a different approach or reports that it could not proceed.
+-   A. The tool does not run, and Claude receives the rejection message as the tool result.
 -   B. The query ends with `error_during_execution`.
 -   C. The tool executes and the hook’s message is appended to the result.
 -   D. The rejection is invisible to Claude, which retries the identical call until `max_turns` is reached.
@@ -307,7 +307,7 @@ What does the agent see?
 What is the correct criticism?
 
 -   A. The SDK refuses more than 10 subagents per turn, so the design cannot run as written.
--   B. The depth default of 3 and concurrency default of 20 still permit a large and expensive tree; the run needs `max_budget_usd`, which covers subagent spend, together with explicit `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` and `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` values.
+-   B. The defaults still allow an expensive tree; set `max_budget_usd` and lower caps.
 -   C. Subagent spend is excluded from `total_cost_usd`, so the run cannot be costed at all.
 -   D. Subagents cannot run in parallel, so the design gains nothing over a sequential loop.
 
@@ -318,7 +318,7 @@ What happens?
 -   A. The subagent prompts the user for approval the first time it wants `Edit`.
 -   B. The subagent receives a permission-denied tool result and tries again.
 -   C. The subagent inherits `Edit` from the parent anyway, since `tools` only sets priority.
--   D. `Edit` is not in the subagent’s session at all: Claude works without it, with no prompt and no error.
+-   D. `Edit` is not in the subagent’s session, so there is no prompt and no error.
 
 **E4.35** A code review orchestrator runs style, security and coverage subagents in parallel and wants to track and aggregate their results as they start and finish.
 
@@ -337,7 +337,7 @@ Which hooks are intended for this?
 
 What explains it, and what should they change?
 
--   A. Each clear invalidates the cached prefix from the clear point onward, so frequent small clears pay repeated cache-write costs; set `clear_at_least` so every clear frees enough tokens to justify the invalidation, and use `exclude_tools` for results that must persist.
+-   A. Each clear invalidates the cached prefix; set `clear_at_least` so that each one is worth it.
 -   B. Context editing cannot be combined with prompt caching at all, so caching must be turned off.
 -   C. The trigger must be expressed in `tool_uses` rather than `input_tokens`, which is the only supported form.
 -   D. `keep` must be raised above 3, because below that the agent loses the ability to call tools.
@@ -356,7 +356,7 @@ What does the documentation say?
 Why?
 
 -   A. `keep` defaults to 1 on every model, so the difference must come from elsewhere.
--   B. The default for `keep` is “all” on Opus 4.5 and later, Sonnet 4.6 and later, Haiku 5.5 and later, and the Fable and Mythos models, but only the last turn on earlier models; a service spanning tiers should set `keep` explicitly.
+-   B. The default for `keep` depends on the model, so it should be set explicitly.
 -   C. `keep` accepts only integers, so the string “all” is invalid and silently ignored.
 -   D. Thinking blocks cannot be cleared on current models, so the strategy is a no-op there.
 
@@ -375,7 +375,7 @@ What is wrong?
 -   A. The system prompt is capped at 100,000 tokens, which the agent will exceed.
 -   B. File content in the system prompt is not billed as input, so the cost model is wrong rather than the design.
 -   C. System prompts cannot carry `cache_control`, so nothing is ever cached.
--   D. The system prompt sits above messages in the invalidation hierarchy, so appending to it invalidates the whole prefix on every file read; file content belongs in tool results, where context editing can clear it and the prefix above stays cached.
+-   D. Each append to the system prompt invalidates the prefix; file content belongs in tool results.
 
 **E4.41** A long-running refactoring agent should write down what it has established before older tool results are cleared from its context.
 
@@ -396,7 +396,7 @@ What changed?
 
 -   A. The server must downgrade its protocol version header to the previous revision.
 -   B. Session state must now be carried in a cookie set during `initialize`.
--   C. The revision is stateless: `server/discover` replaces the `initialize` handshake and request-scoped state travels in per-request `_meta`; sampling and logging are deprecated.
+-   C. The revision is stateless, and `server/discover` replaces `initialize`.
 -   D. Stateful servers must register a webhook so the client can reconnect them.
 
 **E4.43** A Python MCP server for a code index is being upgraded to the current revision. Which class does the server now subclass or instantiate?
@@ -430,7 +430,7 @@ Which description is accurate?
 -   A. Both variants take natural-language queries; the regex variant simply compiles them into patterns.
 -   B. The regex variant allows patterns up to 500 characters and the BM25 variant queries up to 200.
 -   C. Only the BM25 variant searches argument names and descriptions; the regex variant matches tool names alone.
--   D. The regex variant takes case-insensitive `re.search()` patterns up to 200 characters and the BM25 variant takes natural-language queries up to 500 characters; both search tool names, descriptions, argument names and argument descriptions.
+-   D. The regex variant takes patterns, the BM25 variant takes natural language, and both search the same fields.
 
 ------------------------------------------------------------------------
 
@@ -441,7 +441,7 @@ Which description is accurate?
 What is the correct criticism?
 
 -   A. Pull request descriptions are sanitised by the forge, so no action is needed.
--   B. Content from a fork is untrusted third-party input: it must be delimited and labelled as data, and the agent should run with a minimal explicit allow list rather than general `Bash` access.
+-   B. Text from a fork is untrusted: label it as data, and give the agent a minimal allow list.
 -   C. The agent should run with `bypassPermissions` so that the human reviewer is never interrupted.
 -   D. The risk is removed by raising `output_config.effort` to `max` so the model reasons past any injected instruction.
 
@@ -449,7 +449,7 @@ What is the correct criticism?
 
 -   A. It deletes any matched pattern from the subagent’s message.
 -   B. It rewrites permission-configuration mentions to a safe placeholder.
--   C. It neutralises control-tag imitations in place by inserting a backslash, escapes turn markers such as a leading `Human:` with a backslash before the colon, leaves permission-configuration mentions as written, and prepends a `[harness: ...]` marker line for the first two kinds of match.
+-   C. It neutralises imitated tags and turn markers in place and adds a marker line.
 -   D. It blocks delivery of the subagent’s final message entirely whenever any pattern matches.
 
 **E4.49** Which TWO statements about hardening a code agent for CI are correct? **(Select TWO)**
@@ -467,7 +467,7 @@ What is the problem?
 -   A. CLAUDE.md is loaded only in interactive sessions, so a CI run will never see the token and the deploys will fail.
 -   B. The token is safe because CLAUDE.md content is prompt-cached rather than transmitted in full on every request.
 -   C. The token should be moved to `.claude/settings.local.json`, which is never transmitted to the API.
--   D. CLAUDE.md is loaded as project memory and re-injected with every request, so the token reaches every session, every subagent and every transcript; it must be removed and read from the environment or a secret store at the point of use.
+-   D. The token is sent with every request and reaches every transcript; read it from a secret store instead.
 
 ------------------------------------------------------------------------
 
@@ -477,7 +477,7 @@ What is the problem?
 
 What is the correct answer?
 
--   A. Custom slash commands are now merged into skills, so the workflow should be authored as a skill; it remains invocable by name.
+-   A. Custom commands are now merged into skills, so write it as a skill.
 -   B. Custom slash commands remain a separate feature and can only live in `.claude/commands/`.
 -   C. Slash commands were removed with no replacement, so the checklist must move into CLAUDE.md.
 -   D. Slash commands can only be defined in managed policy settings.
@@ -488,7 +488,7 @@ Why?
 
 -   A. Local settings are the highest precedence, so the rule should work and the file must be malformed.
 -   B. Project settings override local settings, so the rule belongs in `.claude/settings.json`.
--   C. Managed settings deployed by the organisation take precedence over command-line arguments, local project settings, shared project settings and user settings, so a managed deny cannot be overridden locally.
+-   C. Managed settings take precedence over every local setting.
 -   D. Permission rules are not read from local settings at all.
 
 ------------------------------------------------------------------------
@@ -500,6 +500,6 @@ Why?
 What is the explanation?
 
 -   A. `total_cost_usd` excludes cache reads, so the figure is always low.
--   B. `usage` covers only the main agent loop; whole-tree token and cost accounting comes from `modelUsage` (`model_usage` in Python), and in Python those fields are optional and may be `None`.
+-   B. `usage` covers only the main agent loop; the whole tree is reported in `modelUsage`.
 -   C. `usage` is populated only on the `success` subtype, so failed runs contribute nothing.
 -   D. Subagent spend is reported on each subagent’s own `ResultMessage` and must be summed by the caller, because nothing aggregates it.

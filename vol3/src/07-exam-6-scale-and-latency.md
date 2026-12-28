@@ -13,7 +13,7 @@ Every scenario in this exam is set in consumer-scale, latency-critical engineeri
 What is wrong?
 
 -   **A.** Fast mode is not available with the Message Batches API, so the streaming path and the background path now behave differently.
--   **B.** Fast mode raises output tokens per second and explicitly does not improve time to first token; TTFT is driven by the uncached prompt the model must process before generating, so the work belongs in cache hit rate, prefix size and model tier.
+-   **B.** Fast mode does not improve time to first token, which depends on the uncached prompt and the model tier.
 -   **C.** Fast mode has a dedicated rate limit separate from standard Opus limits, and the endpoint is being throttled against it.
 -   **D.** Switching between fast and standard speed invalidates the prompt cache, so the endpoint is paying a cache write it did not pay before.
 
@@ -41,7 +41,7 @@ What is happening?
 
 -   **A.** The 20-block lookback window cannot reach a breakpoint placed at the start of the system prompt.
 -   **B.** A single top-level `cache_control` consumes one of four breakpoint slots, which the endpoint has already used.
--   **C.** 300 tokens is below the 512-token minimum cacheable length on current models, so the prompt is processed without caching and no error is returned; `cache_creation_input_tokens` and `cache_read_input_tokens` will both be 0.
+-   **C.** The prefix is below the 512-token minimum, so it is processed without caching and without an error.
 -   **D.** The default 5-minute TTL expires between requests at this endpoint’s arrival rate.
 
 **E6.5.** To create headroom against output-token-per-minute throttling at peak, a team clamps `max_tokens` to 256 on every request across a consumer endpoint. Answers are now truncated and the throttling is unchanged.
@@ -49,7 +49,7 @@ What is happening?
 What is wrong?
 
 -   **A.** ITPM is estimated when a request starts and adjusted to the actual count during the request, so the clamp affects the wrong limit.
--   **B.** `max_tokens` does not factor into OTPM, which is evaluated in real time against tokens actually produced; the clamp buys no rate-limit headroom and only truncates output.
+-   **B.** `max_tokens` does not count toward OTPM, so the clamp only truncates output.
 -   **C.** The `anthropic-ratelimit-*-remaining` token headers are rounded to the nearest thousand, so the measurement that motivated the clamp was too coarse.
 -   **D.** The `tokens-*` headers report the most restrictive limit in effect, which may be ITPM rather than OTPM.
 
@@ -75,7 +75,7 @@ Which change is most likely to remove the delay?
 
 What explains it?
 
--   **A.** Changing `output_config.effort` between requests restarts the prompt cache; the `mid-conversation-output-config-2026-07-01` beta preserves it, and otherwise effort should be fixed for the life of a thread.
+-   **A.** Changing `output_config.effort` between requests restarts the prompt cache.
 -   **B.** `claude-sonnet-5-5` defaults to `high` effort, so the `"low"` requests are the ones diverging from the default.
 -   **C.** Setting effort explicitly to the model’s own default does not invalidate the cache.
 -   **D.** Effort belongs in `output_config` rather than inside `thinking`, and a misplaced value is silently ignored.
@@ -94,7 +94,7 @@ What is wrong with the review?
 What is wrong?
 
 -   **A.** HTTP 529 `overloaded_error` indicates capacity rather than a rate limit, and the client does not distinguish it.
--   **B.** The Messages API has no idempotency key, so a request that completed server-side after the client gave up is billed and generated again on retry; deduplication must be keyed in the application.
+-   **B.** The API has no idempotency key, so the retry is a second billed request; deduplicate in the application.
 -   **C.** The `retry-after` header must be honoured, and a fixed 5-second client timeout ignores it.
 -   **D.** The SDK already retries twice by default, so the client’s retry is the third attempt.
 
@@ -111,7 +111,7 @@ What must change for the move to be safe?
 
 What explains it?
 
--   **A.** Switching between fast and standard speed invalidates the prompt cache, so the fallback turn reprocesses the whole prefix at write prices and the session never recovers its hit rate; pinning one speed per session avoids it.
+-   **A.** Switching between fast and standard speed invalidates the prompt cache, so the prefix is written again.
 -   **B.** Fast mode has a dedicated rate limit with its own `anthropic-fast-*` headers, which the client is not reading.
 -   **C.** `max_retries=0` also disables retries for transient 5xx and overloaded errors, which must be handled separately.
 -   **D.** `usage.speed` reports which speed actually served the request, and the client is not recording it.
@@ -140,14 +140,14 @@ What should it do instead?
 -   **A.** Prefill an assistant turn with the text already received, so the model continues from that point.
 -   **B.** Raise `max_tokens` so the generation has room to complete before the connection drops.
 -   **C.** Fall back to a non-streaming request, which completes in one round trip and cannot be interrupted partway.
--   **D.** Resume with a user-message continuation carrying what was already delivered, which is the resumption form for 4.6 and later models — noting that tool-use and thinking blocks are not partially recoverable, so a break inside one must restart from the last complete block.
+-   **D.** Resume with a user message that carries the text already delivered, from the last complete block.
 
 **E6.16.** A chat endpoint adds a new `cache_control` breakpoint at the end of every turn, “so the tail of the conversation always stays warm”. After a few turns, requests start returning HTTP 400.
 
 What is wrong?
 
 -   **A.** The 20-block lookback window is exceeded once the conversation grows past 20 blocks.
--   **B.** A prompt may carry at most four breakpoints, and a fifth returns 400; a small fixed set of breakpoints plus the 20-block lookback is the intended pattern.
+-   **B.** A prompt may carry at most four breakpoints, so the fifth one returns 400.
 -   **C.** One-hour entries must precede five-minute entries, and turn-by-turn breakpoints interleave them.
 -   **D.** Cache writes count toward ITPM, so a breakpoint per turn exhausts the input-token limit.
 
@@ -184,7 +184,7 @@ How should the average cost per request be modelled?
 
 What must the reviewer say?
 
--   **A.** Fable 5.1 is the slowest tier, defaults to `high` effort, costs \$10/\$50 per MTok, and fast mode is not available on it; a high-volume, latency-critical suggestion path belongs on Haiku 5.5 or Sonnet 5.5.
+-   **A.** Fable 5.1 is the slowest and most expensive model; this path belongs on Haiku 5.5 or Sonnet 5.5.
 -   **B.** All four current models offer a 1M context window and 128K maximum output, so context is not the differentiator here.
 -   **C.** Fable 5.1 has adaptive thinking that is always on, which the endpoint cannot disable.
 -   **D.** Effort can be lowered to `low`, which narrows the latency gap against the smaller models.
@@ -196,7 +196,7 @@ Which fact explains both observations?
 -   **A.** Cache reads are 0.05x of base on both models, so the caching saving the projection assumed does not materialise.
 -   **B.** Both models have a 1M context window, so the prompt is processed identically and the difference must lie in the client.
 -   **C.** Fast mode is not available on Sonnet 5.5, so the throughput the endpoint previously had is lost.
--   **D.** Sonnet 5.5 defaults to `high` effort while Opus 5.5 defaults to `medium`, so leaving effort unspecified produces more reasoning output on Sonnet 5.5 — more output tokens, billed and generated.
+-   **D.** Sonnet 5.5 defaults to `high` effort and Opus 5.5 to `medium`, so the new model produces more output.
 
 **E6.22.** (Select TWO) Which two statements about `speed: "fast"` are correct for a consumer-scale deployment?
 
@@ -221,7 +221,7 @@ What explains it?
 
 -   **A.** Cache reads do not count toward ITPM, so the rate-limit headroom masked the cost increase until it was large.
 -   **B.** Context editing could trim the history server-side, which the endpoint is not using.
--   **C.** On some requests the total prompt — including cache reads and writes — crosses 100,000 tokens, and those requests pay 5x on both input and output, with the tier decided per request.
+-   **C.** Some requests now pass 100,000 tokens in total, and those pay the higher rate on input and output.
 -   **D.** Haiku 5.5 has a 1M context window, so the history fits and the cost increase must come from output.
 
 **E6.25.** (Select THREE) Which three statements about cache-read pricing are correct?
@@ -237,7 +237,7 @@ What explains it?
 
 Which choice is correct and why?
 
--   **A.** Haiku 5.5, because at parity it is 40x cheaper on both input and output and is the fastest tier; the only caution is to keep prompts below the 100,000-token threshold, which this workload already does.
+-   **A.** Haiku 5.5, because at equal quality it is far cheaper and faster, and the prompts stay short.
 -   **B.** Opus 5.5 at `low` effort, because a larger model at reduced effort degrades more gracefully under unusual input.
 -   **C.** Opus 5.5, because `low` effort reduces output tokens enough to close the price gap.
 -   **D.** Haiku 5.5, because it is the only current model on which fast mode is available.
@@ -249,7 +249,7 @@ What must the reviewer say?
 -   **A.** The Models API exposes a `line` field that should be read rather than parsing the model ID.
 -   **B.** Lifecycle status is published on the model deprecations page, which the team should monitor.
 -   **C.** Anthropic commits to a minimum of 60 days’ notice before deprecation, which is enough time to react.
--   **D.** Dateless IDs on 4.6 and later are fixed snapshots rather than aliases, so this never auto-upgrades; a migration has to be planned, with the 60-day minimum deprecation notice as the outer bound on reaction time.
+-   **D.** Dateless IDs are fixed snapshots, so nothing upgrades by itself; plan the migration.
 
 ## Section 3 — Agents and Workflows
 
@@ -258,7 +258,7 @@ What must the reviewer say?
 What explains both symptoms?
 
 -   **A.** Default subagent depth is 3, so most of the fan-out never runs.
--   **B.** Default subagent concurrency is 20, so the remaining children queue rather than running in parallel; and each child is a full request, so the fan-out multiplies ITPM consumption per user request.
+-   **B.** Only 20 subagents run at once, and each one adds its own input tokens.
 -   **C.** Subagents inherit the parent’s permission mode, so their tool calls are denied and retried.
 -   **D.** `max_turns` counts tool-use turns only, so the subagents exceed their turn budgets.
 
@@ -275,7 +275,7 @@ What should the team answer?
 
 What is happening, and what is the fix?
 
--   **A.** Every clearing event invalidates the cached prefix, so the next request pays a cache write over a very large prefix — that is the spike. Set `clear_at_least` so each clearing recovers enough to be worth the write, and raise the trigger.
+-   **A.** Each clearing invalidates the cached prefix and forces a large write; set `clear_at_least` and raise the trigger.
 -   **B.** The default `keep` of 3 tool uses is discarding results the agent then re-fetches.
 -   **C.** `context_management.applied_edits` appears in the final `message_delta`, so the spikes are only visible after the fact.
 -   **D.** The token counting endpoint reports `original_input_tokens` alongside `input_tokens`, which the team should use to preview savings.
@@ -293,13 +293,13 @@ What is happening, and what is the fix?
 -   **A.** The turn continues server-side while the approval is pending, so the request’s latency is unbounded.
 -   **B.** The deferral is resolved by resending the request with `permissionMode` relaxed.
 -   **C.** Deferral adds a fixed, bounded delay and is therefore safe inside a request-scoped budget.
--   **D.** The turn ends and the application must hold the message history and resume later with a `tool_result`, so the wait is unbounded in wall-clock terms; deferral belongs in an asynchronous flow, not on a request with a p99 budget.
+-   **D.** The turn ends until the application resumes it, so it does not suit a p99 budget.
 
 **E6.33.** A consumer agent is deployed with no `max_turns` set and a 2-second p99 budget on the user-visible request. Median latency is fine; the tail is terrible and unbounded.
 
 What is wrong?
 
--   **A.** Without `max_turns`, a single request can run through an arbitrary number of tool-use turns, each a full model round trip, so the tail has no ceiling; cap `max_turns` — which counts tool-use turns only — and degrade gracefully when it is reached.
+-   **A.** Nothing limits the number of tool-use turns, so the tail has no ceiling; set `max_turns`.
 -   **B.** `max_budget_usd` should be used instead, since it bounds cost and latency together.
 -   **C.** Default subagent concurrency is 20, which bounds the fan-out but not the depth.
 -   **D.** Permission prompts are blocking, and without a mode the agent will wait for a callback that never answers.
@@ -317,7 +317,7 @@ What is the best redesign?
 
 What explains it?
 
--   **A.** Hooks run before every other step in the permission flow and on every tool call, so the hook’s latency lands on the critical path of every turn, multiplied by the number of turns; cache the decision locally and scope the hook to the tools that need it.
+-   **A.** The hook runs on every tool call, so its latency is added again on every turn.
 -   **B.** A hook that returns `allow` does not skip the deny and ask rules, so each call is evaluated twice.
 -   **C.** Hook denies apply even in `bypassPermissions`, which forces the session out of its fast path.
 -   **D.** The hook runs in a subprocess whose startup cost exceeds the policy service’s response time.
@@ -346,7 +346,7 @@ Which prompt change is most likely to work?
 What explains it?
 
 -   **A.** Toggling web search changes the tool definitions, which invalidates the tools cache and everything after it.
--   **B.** Toggling web search or citations preserves the tools cache but invalidates the system and message caches, because the hierarchy runs tools → system → messages; the toggle must be held constant for the life of a thread.
+-   **B.** The toggle invalidates the system and message caches, so it must stay constant for a whole thread.
 -   **C.** The corpus exceeds the 20-block lookback window once the history grows.
 -   **D.** Web search results are appended above the breakpoint, changing the cached prefix.
 
@@ -363,7 +363,7 @@ Which statement is correct?
 
 What is wrong?
 
--   **A.** Changing `output_config.format` invalidates the prompt cache for that thread, so every variant switch pays a cache write; the variants should run on disjoint traffic with sticky assignment.
+-   **A.** Changing `output_config.format` invalidates the cache; give each user one fixed variant.
 -   **B.** Compiled grammars are cached for 24 hours from last use, so both variants stay compiled.
 -   **C.** Structured output injects an additional system prompt describing the format, which adds input tokens.
 -   **D.** Required properties appear first in the output, in schema order, followed by optional ones.
@@ -375,7 +375,7 @@ Which statement is correct?
 -   **A.** Thinking-block clearing is the main source of cache invalidation and should be disabled.
 -   **B.** `clear_at_least` applies to both strategies and should be set on each.
 -   **C.** Both strategies invalidate the cache equally, so the trigger should be raised on both.
--   **D.** On Opus 5.5, server-side context management never invalidates thinking blocks, so thinking clearing defaults to keeping all turns there; the cache-invalidating cost comes from tool-result clearing, which is where `clear_at_least` belongs.
+-   **D.** Tool-result clearing causes the cache cost, so `clear_at_least` belongs there.
 
 ## Section 5 — Tools and MCPs
 
@@ -402,7 +402,7 @@ What is wrong?
 
 -   **A.** Forced `tool_choice` raises the injected tool-use system prompt from 286 to 406 tokens.
 -   **B.** A `tool_choice` change invalidates the message-level cache.
--   **C.** Forced `tool_choice` — `any` and `tool` alike — returns 400 on current models; where the goal is a guaranteed machine-readable shape, `output_config.format` is the mechanism.
+-   **C.** Forced `tool_choice` returns 400 on current models; use `output_config.format`.
 -   **D.** Strict tool use validates the arguments but not whether a tool is called at all.
 
 **E6.45.** An MCP search tool returns 40 results with the full text of each document. The agent usually needs two of them. p99 latency and cost both climb steadily across a session.
@@ -412,11 +412,11 @@ What is the principal defect?
 -   **A.** Context editing can clear old tool results once the trigger is reached.
 -   **B.** A consecutive run of `tool_result` blocks counts as one lookback position.
 -   **C.** Haiku 5.5 and the other current models have a 1M context window, so the results fit.
--   **D.** The tool result enters the prompt on the next turn, after the last breakpoint, so it is billed at the full input rate and reprocessed on every subsequent turn; the tool should return identifiers and short snippets, with full text fetched on demand.
+-   **D.** The full documents are billed again on every later turn; return short snippets.
 
 **E6.46.** A team wants to auto-approve every tool from one MCP server named `search` and nothing else. Which statement is correct?
 
--   **A.** Allow rules accept tool-name globs only after a literal `mcp__<server>__` prefix with a glob-free server segment, so `mcp__search__*` works while `mcp__*` is ignored with a startup warning and auto-approves nothing.
+-   **A.** `mcp__search__*` works, because the server name is literal; `mcp__*` is ignored.
 -   **B.** `allowed_tools=["mcp__*"]` auto-approves every MCP tool and must be narrowed with a deny rule.
 -   **C.** Allow rules do not support globs at all, so each tool must be listed by its full name.
 -   **D.** `allowed_tools=["*"]` auto-approves every tool, which is the broader form of the same rule.
@@ -428,7 +428,7 @@ What is the principal defect?
 What is wrong?
 
 -   **A.** `metadata.user_id` is capped at 512 characters, and some email addresses will exceed it.
--   **B.** `metadata.user_id` is an abuse-detection field supplied by the caller and carries no authentication; scoping must come from the server-side session, and the field should carry an opaque stable surrogate rather than an email address.
+-   **B.** `metadata.user_id` is not authenticated; access must be scoped by the server-side session.
 -   **C.** `metadata.user_id` is not a Usage and Cost API grouping dimension, so per-user cost reporting will not work.
 -   **D.** The field is echoed in the response, which widens where the email appears.
 
@@ -438,7 +438,7 @@ What must the reviewer say?
 
 -   **A.** Client-side calls cannot use streaming, so the perceived-latency gain is lost.
 -   **B.** Rate limits are enforced per organization, so a mobile fleet will exhaust them.
--   **C.** An embedded key is extractable from the app, after which any holder can spend against the organization’s limits and quota; the key stays server-side and the hop is accepted, with streaming used to recover perceived latency.
+-   **C.** A key in the app can be extracted and misused, so it must stay on the server.
 -   **D.** The `anthropic-workspace-id` header would be set by the client, which breaks cost attribution.
 
 **E6.49.** (Select TWO) A consumer agent summarises web pages the user chooses. Which two are sound defences?
@@ -456,7 +456,7 @@ What should the endpoint do?
 -   **A.** Honour `retry-after` and lengthen the backoff, since the limit resets continuously.
 -   **B.** Treat the 429 as a 529 `overloaded_error` and shed load until capacity returns.
 -   **C.** Raise `max_retries` so transient throttling is absorbed.
--   **D.** Check `error.details.error_code == "enforced_spend_limit_reached"` and, on a match, fail over immediately to a degraded non-model path: that 429 carries no `retry-after` and is never retryable, so retrying it at this request rate only amplifies the outage.
+-   **D.** Recognise the spend-cap error code and fail over at once to a non-model path.
 
 ## Section 7 — Claude Code
 
@@ -464,7 +464,7 @@ What should the endpoint do?
 
 What is wrong?
 
--   **A.** `allowed_tools` does not constrain `bypassPermissions`: unlisted tools match no allow rule, fall through to the permission mode, and are approved there. To block a tool in that mode, put its bare name in `disallowed_tools`, which removes the definition from the request.
+-   **A.** `allowed_tools` does not restrict this mode; blocked tools must be named in `disallowed_tools`.
 -   **B.** `allowed_tools` entries must be scoped, so the bare names are ignored.
 -   **C.** `bypassPermissions` refuses to start outside a recognised sandbox, so the session should not have run at all.
 -   **D.** Hooks are not executed in `bypassPermissions` mode, so the job’s guard hook never ran.
@@ -474,7 +474,7 @@ What is wrong?
 What happened?
 
 -   **A.** `auto` mode is unavailable in the Agent SDK and was never active.
--   **B.** The session changed to `default` mode when the unsupported model was set, emitting a `system` message with subtype `status`; switching the model back does not restore `auto`, which must be re-set with `setPermissionMode("auto")`.
+-   **B.** The session fell back to `default` mode, and switching the model back does not restore `auto`.
 -   **C.** `setModel()` resets all allow rules, so every call now falls through.
 -   **D.** The classifier in `auto` mode is itself a model call, and it failed silently on the unsupported model.
 
@@ -486,5 +486,5 @@ What is wrong with the eval?
 
 -   **A.** 10,000 requests is too small a sample for a p99 measurement.
 -   **B.** Wall-clock time includes network time, which the eval cannot attribute.
--   **C.** A mean of an end-to-end number hides the tail the budget is written against, and it collapses two quantities that move independently; time to first token and output tokens per second must be measured separately at p99, because fast mode, cache hit rate, effort and prompt shape each move only one of them.
+-   **C.** A mean hides the tail; time to first token and output speed must be measured separately at p99.
 -   **D.** The eval does not record `usage.speed`, so fast-mode and standard requests are mixed in the same distribution.

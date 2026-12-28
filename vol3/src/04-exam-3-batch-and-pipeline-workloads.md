@@ -24,7 +24,7 @@ What explains it?
 What is wrong with this design?
 
 -   A. Determinism should instead be pursued by pinning a dated model snapshot ID, which the request does not do.
--   B. Every request fails, because `temperature` is no longer accepted on this model generation; because batch `params` are validated asynchronously, the team learns this only after the batch finishes.
+-   B. Every request fails on `temperature`, and the team learns this only after the batch has finished.
 -   C. `temperature: 0` is advisory rather than binding, so the run will still vary between reruns and the engineer should add a fixed seed.
 -   D. The batch should have used `top_k: 1`, which is the supported way to remove sampling variance on current models.
 
@@ -73,7 +73,7 @@ What should the team do instead?
 -   A. Split the work into 100 smaller batches and poll each one, since streaming is only rejected above a certain batch size.
 -   B. Enable the extended-output beta header, which re-enables streaming for batch requests.
 -   C. Set `speed: "fast"` instead, which provides incremental delivery for batch requests.
--   D. Remove `stream` — it is not a supported batch parameter — and stream the `.jsonl` at `results_url` instead, polling the batch for `request_counts` to drive the progress bar.
+-   D. Remove `stream`, poll `request_counts` for progress, and stream the results file at the end.
 
 **E3.8** A nightly enrichment job on Claude Haiku 5.5 sends prompts that are slightly longer than 100,000 tokens. An engineer puts most of each prompt behind a cache breakpoint and expects the requests to return to the base rate.
 
@@ -88,7 +88,7 @@ Will this work?
 
 What is the correct approach?
 
--   A. Remove the prefill — it is rejected on this model generation — and declare the shape with `output_config.format` using a `json_schema`.
+-   A. Remove the prefill and declare the shape with `output_config.format`.
 -   B. Keep the prefill but move it into the system prompt, where assistant-style text is still accepted.
 -   C. Add the `structured-outputs-2025-11-13` beta header, which re-enables assistant prefill for JSON.
 -   D. Force a `tool_choice` of the emitting tool, which is the documented replacement for prefill.
@@ -108,7 +108,7 @@ What is the single most effective change?
 
 -   A. Add three more breakpoints inside the corpus so that each one refreshes the others.
 -   B. Resubmit as 90 batches of 1,000 requests so that each batch finishes inside the default lifetime.
--   C. Set `"ttl": "1h"` on the breakpoint, the documented recommendation for batches that share a long prefix, so entries survive the gaps between bursts.
+-   C. Set `"ttl": "1h"` on the breakpoint, so that entries survive the gaps between bursts.
 -   D. Move the corpus out of the system prompt and into the first user message, which extends the entry’s lifetime.
 
 **E3.12** A streaming enrichment service on Claude Sonnet 5.5 keeps reaching its input-tokens-per-minute limit. Every request repeats the same long instructions ahead of a short row of data. Nothing is cached.
@@ -127,7 +127,7 @@ What is the correct answer?
 -   A. Send the same `anthropic-idempotency-key` header on the retry; the server deduplicates on it for 24 hours.
 -   B. Set the same `custom_id` values on both submissions; the server rejects a batch whose IDs duplicate a live batch.
 -   C. Pass the first batch’s ID as `parent_batch_id` on the retry, which resumes rather than duplicates it.
--   D. There is no idempotency key on the Messages API; before retrying, list the workspace’s batches and reconcile against the pipeline’s own submission ledger of deterministic `custom_id` values.
+-   D. The API has no idempotency key; check the workspace’s batches against your own ledger before retrying.
 
 **E3.14** A reporting pipeline sends full dashboard screenshots to Claude, but each narrative summary concerns a single chart. Image tokens dominate the input cost.
 
@@ -154,7 +154,7 @@ What is wrong?
 -   A. `"ended"` is reported before results are written, so the download races the server and truncates.
 -   B. The pipeline should poll `ended_at` instead, which is set only once every request has succeeded.
 -   C. Error results are written to a second file that the pipeline never fetches.
--   D. `"ended"` means only that processing has finished, not that it succeeded; the pipeline must read `request_counts` and each result’s `result.type` and route anything other than `succeeded` to a retry or quarantine path.
+-   D. `"ended"` does not mean succeeded; the pipeline must check each result’s `result.type`.
 
 **E3.17** A batch enrichment step gives Claude the web fetch server tool so it can pull public reference pages. Some results come back with `stop_reason: "pause_turn"` and no final answer.
 
@@ -162,7 +162,7 @@ How should the pipeline handle them?
 
 -   A. Treat them as expired and resubmit the original request unchanged.
 -   B. Increase `max_tokens`, since `pause_turn` signals that the output limit was reached mid-tool-loop.
--   C. Submit a follow-up request — batch or synchronous — whose messages include the paused assistant content, so the loop continues from where it stopped.
+-   C. Submit a follow-up request that includes the paused assistant content.
 -   D. Disable the server tool in batch, where server tools are unavailable, and move those rows to a synchronous path.
 
 **E3.18** A finance analyst reports that a nightly batch spent slightly more than the workspace’s configured spend limit.
@@ -170,7 +170,7 @@ How should the pipeline handle them?
 What is the correct interpretation?
 
 -   A. The spend limit applies per batch rather than per workspace, so two batches in one night can each spend up to the limit.
--   B. Batches can exceed a workspace spend limit slightly because of concurrency; the overshoot is expected behaviour rather than a billing fault.
+-   B. Concurrency lets batches exceed a workspace spend limit slightly; this is expected behaviour.
 -   C. The limit was evaluated against list prices and the batch discount was applied afterwards, producing a paper overshoot only.
 -   D. Cache writes are excluded from spend-limit accounting, which is where the difference came from.
 
@@ -194,13 +194,13 @@ What is wrong with that documentation?
 -   A. Both stages default to `medium`, not `high`.
 -   B. Effort has no default; omitting it disables reasoning entirely.
 -   C. Both stages default to `high`, but only when extended thinking is also enabled.
--   D. Opus 5.5 defaults to `medium` while Sonnet 5.5 defaults to `high`, so the two stages are not running at the same effort.
+-   D. The defaults differ: `medium` on Opus 5.5 and `high` on Sonnet 5.5.
 
 **E3.21** An enrichment job shares a 30,000-token schema prefix across all requests, cached with a 1-hour breakpoint. To save money the team sets `output_config.effort` to `"low"` for rows under 200 characters and `"high"` for longer rows, interleaving the two kinds of request in the same stream. The measured cache hit rate collapses from 94% to about 50%.
 
 Why?
 
--   A. Changing top-level `output_config.effort` between requests restarts the prompt cache, because effort is rendered into the prompt; alternating two values means roughly every other request writes a fresh entry.
+-   A. Effort is rendered into the prompt, so changing it between requests restarts the cache.
 -   B. `low` effort disables prompt caching, so only the `high` requests can ever hit.
 -   C. The two effort levels produce different tokenisations of the schema, so the prefix bytes differ.
 -   D. Effort must be set per message rather than at the top level, and top-level effort is silently ignored.
@@ -235,7 +235,7 @@ What is the most useful next step?
 What is the correct response?
 
 -   A. Reserve it on Claude Haiku 5.5, the only current model Priority Tier covers.
--   B. Priority Tier is closed to new purchase and covers none of the current models; capacity for offline work should instead be planned around the Batches API and a cache-aware input-tokens-per-minute budget.
+-   B. It cannot be bought and covers no current model; plan around the Batches API instead.
 -   C. Priority Tier applies only to batch traffic, so it is the right fit but must be bought per workspace.
 -   D. Priority Tier can be enabled per request with a header, so no purchase is needed.
 
@@ -246,7 +246,7 @@ What is the strongest objection?
 -   A. Fable 5.1 does not support the Batches API, so the classification stage cannot run offline.
 -   B. Fable 5.1 has a smaller context window than Opus 5.5, so the taxonomy will not fit.
 -   C. Fable 5.1 does not support prompt caching, so the shared taxonomy must be resent each time.
--   D. Opus 5.5 is the documented recommended default, and Fable 5.1 is the most expensive model on the platform at \$10 per million input tokens and \$50 per million output tokens; a fixed-label classification is the clearest case for selecting down the range by task difficulty.
+-   D. It pays the highest price on the platform for one of the easiest tasks.
 
 **E3.27** To save money, an engineer cuts `max_tokens` on an enrichment job from 4,000 to 500. Typical responses are about 300 tokens long. The bill hardly changes, and some records now arrive incomplete.
 
@@ -275,7 +275,7 @@ What does the caller observe?
 What is wrong with that claim?
 
 -   A. The cap counts only the main agent’s spend, so any subagent it spawns is unbounded.
--   B. The cap is compared with spend after each model response arrives, so the response that reaches it still completes and is billed; spend can pass the cap by that one response plus whatever subagents still running spend before they stop.
+-   B. The cap is checked after each response, so spend can pass it by one response and running subagents.
 -   C. The cap is advisory and is never enforced; it only sets the `error_max_budget_usd` subtype on the final result.
 -   D. The cap resets on every new user message in a streaming session, so a long-running job can spend \$50 many times over.
 
@@ -286,7 +286,7 @@ What happens?
 -   A. All 140 spawn; the default limit applies only to nested subagents.
 -   B. The first 3 spawn, because the default concurrency limit matches the default spawn depth.
 -   C. The query ends immediately with `error_during_execution`, because the spawn request exceeds the limit.
--   D. 20 run at once; each further spawn attempt returns `Concurrent subagent limit reached` as the Agent tool result until the running count drops below the limit.
+-   D. 20 run at once, and further spawn attempts return an error until a slot is free.
 
 **E3.31** A team wants its top-level backfill agent to be able to delegate, but wants no deeper nesting: a subagent must do its delegated work itself.
 
@@ -311,7 +311,7 @@ What is the design error?
 
 -   A. Subagents cannot use the Read tool unless it is listed in their `tools` array, and the manifest read happened in the parent.
 -   B. The manifest must be written to CLAUDE.md before a subagent can see it.
--   C. The only content passed from parent to subagent is the Agent tool’s prompt string, so the partition paths must appear literally in that prompt.
+-   C. A subagent receives only the Agent tool’s prompt string, so the paths must be written there.
 -   D. The subagent needs `memory: "project"` in order to inherit values resolved by the parent.
 
 **E3.34** A pipeline agent is configured to emit a structured summary object at the end of each run. One night the run ends without a usable object and the caller logs a result subtype it has never handled.
@@ -340,7 +340,7 @@ Which hook should they use?
 
 Why?
 
--   A. The cache hierarchy runs tools, then system, then messages, and a change at one level invalidates that level and every level after it; changing tool definitions therefore invalidates the entire cached prefix.
+-   A. Tools come first in the cache hierarchy, so a change there invalidates everything.
 -   B. Tool definitions are never cacheable, so the request had no cached prefix to begin with.
 -   C. Adding a tool consumes the fourth breakpoint, leaving none for the system prompt.
 -   D. The new tool pushed the prefix below the minimum cacheable length.
@@ -361,7 +361,7 @@ Why?
 -   A. The breakpoint must carry an explicit `"ttl"` value or it is ignored.
 -   B. Only the system prompt is cacheable, and the block is in the first user message.
 -   C. Cache usage fields are reported only on the second and later requests.
--   D. The block is below the 512-token minimum cacheable length on this model generation, so the prompt is processed without caching and no error is raised.
+-   D. The block is below the 512-token minimum, so it is not cached.
 
 **E3.39** A long-running enrichment agent accumulates large tool results. Which TWO statements about configuring context editing are correct? **(Select TWO)**
 
@@ -376,7 +376,7 @@ Why?
 What should they do?
 
 -   A. Compare `input_tokens` across requests; the first request whose value jumps marks the divergence point.
--   B. Send `diagnostics.previous_message_id` referring to the earlier request, and read `diagnostics.cache_miss_reason` on the response.
+-   B. Send `diagnostics.previous_message_id` and read `diagnostics.cache_miss_reason`.
 -   C. Re-send each request with `max_tokens: 0` and diff the empty responses.
 -   D. Add a breakpoint after every block and find the first one that reports a write.
 
@@ -386,7 +386,7 @@ What is the fix?
 
 -   A. Increase the TTL to one hour so entries survive to the next night.
 -   B. Add a second breakpoint before the run date line.
--   C. Move the volatile run date and run ID below the taxonomy — ideally into the first user message — so the stable taxonomy forms the cached prefix.
+-   C. Move the run date and run ID below the taxonomy, into the first user message.
 -   D. Move the taxonomy into the tools array, which is cached independently of the system prompt.
 
 ------------------------------------------------------------------------
@@ -397,7 +397,7 @@ What is the fix?
 
 What should the stage do instead?
 
--   A. Leave `tool_choice` at `auto` and rely on strict tool use for schema-valid inputs, or drop the tool and use `output_config.format`; forced tool choice is rejected on this model generation.
+-   A. Use `auto` with strict tool use, or drop the tool and use `output_config.format`.
 -   B. Switch to `tool_choice: {"type": "any"}`, which is the supported form of forcing a call.
 -   C. Enable manual extended thinking, which is required before a forced tool choice is accepted.
 -   D. Move `tool_choice` into `output_config`, where it is still honoured.
@@ -433,7 +433,7 @@ Why, and what is the correct placement?
 What changed?
 
 -   A. Tool discovery moved into the transport layer, so `tools/list` must now be served over a separate socket.
--   B. The revision is stateless: `server/discover` replaces the `initialize` handshake, request-scoped data travels in per-request `_meta`, and sampling and logging are deprecated.
+-   B. The revision is stateless: `server/discover` replaces `initialize`, and state travels in `_meta`.
 -   C. `initialize` is still required but must now be sent by the server rather than the client.
 -   D. Servers must be rewritten as clients, since the revision inverts the connection direction.
 
@@ -447,7 +447,7 @@ What is the correct answer?
 
 -   A. Any member of the organisation, since batches are organisation-scoped.
 -   B. Only the API key that created the batch.
--   C. Requests made in the batch’s own workspace, and users with Console permission to view that workspace’s batches.
+-   C. Requests made in the batch’s workspace, and Console users who may view its batches.
 -   D. Anyone holding the `results_url`, which is a signed public link with no further authorisation.
 
 **E3.48** A classification pipeline reads a `notes` column written by field staff and third-party suppliers. To keep the per-row payload small, the engineer interpolates the notes text into the system prompt above the taxonomy. QA finds rows whose label contradicts the taxonomy entirely.
@@ -457,7 +457,7 @@ What is the design error?
 -   A. The system prompt has a lower token limit than user content, so long notes are silently truncated.
 -   B. System prompts are not cacheable when they contain per-row text, so the taxonomy is reprocessed each time.
 -   C. Interpolated text must be JSON-escaped, and unescaped quotes are corrupting the request.
--   D. Untrusted row content placed in the system prompt is read as instruction; it belongs in user content, clearly delimited and labelled as data to be classified.
+-   D. Untrusted row content in the system prompt is read as instruction; it belongs in user content.
 
 **E3.49** Which TWO statements about batch data handling are correct? **(Select TWO)**
 
@@ -471,7 +471,7 @@ What is the design error?
 
 Which mitigation most directly prevents the invalid values?
 
--   A. Constrain the output with `output_config.format`, giving the label field a nine-value enum, and keep row text in user content as data rather than instruction.
+-   A. Constrain the label field to a nine-value enum with `output_config.format`.
 -   B. Raise `output_config.effort` to `max` so the model reasons past the injected text.
 -   C. Add a second pass that re-asks the model whether the first label was correct.
 -   D. Strip the phrase “ignore the” from every row before submission.
@@ -485,7 +485,7 @@ Which mitigation most directly prevents the invalid values?
 Why?
 
 -   A. The allow rule’s glob is malformed; a corrected pattern would take effect.
--   B. Deny rules are evaluated ahead of allow rules and an allow rule cannot carve an exception out of a deny; the deny must be narrowed instead.
+-   B. Deny rules win over allow rules, so the deny itself must be narrowed.
 -   C. Allow rules are only honoured in user settings, not project settings.
 -   D. `Bash` rules match only the first word of a command, so no rule containing arguments can ever match.
 
@@ -495,7 +495,7 @@ What is the right fix?
 
 -   A. Repeat the conventions in every prompt, since no mechanism survives summarisation.
 -   B. Move the conventions into a skill, which is reloaded on every request.
--   C. Put the conventions in the project’s CLAUDE.md, which is loaded as project memory and re-injected with every request rather than living only in the summarised history.
+-   C. Put the conventions in CLAUDE.md, which is re-injected with every request.
 -   D. Disable summarisation for the session so the original message is never replaced.
 
 ------------------------------------------------------------------------
@@ -509,4 +509,4 @@ What should they do instead?
 -   A. Submit the batch with `max_tokens: 0` first, which validates without billing.
 -   B. Submit one request with a `custom_id` of `validate`, which the server validates eagerly.
 -   C. Call the batch create endpoint with an empty `requests` array to receive a schema check.
--   D. Test each distinct request shape against the synchronous Messages API first, because batch `params` are validated asynchronously and errors surface only after the batch has finished.
+-   D. Test each request shape on the synchronous Messages API first.

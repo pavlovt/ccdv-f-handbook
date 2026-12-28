@@ -24,7 +24,7 @@ A. Requests to the model start to fail on the day of the notice. B. The model wo
 
 What is the explanation?
 
-A. The request is sent and returns a 400, and the SDK surfaces it as an API error at response time. B. `temperature=0.2` is silently clamped to the model default, and the CI failure is unrelated. C. `temperature` is accepted on 5.5 but requires a beta header the PR does not add. D. The Python SDK v1.0 removed `temperature`, `top_p` and `top_k` entirely, so passing one raises a `TypeError` locally, before a request is constructed.
+A. The request is sent and returns a 400, and the SDK surfaces it as an API error at response time. B. `temperature=0.2` is silently clamped to the model default, and the CI failure is unrelated. C. `temperature` is accepted on 5.5 but requires a beta header the PR does not add. D. The Python SDK v1.0 removed `temperature`, so passing it raises a `TypeError` locally.
 
 ------------------------------------------------------------------------
 
@@ -32,7 +32,7 @@ A. The request is sent and returns a 400, and the SDK surfaces it as an API erro
 
 What is the most economical way to run the replay?
 
-A. Through the Message Batches API, because nobody is waiting and batch requests cost half as much. B. In fast mode, so that the comparison can start earlier. C. Through synchronous requests during peak hours, so that the conditions are the same. D. By sending every request to both models three times and keeping the average.
+A. Through the Message Batches API, which costs half as much. B. In fast mode, so that the comparison can start earlier. C. Through synchronous requests during peak hours, so that the conditions are the same. D. By sending every request to both models three times and keeping the average.
 
 ------------------------------------------------------------------------
 
@@ -40,7 +40,7 @@ A. Through the Message Batches API, because nobody is waiting and batch requests
 
 What is the correct fix?
 
-A. Escape the partial JSON, since unbalanced braces in a prefill are rejected. B. Move the prefill into the system prompt, where prefills are still honoured. C. Remove the prefill — assistant prefill is rejected on 4.6+ — and shape the output with `output_config.format` instead. D. Add the structured-outputs beta header, which re-enables prefill for JSON use cases.
+A. Escape the partial JSON, since unbalanced braces in a prefill are rejected. B. Move the prefill into the system prompt, where prefills are still honoured. C. Remove the prefill, and shape the output with `output_config.format`. D. Add the structured-outputs beta header, which re-enables prefill for JSON use cases.
 
 ------------------------------------------------------------------------
 
@@ -72,7 +72,7 @@ A. Switch well before that date, while the old model is still there to return to
 
 What is wrong?
 
-A. Bedrock does not support deprecated models at all, so the secondary region is already failing. B. Bedrock retirement dates are always later, so the plan is merely conservative and costs nothing. C. Bedrock requires a separate contract amendment before any model change. D. Amazon Bedrock and Google Cloud set their own retirement schedules, so the Bedrock date must be confirmed independently and may fall before or after the Claude API date.
+A. Bedrock does not support deprecated models at all, so the secondary region is already failing. B. Bedrock retirement dates are always later, so the plan is merely conservative and costs nothing. C. Bedrock requires a separate contract amendment before any model change. D. Amazon Bedrock sets its own retirement dates, so its date must be confirmed separately.
 
 ------------------------------------------------------------------------
 
@@ -88,7 +88,7 @@ A. Replay the whole archive, because a larger test is always better. B. Replay o
 
 What is the correct account?
 
-A. `inference_geo` must be set per organisation in the Console, not per request. B. `inference_geo` returns a 400 on pre-4.6 models, so it can only be added to the request path after those routes are retired. C. `inference_geo` conflicts with prompt caching, which the old route uses and the new one does not. D. `inference_geo` requires the Batches API, which the old route does not use.
+A. `inference_geo` must be set per organisation in the Console, not per request. B. `inference_geo` returns a 400 on pre-4.6 models, so those routes must be retired first. C. `inference_geo` conflicts with prompt caching, which the old route uses and the new one does not. D. `inference_geo` requires the Batches API, which the old route does not use.
 
 ------------------------------------------------------------------------
 
@@ -150,7 +150,7 @@ A. Accept the cost, because larger images always give better answers. B. Convert
 
 What explains this?
 
-A. Cache entries are evicted when hit rate falls below a threshold, which the split triggered. B. A shared prefix definition cannot be cached because it is referenced from two code paths. C. The cache is keyed per model, so each path maintains its own copy of the prefix and alternating traffic turns reads into writes on whichever path was not last used. D. Cache reads count against ITPM during a rollout, so the rate limiter is throttling reads into misses.
+A. Cache entries are evicted when hit rate falls below a threshold, which the split triggered. B. A shared prefix definition cannot be cached because it is referenced from two code paths. C. The cache is kept per model, so each path has its own copy and often has to write it again. D. Cache reads count against ITPM during a rollout, so the rate limiter is throttling reads into misses.
 
 ------------------------------------------------------------------------
 
@@ -174,7 +174,7 @@ A. `claude-sonnet-5-5` B. `claude-opus-5-5`, because the documented default repl
 
 What is wrong with it?
 
-A. Priority Tier cannot be combined with the Batches API, which the shadow path uses. B. Priority Tier is billed at a premium that exceeds the cost of the shadow traffic itself. C. Priority Tier is closed to new purchase and excludes all current models, so there is nothing to buy for Sonnet 5.5. D. Priority Tier applies per model snapshot, so it would cover only the retiring model.
+A. Priority Tier cannot be combined with the Batches API, which the shadow path uses. B. Priority Tier is billed at a premium that exceeds the cost of the shadow traffic itself. C. Priority Tier is closed to new purchase and excludes Sonnet 5.5. D. Priority Tier applies per model snapshot, so it would cover only the retiring model.
 
 ------------------------------------------------------------------------
 
@@ -204,7 +204,7 @@ A. The cached prefix counts too, so every request is over 100,000 tokens. B. Hai
 
 What is the better first move?
 
-A. Move to Sonnet 5.5, since its flat input rate removes the tiering risk entirely. B. Reduce the per-request input below the 100,000-token threshold — for example by splitting the cached prefix across two requests or trimming it — since the overrun comes from crossing the tier, not from Haiku’s base rate. C. Disable prompt caching, since cache reads count toward the threshold and removing them removes the tier. D. Move to the Batches API, where the tiering multiplier does not apply.
+A. Move to Sonnet 5.5, since its flat input rate removes the tiering risk entirely. B. Bring each request below the 100,000-token threshold, which is what caused the overrun. C. Disable prompt caching, since cache reads count toward the threshold and removing them removes the tier. D. Move to the Batches API, where the tiering multiplier does not apply.
 
 ------------------------------------------------------------------------
 
@@ -220,7 +220,7 @@ A. Nothing, because all models of a generation behave in the same way. B. The ch
 
 What is the correct answer?
 
-A. Sixty days from the deprecation notice, so the model retired on 8 August 2026. B. Until 30 November 2026, the next scheduled retirement date. C. The retirement date is to be announced, so the feature must be migrated on the assumption that at least 60 days’ notice will arrive at an unpredictable time. D. Preview models are exempt from retirement and can be relied on indefinitely.
+A. Sixty days from the deprecation notice, so the model retired on 8 August 2026. B. Until 30 November 2026, the next scheduled retirement date. C. No date is set, so migrate now and expect at least 60 days’ notice. D. Preview models are exempt from retirement and can be relied on indefinitely.
 
 ------------------------------------------------------------------------
 
@@ -230,7 +230,7 @@ A. Sixty days from the deprecation notice, so the model retired on 8 August 2026
 
 What is the correct migration?
 
-A. Rename it to `output_config.compaction`, which is the v1.0 equivalent. B. Add the compaction beta header, which v1.0 now requires. C. Move the call to the Batches API, where `compaction_control` is still accepted. D. `compaction_control` was removed in v1.0; rebuild the strategy on context editing, with the memory tool where state must outlive the context.
+A. Rename it to `output_config.compaction`, which is the v1.0 equivalent. B. Add the compaction beta header, which v1.0 now requires. C. Move the call to the Batches API, where `compaction_control` is still accepted. D. It was removed in v1.0; rebuild on context editing and the memory tool.
 
 ------------------------------------------------------------------------
 
@@ -252,7 +252,7 @@ A. `success` B. `error_during_execution` C. `error_model_retired` D. `error_cach
 
 Why?
 
-A. `max_turns` counts tool-use turns only, so exchanges that make no tool call do not advance the counter. B. `max_turns` resets whenever the model changes mid-run. C. `max_turns` applies only to subagents, not to the root agent. D. `max_turns` is measured per minute, not per run.
+A. `max_turns` counts only turns in which a tool is called. B. `max_turns` resets whenever the model changes mid-run. C. `max_turns` applies only to subagents, not to the root agent. D. `max_turns` is measured per minute, not per run.
 
 ------------------------------------------------------------------------
 
@@ -260,7 +260,7 @@ A. `max_turns` counts tool-use turns only, so exchanges that make no tool call d
 
 What should the comparison measure instead?
 
-A. Semantic similarity of the final strings, scored by a model grader, to absorb harmless wording differences. B. Only the mismatches, since matches by definition carry no regression risk. C. Both the output and the trajectory — which tools were called, in what order, with what arguments — so that a skipped validation step registers as a regression even when the answer matches, and a wording change does not register as one. D. Token-level diff distance between old and new outputs, thresholded at a tuned cutoff.
+A. Semantic similarity of the final strings, scored by a model grader, to absorb harmless wording differences. B. Only the mismatches, since matches by definition carry no regression risk. C. Both the output and the trajectory, so that a skipped validation step shows up as a regression. D. Token-level diff distance between old and new outputs, thresholded at a tuned cutoff.
 
 ------------------------------------------------------------------------
 
@@ -290,7 +290,7 @@ A. Pin the exact model ID and the exact effort level on both arms, since changin
 
 What is the correct set of replacements?
 
-A. Move every prefill into the final user turn verbatim, which preserves the behaviour exactly. B. Keep the prefills but mark them as system content, which is still accepted. C. Delete the prefills and accept the loss of output shaping, since there is no replacement. D. Shape JSON output with `output_config.format`, move the preamble into the system prompt, and express continuations and reminders as user-turn content.
+A. Move every prefill into the final user turn verbatim, which preserves the behaviour exactly. B. Keep the prefills but mark them as system content, which is still accepted. C. Delete the prefills and accept the loss of output shaping, since there is no replacement. D. Use `output_config.format` for JSON, and the system prompt for the preamble.
 
 ------------------------------------------------------------------------
 
@@ -298,7 +298,7 @@ A. Move every prefill into the final user turn verbatim, which preserves the beh
 
 What ordering should they move to, and why?
 
-A. Source records first, then the question last — the documented ordering for long context, which the docs’ own tests associate with quality gains of up to roughly 30%, and which also makes the bulk of the prompt a stable cacheable prefix. B. Question first, then records, then rules — so the model knows the task before reading. C. Rules first, then records, then question — because rules constrain how records are read. D. Records split into thirds with the question repeated after each — so each third is scored independently.
+A. Source records first and the question last, which helps quality and also makes the prefix cacheable. B. Question first, then records, then rules — so the model knows the task before reading. C. Rules first, then records, then question — because rules constrain how records are read. D. Records split into thirds with the question repeated after each — so each third is scored independently.
 
 ------------------------------------------------------------------------
 
@@ -326,7 +326,7 @@ A. Invalidation flows tools → system → messages, so a change to tool definit
 
 What is the most likely cause?
 
-A. The new model’s `max_tokens` ceiling is lower, so 4,096 is being clamped downward. B. The tokenizer change means the same output text needs fewer tokens, which cannot cause truncation. C. Citations now consume output tokens, which they did not before. D. A request with no `thinking` field now runs with thinking enabled, and `max_tokens` covers thinking plus text, so the visible answer is being squeezed.
+A. The new model’s `max_tokens` ceiling is lower, so 4,096 is being clamped downward. B. The tokenizer change means the same output text needs fewer tokens, which cannot cause truncation. C. Citations now consume output tokens, which they did not before. D. Thinking is now on by default, and `max_tokens` covers thinking as well as text.
 
 ------------------------------------------------------------------------
 
@@ -336,7 +336,7 @@ A. The new model’s `max_tokens` ceiling is lower, so 4,096 is being clamped do
 
 What is wrong with the proposal, and what should be done instead?
 
-A. Nothing is wrong; `any` is the supported replacement for `tool`. B. `any` is also a forced value and is rejected on current models; use `tool_choice: {"type": "auto"}` with strict tool definitions, state in the prompt when the tool must be called, and validate the result in code. C. `any` is accepted but costs 406 tokens of overhead instead of 286, so it should be avoided on cost grounds alone. D. `any` works only when exactly one tool is defined, so the team should reduce the tool set to one.
+A. Nothing is wrong; `any` is the supported replacement for `tool`. B. `any` is also a forced value and is rejected; use `auto` with strict tools and validate the result in code. C. `any` is accepted but costs 406 tokens of overhead instead of 286, so it should be avoided on cost grounds alone. D. `any` works only when exactly one tool is defined, so the team should reduce the tool set to one.
 
 ------------------------------------------------------------------------
 
@@ -364,7 +364,7 @@ A. Sampling B. Logging C. Tool definitions D. Per-request `_meta` E. Error respo
 
 What is the correct fix?
 
-A. Re-establish the session on every request so the setup-time identifier is current. B. Send the trace identifier in each request’s `_meta` field, since the revision is stateless and there is no connection-scoped place to put it. C. Encode the trace identifier into each tool’s input schema as a required property. D. Move tracing to the transport layer only, since the revision defines no metadata field.
+A. Re-establish the session on every request so the setup-time identifier is current. B. Send the trace identifier in each request’s `_meta` field. C. Encode the trace identifier into each tool’s input schema as a required property. D. Move tracing to the transport layer only, since the revision defines no metadata field.
 
 ------------------------------------------------------------------------
 
@@ -374,7 +374,7 @@ A. Re-establish the session on every request so the setup-time identifier is cur
 
 What should the handler have done?
 
-A. Backed off longer, since spend-limit 429s clear more slowly than rate-limit 429s. B. Honoured the `retry-after` header on these responses rather than using its own schedule. C. Classified 429s by error code and failed fast on this one — it is never retryable and carries no `retry-after` — so the cutover could be paused deliberately rather than stalling silently. D. Shifted the stalled requests to the Batches API, which is exempt from spend limits.
+A. Backed off longer, since spend-limit 429s clear more slowly than rate-limit 429s. B. Honoured the `retry-after` header on these responses rather than using its own schedule. C. Classified 429s by error code and failed fast on this one, which is never retryable. D. Shifted the stalled requests to the Batches API, which is exempt from spend limits.
 
 ------------------------------------------------------------------------
 
@@ -396,7 +396,7 @@ A. Archived customer free text may contain prompt-injection payloads that were h
 
 What is the correct handling?
 
-A. Stop retrying, classify the refusal from its stop details, and route those requests to a non-automated path — an identical retry cannot change the outcome and triples the cost. B. Retry with a longer `max_tokens`, since refusals are usually truncations. C. Retry on the retiring model until its retirement date, since it does not refuse these requests. D. Strip the system prompt and retry, since system instructions are the usual cause.
+A. Stop retrying, classify the refusal, and route those requests to a non-automated path. B. Retry with a longer `max_tokens`, since refusals are usually truncations. C. Retry on the retiring model until its retirement date, since it does not refuse these requests. D. Strip the system prompt and retry, since system instructions are the usual cause.
 
 ------------------------------------------------------------------------
 
@@ -414,7 +414,7 @@ A. In the settings file’s `permissions.deny` list, as denied parameter names. 
 
 What is the result?
 
-A. The more specific settings file wins, so dry runs are permitted. B. Both rules are dropped as conflicting, and the command prompts interactively. C. Deny takes precedence over allow and allow cannot carve an exception out of a deny rule, so dry runs remain blocked; the deny pattern itself must be narrowed. D. The allow rule applies only to the session that defined it, so dry runs work locally but not in CI.
+A. The more specific settings file wins, so dry runs are permitted. B. Both rules are dropped as conflicting, and the command prompts interactively. C. Dry runs stay blocked, because deny takes precedence; the deny pattern must be narrowed. D. The allow rule applies only to the session that defined it, so dry runs work locally but not in CI.
 
 ------------------------------------------------------------------------
 
@@ -424,4 +424,4 @@ A. The more specific settings file wins, so dry runs are permitted. B. Both rule
 
 What is the strongest objection?
 
-A. 94% is too low; a migration should not proceed below 99% agreement. B. Agreement cannot be measured at all across different models, because tokenisation differs. C. The sample is unrepresentative unless it is drawn uniformly at random, which the replay cannot guarantee. D. Agreement with the old model is not the same as correctness: the 6% disagreement contains both regressions and improvements, and the 94% agreement can conceal shared errors — so the disagreements must be adjudicated against a reference standard, and the agreeing cases spot-checked, before any single number is treated as a gate.
+A. 94% is too low; a migration should not proceed below 99% agreement. B. Agreement cannot be measured at all across different models, because tokenisation differs. C. The sample is unrepresentative unless it is drawn uniformly at random, which the replay cannot guarantee. D. The old model is not a reference standard; the disagreements must be judged one by one.

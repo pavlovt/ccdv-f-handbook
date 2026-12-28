@@ -50,7 +50,7 @@ All questions assume the current model line-up and current API behaviour.
 -   A. Raise `max_tokens` so the citation blocks fit alongside the JSON object.
 -   B. Add the `structured-outputs-2025-11-13` beta header, which unlocks citations with structured output.
 -   C. Move the citation configuration from the document blocks into `output_config`, where the two are reconciled.
--   D. Citations and `output_config.format` cannot be combined; keep one of them and recover the other some other way, for example an uncited structured pass alongside a separate cited free-text pass.
+-   D. Citations and `output_config.format` cannot be combined; run a separate pass for each.
 
 ------------------------------------------------------------------------
 
@@ -77,7 +77,7 @@ All questions assume the current model line-up and current API behaviour.
 
 -   A. Nothing, but imprint codes must be hashed first, because `metadata.user_id` is capped at 512 characters.
 -   B. Nothing, but the grouping is only available on usage from the Batches API, and most of the group’s traffic is synchronous.
--   C. `metadata.user_id` feeds abuse detection and is not a grouping dimension in the Usage or Cost APIs; per-imprint attribution needs separate API keys or workspaces.
+-   C. `metadata.user_id` is not a grouping dimension; use separate API keys or workspaces per imprint.
 -   D. `metadata.user_id` forms part of the cached prefix, so a per-imprint value destroys the prompt cache.
 
 ------------------------------------------------------------------------
@@ -93,7 +93,7 @@ All questions assume the current model line-up and current API behaviour.
 
 **E8.9.** A translation worker retries on HTTP 500 using the same `Idempotency-Key` header it sent on the first attempt, expecting the duplicate to be collapsed server-side. Occasionally an article ends up with two stored translations for the same language. What explains this?
 
--   A. The Messages API has no idempotency key; the header is ignored, so duplicate suppression has to be implemented by the caller against its own key.
+-   A. The API has no idempotency key, so the caller must suppress duplicates itself.
 -   B. Idempotency keys are honoured but only within a five-minute window, which a long backoff exceeds.
 -   C. Idempotency keys are honoured only on requests that carry no `output_config`, and the worker sets one.
 -   D. Idempotency keys are honoured per workspace, and the worker pool spans two workspaces.
@@ -114,7 +114,7 @@ All questions assume the current model line-up and current API behaviour.
 -   A. Per-locale content cannot be cached, because the cache key is scoped to the workspace rather than the request.
 -   B. The breakpoint is in the wrong level of the prompt, and only message-level breakpoints produce reads.
 -   C. The pipeline exceeds four breakpoints, so the first is dropped silently.
--   D. The block is below the 512-token minimum cacheable length on current models, so it is processed without caching and no error is raised.
+-   D. The block is below the 512-token minimum, so it is processed without caching.
 
 ------------------------------------------------------------------------
 
@@ -132,7 +132,7 @@ All questions assume the current model line-up and current API behaviour.
 **E8.13.** To make subtitle segmentation reproducible across reruns, a team sets `temperature: 0` on requests to `claude-haiku-5-5`. Every request returns HTTP 400. What is the correct fix?
 
 -   A. Set `top_p: 1`, which is the supported way to pin sampling on current models.
--   B. Remove `temperature`; sampling parameters are deprecated on Claude 4.7 and later and a non-default value returns 400. Fix the shape of the output with `output_config.format` and hold `output_config.effort` constant instead.
+-   B. Remove `temperature`, fix the shape with `output_config.format`, and keep the effort constant.
 -   C. Keep `temperature` but set it inside `output_config`, where it remains accepted.
 -   D. Set `temperature: 1`, the only value still accepted, and rely on a fixed random seed for reproducibility.
 
@@ -151,7 +151,7 @@ All questions assume the current model line-up and current API behaviour.
 
 -   A. Fall back to a fixed 60-second retry interval, which is the documented default when `retry-after` is absent.
 -   B. Move the job to the Batches API, where workspace spend limits do not apply.
--   C. Classify that error code as terminal and stop: a spend-cap 429 is never retryable, so the job should surface the condition and wait for the cap to be raised.
+-   C. Stop and surface the condition, because a spend-cap 429 is never retryable.
 -   D. Rotate to a second API key in the same workspace, since the cap is enforced per key.
 
 ------------------------------------------------------------------------
@@ -178,7 +178,7 @@ All questions assume the current model line-up and current API behaviour.
 
 **E8.18.** A metadata service rotates between forty different schemas depending on asset type, each passed in `output_config.format`. Engineers notice that the first request using any given schema is measurably slower than subsequent ones, and that the effect returns for a schema that has not been used for a day. What explains this?
 
--   A. A schema is compiled into a grammar on first use and the compiled grammar is cached for 24 hours after it was last used, so a schema that goes a day without traffic is recompiled.
+-   A. The compiled grammar is kept for 24 hours after its last use, so an idle schema is compiled again.
 -   B. Schemas are compiled per API key, and the service rotates keys daily.
 -   C. The first request with a schema runs without grammar constraint and the response is validated afterwards, which is what costs the extra time.
 -   D. Compilation latency scales with the number of distinct schemas in the workspace, so forty schemas make every first request slow.
@@ -201,7 +201,7 @@ All questions assume the current model line-up and current API behaviour.
 -   A. Start on Claude Haiku 5.5, which the documentation names the default, and escalate only when latency budgets allow.
 -   B. Start on Claude Sonnet 5.5, which the documentation names the recommended default, and escalate to Opus 5.5 when evals plateau.
 -   C. Start on Claude Fable 5.1 to fix a quality ceiling, then step down one model at a time until evals break.
--   D. Start on Claude Opus 5.5, which the documentation names the recommended default, and escalate to Fable 5.1 for demanding reasoning and long-horizon agentic work, or when Opus 5.5 at higher effort still falls short on your evals.
+-   D. Start on Claude Opus 5.5, the recommended default, and escalate to Fable 5.1 only if your evals still fall short.
 
 ------------------------------------------------------------------------
 
@@ -219,7 +219,7 @@ All questions assume the current model line-up and current API behaviour.
 
 -   A. Priority Tier cannot be combined with the Batches API, and the moderation pipeline is batch-based.
 -   B. Priority Tier forfeits prompt caching, which would raise the pipeline’s cost more than the spike justifies.
--   C. Priority Tier is closed to new purchase and excludes all current models, so it cannot be part of a plan built on the current line-up; spike headroom must come from batching, caching and model choice.
+-   C. Priority Tier is closed to new purchase and excludes all current models.
 -   D. Priority Tier is available only to organizations above a spend threshold that the group does not meet.
 
 ------------------------------------------------------------------------
@@ -236,7 +236,7 @@ All questions assume the current model line-up and current API behaviour.
 **E8.24.** A team pins `claude-opus-5-5` in configuration on the understanding that the ID floats forward to whatever the newest Opus is, so upgrades arrive automatically. What is wrong with this understanding?
 
 -   A. Nothing, but a floating ID invalidates the prompt cache whenever the underlying snapshot changes.
--   B. Model IDs without a date are fixed snapshots from Claude 4.6 onward, not aliases; a newer Opus ships under a new ID, and this snapshot will eventually be retired with at least 60 days’ notice.
+-   B. A dateless ID is a fixed snapshot from Claude 4.6 onward; a newer Opus will have a new ID.
 -   C. The ID is an alias but floats only within a minor version, so a move to 6.0 would need a configuration change.
 -   D. The ID is an alias and floats, but aliases are rejected by the Batches API, so batch work would diverge from live traffic.
 
@@ -264,7 +264,7 @@ All questions assume the current model line-up and current API behaviour.
 
 **E8.27.** A team proposes running Claude Fable 5.1 across the whole 9-million-item subtitle archive to normalise timecode strings into a single format. Evals put Haiku 5.5 at 99.6% and Fable 5.1 at 99.8% on the task. What is the strongest objection?
 
--   A. The task is enormous in volume, mechanically specified, and separated by 0.2 points of quality; the efficiency-first path puts it on the cheapest model that clears the bar, and Fable 5.1 is positioned for demanding reasoning and long-horizon agentic work rather than bulk normalisation.
+-   A. The task is mechanical and enormous in volume, so the cheapest model that passes should do it.
 -   B. Fable 5.1 is unavailable through the Batches API, so a 9-million-item job could not take the batch discount.
 -   C. Fable 5.1 does not support `output_config.format`, so the timecode format could not be constrained.
 -   D. Fable 5.1’s maximum output is too low to return a normalised timecode for every item in a request.
@@ -315,7 +315,7 @@ All questions assume the current model line-up and current API behaviour.
 -   A. Raise `output_config.effort` to `xhigh` so the model weighs all 280 definitions more carefully.
 -   B. Place a `cache_control` breakpoint after the last tool definition, which removes the definitions from the model’s decision space.
 -   C. Consolidate the four servers into one, which halves the number of definitions through deduplication.
--   D. Keep a small set of frequently used tools loaded, defer the rest behind tool search, and split the work across subagents whose tool sets match their task — the fault is that the entire catalogue is in context for every decision.
+-   D. Keep the most used tools loaded, defer the rest behind tool search, and split the work across subagents.
 
 ------------------------------------------------------------------------
 
@@ -340,7 +340,7 @@ All questions assume the current model line-up and current API behaviour.
 **E8.35.** A localisation workflow has four steps per article: source-language detection, terminology extraction, translation, and a back-translation quality check. Detection and terminology extraction are independent of each other; translation needs both; the quality check needs the translation. Which decomposition fits, and why?
 
 -   A. One agent with all four as tools, because a single agent sees the whole article and avoids duplicating input tokens.
--   B. Run detection and terminology extraction in parallel, then chain translation onto their joined output, then chain the quality check onto the translation — the two independent steps gain nothing from being serialised, and each dependent step genuinely needs what precedes it.
+-   B. Run detection and terminology in parallel, then chain translation and the quality check after them.
 -   C. Chain all four in a fixed order, because a chain is easier to cache than a fan-out.
 -   D. Run all four in parallel and reconcile afterwards, because parallelisation always wins on latency.
 
@@ -353,7 +353,7 @@ All questions assume the current model line-up and current API behaviour.
 -   A. Move the breakpoint to the very end of the prompt so that it covers the article text as well.
 -   B. Switch the breakpoint to a one-hour TTL, which tolerates a prefix that changes between requests.
 -   C. Split the style guide across two breakpoints so that a change to the article invalidates only one of them.
--   D. Put the stable content first — style guide, then glossary, then instructions — and the per-request article last, so the cached prefix is byte-identical across requests.
+-   D. Put the stable content first and the per-request article last.
 
 ------------------------------------------------------------------------
 
@@ -361,7 +361,7 @@ All questions assume the current model line-up and current API behaviour.
 
 -   A. Add the mixed-case variants to the enum, which is the documented remedy.
 -   B. Treat it as a schema-compilation failure and retry with a simplified schema.
--   C. Enum values may differ from the schema in capitalisation only, with no error; compare case-insensitively downstream and avoid enums whose members differ only by case.
+-   C. Compare enum values case-insensitively, because their capitalisation may differ.
 -   D. Set `additionalProperties: false` on the containing object, which forces exact enum casing.
 
 ------------------------------------------------------------------------
@@ -382,7 +382,7 @@ All questions assume the current model line-up and current API behaviour.
 -   A. Retry those requests with a higher `max_tokens`, since a refusal indicates truncation.
 -   B. Remove `additionalProperties: false` so the reasoning fields are permitted.
 -   C. Abandon structured output, since auditability and `output_config.format` are mutually exclusive.
--   D. Ask for a short explanation field instead of step-by-step reasoning; a request for extended reasoning inside a constrained output can trigger a reasoning-extraction refusal, and such a response arrives with a 200 status and is billed.
+-   D. Ask for a short explanation field, because a request for full reasoning can be refused.
 
 ------------------------------------------------------------------------
 
@@ -391,13 +391,13 @@ All questions assume the current model line-up and current API behaviour.
 -   A. Four breakpoints exceed the ceiling, so the earliest is silently dropped.
 -   B. Tool-result blocks are not cacheable, so any prefix containing one is skipped.
 -   C. Breakpoints are evaluated newest-first and only the three most recent are honoured.
--   D. A breakpoint looks back at most 20 block positions, counting itself as the first, so a boundary 27 positions back is out of reach; consecutive tool-use blocks and consecutive tool-result blocks each collapse to a single position, which is why the count is worth doing carefully.
+-   D. The earlier entry is outside the 20-position lookback of the breakpoint.
 
 ------------------------------------------------------------------------
 
 **E8.41.** A metadata pipeline returns `"runtime": "1h 42m"` for some assets and `"runtime": "102"` for others, even though the schema types `runtime` as an integer and documents it as minutes. The prompt states the convention in prose. What is the most effective change?
 
--   A. Give two or three worked examples showing the exact normalisation, including one source stated in hours and minutes and one stated in minutes, since the schema already fixes the type and what is missing is a demonstration of the convention.
+-   A. Give two or three worked examples that show the normalisation for each kind of source.
 -   B. Add `minimum: 0` to the field so that only valid integers are accepted.
 -   C. Raise `output_config.effort` to `max` on every request.
 -   D. Move the convention out of the prompt and into the field’s `description`, which the compiled grammar enforces.
@@ -409,7 +409,7 @@ All questions assume the current model line-up and current API behaviour.
 **E8.42.** A metadata service must call its `emit_record` tool on every request and never reply in prose. The team sets `tool_choice` to `{"type": "any"}`. Every request returns HTTP 400 on current models. How should the guarantee be obtained?
 
 -   A. Switch to `{"type": "tool", "name": "emit_record"}`, the one forced form still accepted.
--   B. Drop the forced choice and move the guarantee into the output contract: constrain the response with `output_config.format` so the model must return the record directly, leaving `tool_choice` at its default.
+-   B. Leave `tool_choice` alone and constrain the response with `output_config.format`.
 -   C. Set `disable_parallel_tool_use: true`, which forces exactly one tool call per turn.
 -   D. Keep the forced choice and add the tool-use beta header that re-enables it.
 
@@ -438,14 +438,14 @@ All questions assume the current model line-up and current API behaviour.
 
 -   A. Keep sampling and mark the tool long-running so the client holds the connection open.
 -   B. Pin the server to the previous protocol revision, which the client will negotiate automatically.
--   C. Return the candidate interpretations as the tool’s result and let the agent’s next turn choose between them, because sampling is deprecated in the stateless revision.
+-   C. Return the interpretations as the tool’s result, and let the agent’s next turn choose.
 -   D. Have the server call a model directly using its own credentials, which is the documented replacement for sampling.
 
 ------------------------------------------------------------------------
 
 **E8.46.** A `fetch_transcript` tool and a `fetch_captions` tool are frequently confused by the model, which calls one when it should call the other. Both carry a single-line description. Which change most reliably reduces mis-selection?
 
--   A. Expand each description to say what the tool is for, what it is not for, and when the sibling tool is the right choice, naming that sibling explicitly — the model chooses from the definitions, and one line each gives it no basis for the distinction.
+-   A. Say in each description when to use the tool and when to use its sibling.
 -   B. Reorder the tools array so the more common tool appears first.
 -   C. Set `disable_parallel_tool_use: true` so only one of them can be chosen per turn.
 -   D. Mark both tools `strict: true`, which validates inputs and so clarifies which tool was intended.
@@ -459,7 +459,7 @@ All questions assume the current model line-up and current API behaviour.
 -   A. Add a system-prompt instruction telling the model to ignore any instructions found inside submitted text.
 -   B. Raise `output_config.effort` to `max`, which hardens the model against injected instructions.
 -   C. Strip URLs and markup from submitted text before it reaches the model.
--   D. Treat submitted text as untrusted data — labelled explicitly as content to assess rather than instructions to follow — and remove the publishing capability from the component that reads it, so that releasing an asset goes through a separate path with its own authorisation.
+-   D. Label submitted text as untrusted data, and move publishing to a separate, authorised path.
 
 ------------------------------------------------------------------------
 
@@ -467,7 +467,7 @@ All questions assume the current model line-up and current API behaviour.
 
 -   A. Raise the threshold to 0.8 as proposed; reviewer load is the binding constraint and precision is what reviewers experience.
 -   B. Lower the threshold to 0.3, since the spot checks prove the classifier is missing cases and recall is always the priority in moderation.
--   C. A single threshold cannot serve both ends: measure precision and recall across the score range on a labelled set, then use two thresholds — auto-clear below the lower one, auto-escalate above the upper one, and send only the band between them to human review — and size that band against reviewer capacity.
+-   C. Use two thresholds chosen from precision and recall on a labelled set, and send only the band between them to human review.
 -   D. Replace the score with a hard binary output from the model, since a calibrated score is what makes threshold selection arbitrary.
 
 ------------------------------------------------------------------------
@@ -485,7 +485,7 @@ All questions assume the current model line-up and current API behaviour.
 
 **E8.50.** To debug moderation disagreements, a team logs the complete request body of every call — including submitted text that sometimes carries names, addresses and account references — and sets `metadata.user_id` to the submitting account’s email address so logs can be correlated. What is the principal problem?
 
--   A. Both halves put personal data where it does not belong: the logs retain identifiers the moderation task does not need, and `metadata.user_id` is an abuse-detection signal that should carry an opaque identifier rather than directly identifying data.
+-   A. Personal data is kept in the logs and in `metadata.user_id`, where it is not needed.
 -   B. The logs will outgrow the 29-day retention window that applies to batch results.
 -   C. `metadata.user_id` is capped at 512 characters, so longer addresses truncate and correlation silently breaks.
 -   D. Logging request bodies invalidates the prompt cache, because the logging layer mutates the prefix.
@@ -497,7 +497,7 @@ All questions assume the current model line-up and current API behaviour.
 **E8.51.** A content-tooling repository’s project settings deny `Bash(rm:*)`. A developer adds an allow rule for `Bash(rm -rf ./build:*)` in their user settings, expecting the narrower allow to carve out an exception. The command is still refused. Why?
 
 -   A. User settings never take effect when project settings exist, whatever the rule type.
--   B. Deny takes precedence over allow, and an allow rule cannot carve an exception out of a deny rule; the deny itself must be narrowed.
+-   B. Deny takes precedence over allow, so the deny rule itself must be narrowed.
 -   C. Rules are evaluated in file order, and the deny happens to be read first.
 -   D. `rm` patterns must name an absolute path, so the allow rule never matches.
 

@@ -18,7 +18,7 @@
 **E9.2** A team places the 120,000-token runbook corpus at the top of the system prompt, appends the current user’s retrieved chunks immediately after it, sets a single `cache_control` breakpoint after the retrieved chunks, and puts the question last. Cache hit rate in production is close to zero. What is wrong?
 
 -   A. The 5-minute TTL expires between requests; switching to the 1-hour TTL would raise the hit rate.
--   B. The breakpoint sits after per-user content, so the cached prefix includes material that differs on every request and nothing ahead of the breakpoint is stable across users.
+-   B. The breakpoint sits after per-user content, so every request has a different prefix.
 -   C. Prompt caching has a 20-block lookback, and the corpus spans more content blocks than that.
 -   D. Cache writes count toward the input-tokens-per-minute limit, so the writes are being throttled.
 
@@ -31,7 +31,7 @@
 
 **E9.4** To make citation output reproducible across runs, an engineer sets `temperature: 0` on a Sonnet 5.5 request. The API returns 400. What is the correct reading?
 
--   A. `temperature` is deprecated on Claude 4.7 and later and returns 400; determinism is not an exposed control on these models, and reproducibility has to come from pinning the model snapshot and holding the prompt fixed.
+-   A. `temperature` returns 400 on this model; pin the snapshot and hold the prompt fixed instead.
 -   B. `output_config.effort` defaults to `high` on Sonnet 5.5, and high effort rejects sampling parameters.
 -   C. Citations and `temperature` are mutually exclusive on all models.
 -   D. Sampling parameters are only accepted when the model ID is a dated snapshot.
@@ -53,7 +53,7 @@
 
 **E9.7** A grounding requirement says every answer must cite the wiki page it came from. A separate downstream consumer needs the answer as a JSON object with fixed fields. The team enables `citations` on each document block and sets `output_config.format` to a JSON schema. The API returns 400. What is the correct resolution?
 
--   A. Citations and structured output via `output_config.format` are mutually exclusive; the design must choose — emit citations and parse the response in the application, or drop citations and use the schema.
+-   A. The two features exclude each other, so the design must choose one of them.
 -   B. Citations require the document blocks to be in the system prompt, where `output_config.format` does not apply.
 -   C. The JSON schema must declare a `citations` property for the two features to coexist.
 -   D. Citations are available only on `document` blocks sourced from the Files API, and these are inline.
@@ -68,7 +68,7 @@
 **E9.9** A platform team uploads each department’s wiki export to the Files API and hands the resulting `file_id` to that department’s assistant, treating the opaque identifier as the access control. What is the flaw?
 
 -   A. Files expire after at most 90 days, so the identifiers will eventually stop resolving and access will fail open.
--   B. Files are scoped to the workspace, not to a user or a session: any API key with access to that workspace can read any file in it, so the `file_id` is not a secret and isolation must come from one workspace per department.
+-   B. Files are scoped to the workspace, so any key with access to it can read them; use one workspace per department.
 -   C. The Files API requires the `files-api-2025-04-14` beta header, which the assistants are not sending.
 -   D. Uploaded files are never downloadable, so departments cannot verify what they were given.
 
@@ -76,7 +76,7 @@
 
 -   A. Raise `output_config.effort` to `max` so the model reasons harder about whether a procedure is current.
 -   B. Add a system-prompt line stating that the model’s knowledge cutoff is June 2026 and that anything newer may be missing.
--   C. Carry each document’s last-reviewed date into the context alongside its text, instruct the model to surface it, and exclude documents past their review date at retrieval time.
+-   C. Send each document’s last-reviewed date with its text, and leave out documents past their review date.
 -   D. Move to Opus 5.5, whose greater capability reduces hallucination on procedural content.
 
 **E9.11** A large corpus is cached with the default 5-minute TTL. Requests arrive steadily, one about every six minutes. Every request reports a cache write, and none reports a read. What should be changed?
@@ -96,7 +96,7 @@
 
 **E9.13** An API gateway retries Messages API calls on 529 with an identical payload. The audit log begins showing duplicate answers against single user questions. What is the correct fix?
 
--   A. The Messages API has no idempotency key, so a retried request is simply a new request; deduplication must happen in the caller, for example by keying the audit write on a client-generated request identifier carried through the retry.
+-   A. The API has no idempotency key, so the caller must deduplicate the audit write.
 -   B. Set `stream: false` on retries so the gateway can detect duplicate completions.
 -   C. Supply the Batches API `custom_id` on the Messages API call so the service deduplicates.
 -   D. Pin `output_config.effort` so responses are deterministic and duplicates are harmless.
@@ -112,19 +112,19 @@
 
 -   A. `effort` must be set inside the `thinking` block, and setting it at the top level silently disables caching.
 -   B. Alternating effort does not affect the cache, but it does double output tokens, which is what the cost graph is actually showing.
--   C. Changing `output_config.effort` between requests restarts the prompt cache, so each alternation pays a write; the arms should be run as separate cohorts rather than interleaved.
+-   C. Changing the effort between requests restarts the prompt cache; run the arms as separate cohorts.
 -   D. `low` effort disables prompt caching entirely.
 
 **E9.16** Production pins `claude-sonnet-5-5`. The team believes this floats to the newest Sonnet release. What is the correct understanding?
 
 -   A. Dateless identifiers are aliases and do float to the newest snapshot, so no action is needed.
--   B. On Claude 4.6 and later a dateless identifier is a fixed snapshot, not a floating alias; moving to a new model is an explicit change, and deprecation of a snapshot carries at least 60 days’ notice.
+-   B. A dateless ID is a fixed snapshot, so moving to a new model is an explicit change.
 -   C. Aliases exist but resolve only within a major version, so the pin floats across 5.x but not into 6.x.
 -   D. The model identifier is ignored whenever a matching cached prefix is present.
 
 **E9.17** Capacity planning for a Monday-morning onboarding surge. Someone proposes buying Priority Tier capacity. What should the team do?
 
--   A. Priority Tier is closed to new purchase and covers no current model, so it is not available; smooth the surge with the Batches API for anything that can run asynchronously, and with prompt caching plus retry-with-backoff on the interactive path.
+-   A. It is not available for current models; use the Batches API, caching and backoff.
 -   B. Purchase Priority Tier per workspace and attach it to the onboarding workspace only.
 -   C. Priority Tier is granted automatically above an organisation spend threshold, so confirm the threshold.
 -   D. Priority Tier applies automatically to requests that hit a warm prompt cache.
@@ -153,7 +153,7 @@
 
 -   A. Haiku 5.5, the cheapest model, escalating only on observed failures.
 -   B. Fable 5.1, the most capable model, stepping down once quality has been measured.
--   C. Opus 5.5, the documented recommended default, then measure against an eval set and step down to Sonnet 5.5 or Haiku 5.5 wherever quality holds.
+-   C. Opus 5.5, and then a step down wherever an eval set shows that quality holds.
 -   D. Sonnet 5.5, because its price sits in the middle of the range and hedges both directions.
 
 **E9.21** To save money, a team lowers the effort for its wiki assistant from `high` to `medium`. Simple lookups are as good as before, but questions that need several documents get weaker answers. What is the best next step?
@@ -165,7 +165,7 @@
 
 **E9.22** A team runs every wiki lookup on Fable 5.1 (\$10 / \$50) on the grounds that “accuracy matters most”. What is the strongest objection?
 
--   A. The design commits to the most expensive model before any eval exists; the documented default is Opus 5.5, and the correct move is to build an eval set of retrieval-grounded questions and step down until quality measurably degrades.
+-   A. It picks the most expensive model without an eval; start from Opus 5.5 and measure.
 -   B. Fable 5.1 does not support prompt caching, so a large corpus cannot be cached behind a breakpoint.
 -   C. Fable 5.1 has a smaller context window than Sonnet 5.5, so the corpus will not fit.
 -   D. Fable 5.1 has an earlier knowledge cutoff, so it knows less about the company’s stack.
@@ -188,7 +188,7 @@
 **E9.25** A new hire asks the assistant about a travel policy that changed in September 2026. What is the correct design response?
 
 -   A. Route policy questions to Opus 5.5, whose knowledge cutoff is later than the other models’.
--   B. All current models share a June 2026 reliable knowledge cutoff, so anything later must come from retrieval; the system prompt should additionally instruct the model to answer policy questions only from retrieved material.
+-   B. The change is newer than the models’ knowledge cutoff, so it must come from retrieval.
 -   C. Raise `output_config.effort` to `max` so the model recalls the September revision.
 -   D. Move to the 1M context window so more of the policy history fits in a single request.
 
@@ -196,12 +196,12 @@
 
 -   A. 30 days; pin to a dateless alias so the upgrade happens automatically at the cutoff.
 -   B. 90 days; after the date, requests fall back to the nearest live snapshot.
--   C. At least 60 days’ notice is given; because dateless 4.6-and-later identifiers are fixed snapshots rather than aliases, the migration is an explicit code change, and the eval suite must be re-run against the target model before cutover.
+-   C. At least 60 days; the ID must be changed in code and the evals re-run.
 -   D. There is no minimum notice; snapshots are withdrawn as capacity is reclaimed.
 
 **E9.27** A router sends questions under 15 words to Haiku 5.5 and longer questions to Opus 5.5. Costs are higher than modelled and quality is uneven. What is wrong?
 
--   A. Question length does not predict task difficulty, and the rule ignores the input side entirely: a short question asked over a 150,000-token retrieval pushes Haiku 5.5 past its 100,000-token threshold into the 5× surcharge. Route on measured difficulty and on total input size.
+-   A. Question length does not show difficulty, and the rule ignores the retrieved text that drives the cost.
 -   B. Haiku 5.5 cannot accept more than 100,000 input tokens, so the long retrievals are being rejected.
 -   C. Routing decisions must themselves be made by a model; a word-count heuristic cannot be evaluated.
 -   D. Opus 5.5 defaults to `medium` effort while Haiku 5.5 defaults to `high`, so the router inverts the intended quality ordering.
@@ -215,7 +215,7 @@
 -   A. The total number of assistant and user messages exchanged in the run.
 -   B. The number of model invocations, including the final text-only answer.
 -   C. The number of distinct tools the agent is permitted to call.
--   D. The number of tool-use turns only; a turn that produces a final text answer with no tool call does not count against it.
+-   D. Tool-use turns only, not the final text answer.
 
 **E9.29** An engineer sets `max_budget_usd` on an onboarding agent and assumes that a request which would exceed the budget is refused before it is sent. What happens in reality?
 
@@ -227,13 +227,13 @@
 **E9.30** An onboarding orchestrator spawns a domain researcher, which spawns a wiki searcher, which spawns a citation checker, which spawns a formatter. The formatter never runs. Why?
 
 -   A. Subagent concurrency defaults to 20, which this chain exceeds.
--   B. Subagent nesting depth defaults to 3, so the fourth level of spawning is not created; the chain has to be flattened or the depth limit raised deliberately.
+-   B. Subagent depth defaults to 3, so the fourth level of spawning is not created.
 -   C. Subagents cannot call tools, so the wiki searcher never produces anything for the chain to pass on.
 -   D. Each spawned subagent restarts the parent’s prompt cache, and the run exhausts its budget before reaching the formatter.
 
 **E9.31** A long-running runbook agent enables `clear_tool_uses_20250919` with its default settings. When does it fire and what survives?
 
--   A. It triggers once the context passes roughly 100,000 tokens and keeps the 3 most recent tool-use/tool-result pairs, clearing older ones.
+-   A. Past about 100,000 tokens, it keeps the 3 most recent tool results.
 -   B. It triggers at 50% of the context window and keeps the 10 most recent pairs.
 -   C. It triggers on every turn and keeps only the single most recent pair.
 -   D. It triggers at 100,000 tokens and clears thinking blocks before tool results by default.
@@ -265,7 +265,7 @@
 
 -   A. Keep the list in the system prompt and rewrite the prompt at the start of each session.
 -   B. Rely on the 1M context window to hold the full history of the onboarding.
--   C. Use the memory tool (`memory_20250818`) so the agent reads and writes durable notes in a store outside the context window, keeping the stable corpus cached ahead of it.
+-   C. Use the memory tool, which keeps notes outside the context window.
 -   D. Store the list in the Files API and pass the `file_id` on every session.
 
 ------------------------------------------------------------------------
@@ -274,7 +274,7 @@
 
 **E9.36** Where should the user’s question sit relative to the retrieved wiki documents?
 
--   A. Documents first and the question last; the documentation reports quality improvements of up to 30% from query-last placement in its own tests.
+-   A. Documents first and the question last, which the documentation’s own tests support.
 -   B. The question first, so the model knows what it is looking for as it reads.
 -   C. The question both before and after the documents, to anchor attention at both ends.
 -   D. The question in the system prompt, with only documents in the user turn.
@@ -282,7 +282,7 @@
 **E9.37** To force every answer to open with a citation marker, a team appends an assistant turn containing the text `[source:`. The API returns 400. What is the correct reading?
 
 -   A. Assistant prefill must be a complete sentence, and a bare bracket is rejected as malformed.
--   B. Assistant prefill returns 400 on Claude 4.6 and later; the required format has to be specified in the instructions — or enforced with structured output, which would in turn rule out citations.
+-   B. Prefill returns 400 on this model, so state the format in the instructions.
 -   C. Prefill is incompatible with prompt caching, and the corpus here is cached.
 -   D. Prefill requires `output_config.effort: low`, which this service does not set.
 
@@ -303,7 +303,7 @@
 
 **E9.40** A team adds a line reading `Today is {date}` to the system prompt and expects the model to start flagging stale runbooks. It does not. What is the correct diagnosis?
 
--   A. The date alone gives the model nothing to compare against — each document needs its own last-reviewed date carried into the context — and a date string that changes daily also invalidates the cached prefix at every rollover.
+-   A. Each document needs its own review date for comparison, and a daily date also invalidates the cache.
 -   B. The date belongs in the final user turn, where it stays outside the cached prefix; that change alone solves the problem.
 -   C. The model’s June 2026 knowledge cutoff means it cannot reason about dates after that point.
 -   D. The current date should be exposed as a tool the model calls when it needs it.
@@ -312,7 +312,7 @@
 
 -   A. Repeating the question doubles its token cost, which is the main harm here.
 -   B. Sixty chunks exceeds the 20-block cache lookback, so the chunks are never matched.
--   C. The documented ordering is documents first and question last; the leading copy of the question gives the model a frame it applies while reading, and it is that copy that pulls attention toward the earliest chunks. Keep one copy, at the end.
+-   C. The leading copy frames the reading; keep one copy, at the end.
 -   D. The chunks are not sorted by relevance descending, so the strongest evidence is buried.
 
 ------------------------------------------------------------------------
@@ -322,7 +322,7 @@
 **E9.42** To guarantee the assistant always searches before answering, an engineer sets `tool_choice: {"type": "tool", "name": "search_wiki"}`. The API returns 400. What is the correct approach?
 
 -   A. `tool_choice` may be set only when exactly one tool is defined on the request.
--   B. Forced tool choice — both `any` and `tool` — returns 400 on current models; guarantee retrieval in the application by performing the search before the model call and passing the results in, rather than asking the model to choose.
+-   B. Forced choice returns 400; run the search in code before the model call.
 -   C. The named tool must be the first entry in the `tools` array.
 -   D. `tool_choice` cannot be combined with prompt caching, which this service uses.
 
@@ -335,7 +335,7 @@
 
 **E9.44** A wiki MCP server is being migrated to the stateless 2026-07-28 revision. What changes?
 
--   A. `server/discover` replaces `initialize`, per-request context moves into `_meta`, and the sampling and logging capabilities are deprecated.
+-   A. `server/discover` replaces `initialize`, and context moves into `_meta`.
 -   B. `initialize` is retained but must be re-sent on every request.
 -   C. Sampling is retained and becomes the only supported way to pass per-request context.
 -   D. A persistent session identifier header becomes mandatory on every call.
@@ -344,7 +344,7 @@
 
 -   A. Sampling calls are billed to the server operator rather than the client, which hides the cost.
 -   B. Sampling cannot return structured output, so the ranking cannot be parsed reliably.
--   C. Sampling is deprecated in the stateless 2026-07-28 revision; ranking belongs in the server’s own logic, or in a separate model call made by the application, not in a callback into the client.
+-   C. Sampling is deprecated in the 2026-07-28 revision; ranking belongs in the server itself.
 -   D. Sampling requires `tool_choice: "any"`, which now returns 400 on current models.
 
 **E9.46** Which **TWO** statements about prompt caching and tool definitions are correct for a wiki assistant? **(Select TWO)**
@@ -362,7 +362,7 @@
 **E9.47** A retrieval service runs its vector search unscoped across the entire corpus, takes the top 20 chunks, and passes them to the model with a system-prompt instruction to ignore any document whose access list does not include the current user. What is wrong?
 
 -   A. Twenty chunks is more than the model can use well, and the dilution is what degrades answers.
--   B. Documents the user is not entitled to see are being placed into the model’s context at all; enforcement has to happen in the retrieval query, filtering by the caller’s entitlements before candidates are selected, so unauthorised material is never retrieved.
+-   B. Unauthorised documents reach the context at all; the retrieval query must filter by entitlement.
 -   C. The access list should itself be cached so that it does not invalidate the prefix on every request.
 -   D. The instruction should be repeated in the final user turn, where the model attends to it more reliably.
 
@@ -371,7 +371,7 @@
 -   A. Because the system prompt is cached and the instruction may go stale relative to the access lists.
 -   B. Because instructions consume tokens that would otherwise be available for retrieved documents.
 -   C. Because the model cannot read access-control metadata attached to a document.
--   D. Because it is an instruction rather than an enforcement boundary: the content is already in the context, so any failure to follow the instruction — or any later summarisation of that context — discloses it. Authorisation has to be a property of the query, not of the prompt.
+-   D. It is only an instruction; the content is already in the context and can still leak.
 
 **E9.49** Which **TWO** belong in an access-scoped retrieval design? **(Select TWO)**
 
@@ -383,7 +383,7 @@
 
 **E9.50** A knowledge platform keeps every department’s uploaded exports in a single Files API workspace. What is the correct isolation design?
 
--   A. The workspace is the isolation boundary: create one workspace per tenant and scope API keys to it, and never accept a `file_id` supplied by an end user — keep the user-to-file mapping server-side.
+-   A. One workspace per tenant with its own keys, and no `file_id` accepted from users.
 -   B. Set a short `expires_in_seconds` on every upload so that files cannot be read for long.
 -   C. Mark each uploaded file non-downloadable so that cross-department reads are blocked.
 -   D. Rely on the 1 TB per-organisation storage limit to force departments into separate accounts.
@@ -396,13 +396,13 @@
 
 -   A. Pasted into each session as the first message of the conversation.
 -   B. In a skill that an engineer invokes by name when they need it.
--   C. In a `CLAUDE.md` at the repository root, which is loaded as project memory for every session in that project and is version-controlled alongside the code.
+-   C. In a `CLAUDE.md` at the repository root, loaded in every session.
 -   D. In the user-level settings file, so they apply in every project the engineer opens.
 
 **E9.52** Project settings deny `Bash(curl:*)`. An engineer adds an allow rule for `Bash(curl https://wiki.internal/*)` so that the wiki can be queried during development. What happens?
 
 -   A. The more specific allow rule wins and the wiki calls are permitted.
--   B. Deny takes precedence over allow, and an allow rule cannot carve an exception out of a deny; the deny pattern itself has to be narrowed.
+-   B. Deny takes precedence over allow, so the deny must be narrowed.
 -   C. The rules conflict, so Claude Code prompts the user on each invocation.
 -   D. User-level settings override project-level settings, so the allow applies.
 
@@ -415,4 +415,4 @@
 -   A. 200 questions is too small a sample to detect regressions reliably.
 -   B. LLM judges are unreliable on grounded answers and should be replaced with human scoring.
 -   C. Nightly is too infrequent; the suite should run on every deploy.
--   D. The set is drawn only from questions that already work, and it is scored against the same corpus the assistant retrieves from, so it cannot detect the failures that matter here — stale documents, questions with no answer anywhere in the corpus, and answers that cross an access boundary. Add unanswerable cases, known-stale documents, and per-entitlement retrieval cases with fixed expected outcomes.
+-   D. It contains only questions that already work, so it cannot detect the real failures.

@@ -17,7 +17,7 @@
 
 **E10.2** A scanned-archive browser sends 28 page thumbnails in a single request, each 2,400 × 1,800 px. The API returns an `invalid_request_error` mentioning many-image requests. What is wrong?
 
--   A. Once a request carries more than 20 images, no image may have either dimension above 2,000 px; at 2,400 px wide these are rejected. Downscale the long edge to 2,000 px or under, or split the work into requests of 20 image blocks or fewer.
+-   A. With more than 20 images, no side may exceed 2,000 px, and these are wider.
 -   B. The per-request image limit on the Claude API is 20.
 -   C. Each image exceeds the 10 MB per-image size limit.
 -   D. Images must share identical dimensions when more than 20 are sent in one request.
@@ -34,7 +34,7 @@
 -   A. Set `expires_in_seconds` to 15,552,000 on upload.
 -   B. Omit `expires_in_seconds`; the default retention is 180 days.
 -   C. Set `expires_at` directly on the upload request to a date six months out.
--   D. This cannot be done with a single setting: `expires_in_seconds` accepts 3,600 to 7,776,000 seconds, a 90-day maximum, so six-month retention needs application-side bookkeeping — and expiry is not a guaranteed-deletion control in any case, so an explicit `DELETE` is what actually removes a file.
+-   D. Track the date in the application and call `DELETE`; expiry ends at 90 days.
 
 **E10.5** An overnight job sends every page of a scanned archive to Claude. Many pages are blank separators or exact duplicates. What is the best way to reduce the cost?
 
@@ -45,7 +45,7 @@
 
 **E10.6** An ingestion pipeline uploads a scan to the Files API, processes it, and then calls `GET /v1/files/{file_id}/content` to archive the original into object storage. The call returns 400. Why?
 
--   A. Uploaded files are never downloadable — `downloadable` is always `false` for them, and the content endpoint returns 400. Only files produced by the code execution tool or by skills can be downloaded, so the pipeline must keep its own copy of anything it uploads.
+-   A. Uploaded files are never downloadable, so the pipeline must keep its own copy.
 -   B. The file has already expired, and expired files return 400 on download.
 -   C. Downloads require the `files-api-2025-04-14` beta header, which the pipeline does not send.
 -   D. Downloads are blocked for files above the 32 MB request-size limit.
@@ -70,7 +70,7 @@
 -   A. Spreadsheets must be uploaded with MIME type `text/plain`.
 -   B. Spreadsheets are supported in `document` blocks but must be under 10 MB.
 -   C. Spreadsheets must always be referenced from a `container_upload` block.
--   D. `.xlsx` and `.docx` are not supported in `document` blocks at all; convert to plain text, or — where visual layout and citations matter — to PDF, which does get built-in image parsing.
+-   D. `.xlsx` is not supported in `document` blocks; convert it to text or PDF.
 
 **E10.10** A dense scanned archive is sent as a single PDF. It is well below the maximum number of pages for one request, but it leaves almost no room for the question and the answer. What did the team overlook?
 
@@ -81,7 +81,7 @@
 
 **E10.11** Where should images sit relative to text in a mixed request, and what else does the documentation recommend?
 
--   A. Images before text — Claude performs best with images first — and each image in a multi-image request should be preceded by a short label such as `Image 1:` so it can be referred to by name later.
+-   A. Images before text, with a short label such as `Image 1:` before each one.
 -   B. Text before images, so that the model knows what it is looking for as it reads them.
 -   C. Images interleaved, one immediately after each instruction that refers to it.
 -   D. Images in the system prompt and text in the user turn, so the images can be cached.
@@ -97,7 +97,7 @@
 
 -   A. File identifiers expire, so the backend should re-upload rather than reuse them.
 -   B. The Files API cannot be called from a browser at all.
--   C. The backend is accepting a `file_id` from an untrusted source. Files are workspace-scoped, so any valid identifier in that workspace resolves regardless of who uploaded it. File IDs must be treated as server-side references, with the user-to-file mapping held in the application and looked up from the authenticated session.
+-   C. It trusts a `file_id` from the client, and any valid ID in the workspace resolves.
 -   D. Uploaded files are not downloadable, so the backend cannot verify what it was handed.
 
 **E10.14** Which **THREE** statements are true of the Message Batches API as used for a scanned-archive job? **(Select THREE)**
@@ -118,7 +118,7 @@
 
 **E10.16** To estimate what 5,000 archive pages will cost before committing to the run, an engineer submits them to the Batches API with `max_tokens: 0`. What is the correct approach?
 
--   A. `max_tokens: 0` is rejected on the Batches API; use the token-counting endpoint, which exists precisely to price content before sending it.
+-   A. `max_tokens: 0` is rejected in batches; use the token-counting endpoint instead.
 -   B. `max_tokens: 0` is accepted but returns an empty response carrying no usage block.
 -   C. Token counting requires the documents to be uploaded to the Files API first.
 -   D. Batch requests do not report token usage, so sampling a few pages on the Messages API is the only option.
@@ -127,7 +127,7 @@
 
 -   A. The file continues to resolve in Messages requests for a 30-day grace period.
 -   B. The metadata is removed immediately and download returns 400.
--   C. Messages requests referencing it fail before inference and download returns 404, but the metadata remains readable for up to 30 days with `expires_at` in the past — so the file still appears in list responses, and callers must filter by comparing `expires_at` to the current time.
+-   C. Requests that use it fail, but its metadata stays listed for up to 30 days.
 -   D. The file is re-materialised from the original upload on first use after expiry.
 
 **E10.18** Which **TWO** Files API limits are stated correctly? **(Select TWO)**
@@ -158,7 +158,7 @@
 
 **E10.21** A document-extraction service runs on Opus 5.5 and sets no `output_config.effort`. What applies?
 
--   A. `medium` — Opus 5.5 and Haiku 5.5 default to `medium`, while the others default to `high`; raising it is a deliberate change that will also restart the prompt cache.
+-   A. `medium`, which is the default on Opus 5.5 and Haiku 5.5 only.
 -   B. `high` — all current models default to `high`.
 -   C. There is no default; effort must be set explicitly or the request returns 400.
 -   D. `medium`, and changing it has no effect on the prompt cache.
@@ -167,7 +167,7 @@
 
 -   A. Fable 5.1 does not accept PDF input.
 -   B. Fable 5.1’s 0.025× cache-read multiplier is the lowest available, so it is already the cheapest choice for repeated pages.
--   C. Transcribing legible scans sits near the bottom of the difficulty range and this design pays the top of the price range for it with no eval to justify the choice. Price a representative sample on Haiku 5.5 and Sonnet 5.5 against ground truth — and at this volume the Batches API’s 50% discount is worth more than any model decision.
+-   C. It is an easy task at the top price, with no eval to justify it; test cheaper models and use batches.
 -   D. Fable 5.1’s context window cannot hold 12,000 pages.
 
 **E10.23** Which **TWO** changes genuinely reduce the cost of a high-volume page-image pipeline? **(Select TWO)**
@@ -188,7 +188,7 @@
 **E10.25** To make field extraction from forms reproducible, an engineer sets `temperature: 0` and `top_p: 1` on Opus 5.5. The API returns 400. What is the correct reading?
 
 -   A. `temperature` and `top_p` may not both be set on the same request.
--   B. All three sampling parameters — `temperature`, `top_p` and `top_k` — are deprecated on Claude 4.7 and later and return 400. Consistency on extraction has to come from a strict output schema, a pinned model snapshot, and evals that tolerate the residual variation.
+-   B. Sampling parameters return 400; use a strict schema and a pinned snapshot.
 -   C. Sampling parameters are accepted only when `output_config.effort` is set to `max`.
 -   D. `temperature: 0` is valid but silently ignored when the request contains image content.
 
@@ -203,7 +203,7 @@
 
 -   A. Request it with the `high-resolution-images` beta header.
 -   B. Set `transformations.resolution` to `high` on each image block.
--   C. It is automatic on Claude 4.7 and later and needs no header: the long edge may reach 2,576 px and a single image may cost up to 4,784 visual tokens, roughly three times the standard tier’s ceiling. Anything larger is downscaled to fit.
+-   C. It is automatic on Claude 4.7 and later, and larger images are downscaled to fit.
 -   D. It is available only for images referenced through the Files API, not for base64 or URL sources.
 
 ------------------------------------------------------------------------
@@ -215,7 +215,7 @@
 -   A. `max_turns` counts every message exchanged, so the summary would have been the fifth.
 -   B. `max_turns` counts model invocations including the final answer, so it should be set to 5.
 -   C. `max_turns` limits the number of distinct tools, not turns.
--   D. `max_turns` counts tool-use turns only, so four tool calls exhaust it and the run is cut before a text answer can be produced. Raise the limit, or have the agent summarise incrementally so that a partial result survives truncation.
+-   D. The four tool calls used up the limit before a text answer could be written.
 
 **E10.29** A page-by-page extraction agent stops in the middle of a document with `error_max_budget_usd`. All the results were held in the conversation and are difficult to recover. How should the design be improved?
 
@@ -227,13 +227,13 @@
 **E10.30** A workflow spawns one subagent per page across a 400-page archive with subagent concurrency left at its default. The run fails partway through with 429 responses. What is the diagnosis?
 
 -   A. Subagent nesting depth defaults to 3 and the fan-out exceeds it.
--   B. Concurrency defaults to 20, so twenty subagents are issuing image-heavy requests simultaneously; each page carries thousands of visual tokens, so the organisation’s input-token-per-minute limit is reached long before any count-based limit. Lower the concurrency, or batch the pages instead of fanning out.
+-   B. Twenty image-heavy requests at once exceed the input-token limit.
 -   C. The Agent SDK does not permit more than 100 subagents in a single run.
 -   D. Image content blocks cannot be passed into subagents.
 
 **E10.31** A long-running archive agent receives page images as tool results and enables `clear_tool_uses_20250919` with its defaults. What is the effect?
 
--   A. Once the context passes roughly 100,000 tokens, all but the 3 most recent tool-use/tool-result pairs are cleared — which removes the page images and the visual tokens they carry, so anything the agent must retain has to be written down before it is cleared, for instance to the memory tool.
+-   A. Older page images are cleared, so anything the agent still needs must be written down first.
 -   B. Image tool results are exempt from clearing, because they cannot be regenerated from the conversation.
 -   C. The default trigger is 50% of the context window and the default keep value is 10 pairs.
 -   D. Clearing rewrites the cached prefix in place, so there is no cache cost to it.
@@ -250,7 +250,7 @@
 
 -   A. Subagent concurrency defaults to 20, which this fan-out exceeds.
 -   B. Subagents cannot receive image content, so the per-page agent produces nothing to pass down.
--   C. Subagent nesting depth defaults to 3, so spawning stops below the per-table level: volume is 1, page is 2, table is 3, and the per-cell agent would be a fourth. Flatten the hierarchy or raise the depth deliberately.
+-   C. Subagent depth defaults to 3, so the per-cell agent would be a fourth level and is not created.
 -   D. Each nested subagent restarts the parent’s prompt cache, so the run exhausts its budget before reaching the deepest level.
 
 **E10.34** A design spawns one subagent per page across a 900-page archive. Each subagent uploads its page to the Files API and returns a JSON object of extracted fields. Which **TWO** are real problems with this design? **(Select TWO)**
@@ -266,7 +266,7 @@
 -   A. Keep both in the system prompt and rewrite it at the start of each session.
 -   B. Upload both to the Files API and pass the `file_id` on every session.
 -   C. Rely on the 1M context window to carry the project history.
--   D. Use the memory tool (`memory_20250818`), which reads and writes a durable store outside the context window and so survives both session boundaries and context editing — unlike Files API objects, which cannot be modified in place and are workspace-scoped rather than project-scoped.
+-   D. Use the memory tool, which keeps notes outside the context window.
 
 ------------------------------------------------------------------------
 
@@ -275,13 +275,13 @@
 **E10.36** A request carries six scanned pages and asks the model to compare the signature block on page 2 with the one on page 5. It keeps referring to the wrong pages. What is the documented fix?
 
 -   A. Send each page in its own request and compare the outputs in the application.
--   B. Precede each image with a short text label — `Image 1:`, `Image 2:` and so on — so the pages can be referred to by name; and for PDFs, use the logical page numbers a viewer shows rather than array indices.
+-   B. Put a short label such as `Image 1:` before each image, and use logical page numbers.
 -   C. Put the question before the images so the model knows which pages matter as it reads.
 -   D. Raise `output_config.effort` so the model tracks the ordering more carefully.
 
 **E10.37** To force extraction output to begin with `{`, a team appends an assistant turn containing a single `{`. The API returns 400. What is the correct reading?
 
--   A. Assistant prefill returns 400 on Claude 4.6 and later; for a guaranteed JSON shape, use structured output via `output_config.format` — accepting that this rules out citations on the same call.
+-   A. Prefill returns 400 on this model; use `output_config.format` instead.
 -   B. Prefill is permitted but must not be a single character.
 -   C. Prefill is incompatible with requests containing image content blocks.
 -   D. Prefill is only available for documents referenced through the Files API.
@@ -306,12 +306,12 @@
 -   A. Question first, then images, then supporting text.
 -   B. Question first and repeated at the end, with images in between.
 -   C. Supporting text, then the question, then the images.
--   D. Images first, then supporting text, then the question last — images perform best before text, and the documentation reports quality gains of up to 30% from query-last placement in its own testing.
+-   D. Images first, then supporting text, and the question last.
 
 **E10.41** A pipeline builds its request by emitting, for each of 40 pages: the question, then the page image, then the question again. Quality is poor and cost is high. What is wrong?
 
 -   A. The repeated question is the dominant cost driver and should be emitted once.
--   B. The ordering fights both documented preferences at once — images belong before text and the question belongs last — and repeating the question 40 times re-frames the model page by page instead of letting it reason over the whole set. Send all images first, then the supporting text, then one question. With more than 20 images, every page must also be under 2,000 px on both dimensions.
+-   B. The order is wrong: send all images first and ask the question once, at the end.
 -   C. Forty images exceeds the per-request limit of 20.
 -   D. Each image needs its own `cache_control` breakpoint for the pages to be cached.
 
@@ -321,7 +321,7 @@
 
 **E10.42** To guarantee that every scan produces structured output, a pipeline sets `tool_choice: {"type": "tool", "name": "extract_fields"}`. The API returns 400. What should it do instead?
 
--   A. Forced tool choice — both `any` and `tool` — returns 400 on current models; for a guaranteed output shape, use structured output via `output_config.format`, or validate and retry in the application.
+-   A. Forced tool choice returns 400; use `output_config.format` for the shape.
 -   B. `tool_choice` cannot be used on requests that contain image blocks.
 -   C. The named tool must also be described in the system prompt for forced choice to resolve.
 -   D. Forced tool choice is accepted only on the Batches API.
@@ -338,12 +338,12 @@
 -   A. Tool results are excluded from the image count, so the failure has another cause.
 -   B. Only the images in the current turn are counted toward the limit.
 -   C. Cropped images must be sent as base64 rather than referenced by `file_id`.
--   D. Every `image` block counts toward the more-than-20 rule, including images in earlier turns and images inside `tool_result` content; once the total passes 20, all of them must be under 2,000 px on both dimensions.
+-   D. Images in earlier turns and in tool results count toward the 20-image rule.
 
 **E10.45** A document MCP server keeps the current page cursor in session state established at `initialize`, and uses sampling to ask the client’s model which region of a page to crop. What breaks under the stateless 2026-07-28 revision?
 
 -   A. Sampling is fine, but the cursor should be persisted to a database rather than held in memory.
--   B. Both halves break: `server/discover` replaces `initialize` and no session state is carried between requests, so per-request context must travel in `_meta`; and sampling is deprecated, so the crop decision belongs to the client application or to the server’s own logic.
+-   B. Both: the session state must move into `_meta`, and sampling is deprecated.
 -   C. Cursors must be passed as tool arguments under the new revision, but sampling is retained.
 -   D. Session state is retained; only the logging capability is deprecated.
 
@@ -361,7 +361,7 @@
 
 **E10.47** A document portal lets a signed-in user paste a `file_id` to re-run extraction on a scan they uploaded earlier. What is the defect?
 
--   A. A `file_id` must never be accepted from an end user or any untrusted source: files are workspace-scoped, so a valid identifier from anywhere in that workspace resolves regardless of who uploaded it. Keep the user-to-file mapping server-side and resolve the identifier from the authenticated session.
+-   A. It accepts a `file_id` from a user; the server must map users to files itself.
 -   B. File identifiers are long enough that guessing one is impractical, so the exposure is acceptable.
 -   C. Setting a short `expires_in_seconds` makes pasted identifiers go stale quickly enough to be safe.
 -   D. The user should also be required to paste the original filename, as a second factor.
@@ -370,7 +370,7 @@
 
 -   A. A single workspace with a per-customer filename prefix enforced in the application.
 -   B. A single workspace with a per-customer `expires_in_seconds` policy.
--   C. One workspace per tenant, with API keys scoped to it: the workspace is the isolation boundary the Files API provides, and an organisation may have up to 100 workspaces, which covers 60 customers with room to grow.
+-   C. One workspace per tenant, with API keys scoped to it, because the workspace is the isolation boundary.
 -   D. A single workspace, relying on the Compliance API activity feed to detect cross-tenant reads after the fact.
 
 **E10.49** A team is building an extraction pipeline over a scanned personnel archive. Which **TWO** measures are sound? **(Select TWO)**
@@ -386,7 +386,7 @@
 -   A. Claude can reliably determine whether an image is AI-generated, which makes it suitable for forgery screening.
 -   B. Claude will name people in photographs when image quality is high enough.
 -   C. Object counts are exact when the objects are clearly separated.
--   D. Claude will not name people in images, cannot reliably tell whether an image is AI-generated, and treats counting and coordinate outputs as approximate — none of which should be load-bearing in an archive pipeline.
+-   D. Claude will not name people, cannot reliably detect AI-generated images, and counts only approximately.
 
 ------------------------------------------------------------------------
 
@@ -395,13 +395,13 @@
 **E10.51** The document-AI team wants every Claude Code session in the ingestion repository to know the page-rendering DPI, the Files API retention policy and the command that runs the extraction evals. Where do these belong?
 
 -   A. In a skill that an engineer invokes by name when they need it.
--   B. In a `CLAUDE.md` at the repository root, which is loaded as project memory for every session in that project and is version-controlled alongside the code.
+-   B. In a `CLAUDE.md` at the repository root, loaded in every session.
 -   C. In the user-level settings file, so they follow the engineer across projects.
 -   D. In a comment block at the top of the pipeline’s entry point.
 
 **E10.52** Project settings deny `Bash(rm:*)`. An engineer adds an allow rule for `Bash(rm ./tmp/pages/*)` so that rendered page images can be cleaned up between runs. What happens?
 
--   A. Deny takes precedence over allow, and an allow rule cannot carve an exception out of a deny; the deny pattern itself has to be narrowed.
+-   A. Deny takes precedence over allow, so the deny must be narrowed.
 -   B. The more specific allow rule wins and the cleanup is permitted.
 -   C. The rules conflict, so Claude Code prompts the user on each invocation.
 -   D. User-level settings override project-level settings, so the allow applies.
@@ -414,5 +414,5 @@
 
 -   A. 150 documents is too small a sample to be meaningful.
 -   B. Exact string match is too strict and should be replaced with fuzzy matching across all fields.
--   C. The eval set does not resemble production: born-digital PDFs from one template exercise neither the vision path nor the variation scanning introduces — skew, noise, compression artefacts, handwriting, stamps, multi-column layout. Build the set from sampled production scans stratified by quality, keeping exact match where exactness matters and adding tolerance where it does not.
+-   C. The set does not resemble production; build it from real scans of varying quality.
 -   D. The eval should be run against Fable 5.1 so that the achievable ceiling is known first.

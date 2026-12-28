@@ -72,4 +72,5 @@ It reports questions without a key entry (and the reverse), duplicate IDs, keyed
 - Prices appear only in clearly dated tables; general reasoning uses symbols, so it survives price changes.
 - Recompute every calculation question independently after changing any figure it depends on.
 - Keep calculation questions in the chapters. The mock exams have none: they ask for the decision and the reason.
+- Keep the correct option about as long as the wrong ones, and put the extra detail in the explanation. Otherwise the length gives the answer away.
 - Don't edit the same file from two places at once; commit after each set of changes.

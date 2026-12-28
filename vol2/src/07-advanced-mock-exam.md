@@ -68,7 +68,7 @@ All questions assume the current model line-up and current API behaviour.
 **A5.** A multi-tenant document product uploads customer files through the Files API and stores the returned `file_id` in the browser. The client sends the `file_id` back on each question so the server can reference it in a Messages request. What is the significant defect in this design?
 
 -   A. Files carry a maximum expiry of 90 days, so long-lived client-held references eventually break.
--   B. Files are workspace-scoped rather than user-scoped, so a caller who supplies another tenant’s `file_id` can read that tenant’s file; keep the user-to-file mapping server side and use one workspace per tenant.
+-   B. Files are workspace-scoped, so a caller who supplies another tenant’s `file_id` can read that file.
 -   C. Uploaded files are not downloadable, so the client cannot verify that the `file_id` it holds is still valid.
 -   D. The Files API is limited to roughly 500 file-related requests per minute, which a per-question flow will exceed.
 
@@ -76,7 +76,7 @@ All questions assume the current model line-up and current API behaviour.
 
 **A6.** An agent uses the server-side web search tool. Its loop reads `stop_reason`, and when the value is neither `end_turn` nor `tool_use` it returns whatever text it has to the user. Users report answers that stop mid-investigation. Logs show `stop_reason: "pause_turn"` on those requests. What is the correct handling?
 
--   A. Append the assistant’s content to `messages` and call the API again so Claude can continue its server-tool loop.
+-   A. Append the assistant’s content to `messages` and call the API again.
 -   B. Retry the original request with a higher `max_tokens`, since `pause_turn` signals output truncation.
 -   C. Return a `tool_result` for the pending `server_tool_use` block and resend the conversation.
 -   D. Stop streaming the request, since `stop_reason` is only reliable in a non-streamed message body.
@@ -117,7 +117,7 @@ All questions assume the current model line-up and current API behaviour.
 -   A. Disable eager input streaming so each tool input arrives as a single whole value.
 -   B. Read the completed tool input from the final `message_delta` event, which carries it.
 -   C. Set `disable_parallel_tool_use` so that only one `tool_use` block streams at a time.
--   D. Accumulate the `partial_json` fragments into a buffer and parse once, at `content_block_stop`.
+-   D. Buffer the `partial_json` fragments and parse once, at `content_block_stop`.
 
 ------------------------------------------------------------------------
 
@@ -145,7 +145,7 @@ All questions assume the current model line-up and current API behaviour.
 
 -   A. Retry with exponential backoff; the SDK’s default retries will clear the condition.
 -   B. Honour the `retry-after` header before retrying, as with any other 429.
--   C. Stop retrying and surface the condition, because this 429 persists until the limit is raised or the monthly window resets.
+-   C. Stop retrying and surface the condition, because this 429 lasts until the limit changes.
 -   D. Treat it as a malformed request and correct the request body, since spend conditions surface as 400.
 
 ------------------------------------------------------------------------
@@ -153,7 +153,7 @@ All questions assume the current model line-up and current API behaviour.
 **A14.** A research product passes a PDF as a `document` block with citations enabled, and also sets `output_config.format` so the answer arrives as structured JSON with a `claims` array. The request returns HTTP 400. Which statement describes the constraint and the right design?
 
 -   A. Citations require the Files API beta header, which the request omitted.
--   B. Citations and `output_config.format` cannot be combined in one request; get the cited prose from one call and structure it in a second.
+-   B. Citations and `output_config.format` cannot be combined, so use two separate calls.
 -   C. Citations are incompatible with `strict: true` on tool definitions; drop strict mode from the tools.
 -   D. Citations require a `document` block whose source is base64 rather than a `file_id`.
 
@@ -162,7 +162,7 @@ All questions assume the current model line-up and current API behaviour.
 **A15.** A chat service caches at three levels: a stable `tools` array, a system prompt, and the conversation history. Someone adds the current date and time to the end of the system prompt so the model knows “now”. Which statement is correct about the effect on caching?
 
 -   A. Only the system block’s entry is invalidated; message-level entries continue to hit.
--   B. The system change invalidates the system level and everything after it, so message-level entries miss as well, while the tools prefix still hits.
+-   B. The system and message levels miss, while the tools prefix still hits.
 -   C. Nothing is invalidated, because cache matching normalises whitespace and timestamps.
 -   D. The entire cache, tool definitions included, is invalidated on every request.
 
@@ -170,7 +170,7 @@ All questions assume the current model line-up and current API behaviour.
 
 **A16.** A catalogue service sends one request containing 26 product photographs, each 2,400 x 1,800 pixels, to Claude Opus 5.5. What happens?
 
--   A. It fails: once a request carries more than 20 images, every image must be at most 2,000 pixels on each side, so the 2,400-pixel width is rejected.
+-   A. It fails: with more than 20 images, no image may exceed 2,000 pixels on either side.
 -   B. It fails: the API permits at most 20 images per request.
 -   C. It succeeds: images above the model’s native resolution are downscaled automatically, so 2,400 pixels is fine.
 -   D. It fails: the 8,000 x 8,000 maximum applies to the aggregate of all images in a request.
@@ -181,7 +181,7 @@ All questions assume the current model line-up and current API behaviour.
 
 -   A. Divide the character count of the user message by four.
 -   B. Send the request with `max_tokens` set very low and multiply the output count.
--   C. Call the token-counting endpoint with the complete request, including the system prompt and the tool definitions.
+-   C. Call the token-counting endpoint with the complete request, tool definitions included.
 -   D. Add up the word counts of the system prompt and user message, since tool definitions are not billed.
 
 ------------------------------------------------------------------------
@@ -200,7 +200,7 @@ All questions assume the current model line-up and current API behaviour.
 **A19.** A team on Claude Sonnet 5.5 wants a guaranteed tool call with schema-valid arguments, so they set `tool_choice` to `{"type": "any"}` and `strict: true` on each tool. The request returns HTTP 400. What is the correct replacement design?
 
 -   A. Name the tool explicitly with `{"type": "tool", "name": ...}`, which is accepted where `any` is not.
--   B. Keep `tool_choice` at `auto`, keep `strict: true`, and use `output_config.format` for the final response shape, because forced tool choice returns 400 on Sonnet 5.5.
+-   B. Keep `tool_choice` at `auto` with `strict: true`, and use `output_config.format` for the final shape.
 -   C. Enable manual extended thinking, under which forced tool use is permitted.
 -   D. Add the interleaved-thinking beta header, which re-enables forced choice.
 
@@ -211,7 +211,7 @@ All questions assume the current model line-up and current API behaviour.
 -   A. The cached prefix is below the minimum cacheable length, so nothing is stored.
 -   B. The conversation is long enough that the breakpoint’s lookback window never reaches a stored entry.
 -   C. The 5-minute TTL expires before the next request arrives, so each request writes a fresh entry.
--   D. The breakpoint sits on a block whose content changes every request, so no earlier request ever wrote that exact prefix; it belongs on the last block that is identical across requests.
+-   D. The breakpoint sits on a block that changes on every request, so no entry is ever read.
 
 ------------------------------------------------------------------------
 
@@ -238,7 +238,7 @@ All questions assume the current model line-up and current API behaviour.
 -   A. Clearing removes tool calls as well as tool results by default, so Claude repeats work it has already done.
 -   B. The default `keep` of 3 is too small for a tool-heavy workflow, so Claude re-fetches context.
 -   C. Context editing requires a beta header that the request omitted, so the strategy silently does nothing.
--   D. Each clear rewrites the prompt prefix and invalidates the cached prefix, so without `clear_at_least` the agent pays cache-write costs again and again for small clears.
+-   D. Each clear invalidates the cached prefix, so many small clears cause many cache writes.
 
 ------------------------------------------------------------------------
 
@@ -255,7 +255,7 @@ All questions assume the current model line-up and current API behaviour.
 **A25.** A nightly pipeline uploads source documents through the Files API with `expires_in_seconds` set to 3600, then stores the `file_id` values in a queue that a morning job drains eight hours later. The morning job’s Messages requests fail. Which statement describes the behaviour and the fix?
 
 -   A. The Messages request succeeds, because file metadata is retained for 30 days after expiry.
--   B. The Messages request fails before inference; `expires_in_seconds` accepts values from 3,600 to 7,776,000 and cannot be changed after upload, so re-upload with a longer value.
+-   B. The file has expired, and the value cannot be changed after upload, so upload it with a longer one.
 -   C. The file is transparently re-fetched from the original upload, so the failure must have another cause.
 -   D. Downloads return 404 after expiry but Messages references keep working for 30 days.
 
@@ -286,7 +286,7 @@ All questions assume the current model line-up and current API behaviour.
 -   A. Opus 5.5 has a smaller context window than Opus 5, so long inputs are now truncated.
 -   B. `output_config.effort` is not supported on Opus 5.5; thinking depth must be set with `thinking.budget_tokens` instead.
 -   C. Opus 5.5 defaults to `low` effort, which the service never overrides.
--   D. Opus 5.5 defaults to `medium` effort while Opus 5 defaults to `high`, so omitting `effort` now runs one level lower; set `effort` to `high` or above.
+-   D. Opus 5.5 defaults to `medium` effort while Opus 5 defaults to `high`, so set `effort` to `high`.
 
 ------------------------------------------------------------------------
 
@@ -312,7 +312,7 @@ All questions assume the current model line-up and current API behaviour.
 
 **A31.** A latency-sensitive endpoint on Claude Opus 5.5 uses fast mode. The team wants to reuse the same request shape for an overnight reprocessing job on the Message Batches API, and the batch requests fail validation. Which statement is correct?
 
--   A. The `speed` parameter is rejected in batch requests; fast mode runs only on the synchronous Messages API, where Opus 5.5 bills at \$8 input and \$40 output per MTok.
+-   A. The `speed` parameter is rejected in batches; fast mode is for the synchronous API only.
 -   B. Fast mode requires a beta header, which the batch requests omitted.
 -   C. Fast mode is supported in batches, but the 50% batch discount does not apply to fast-mode tokens.
 -   D. Fast mode is available only on Claude Sonnet 5.5 and Claude Haiku 5.5, not Opus 5.5.
@@ -343,7 +343,7 @@ All questions assume the current model line-up and current API behaviour.
 -   A. Only `top_p` is rejected; `temperature` and the thinking block remain valid on Sonnet 5.5.
 -   B. The thinking block is accepted but deprecated; removing `temperature` and `top_p` is sufficient.
 -   C. All three parameters are valid; the 400 comes from omitting `max_tokens`.
--   D. `temperature` and `top_p` are rejected on 4.7 and later, and `thinking.type: "enabled"` returns 400; replace the thinking block with `output_config.effort` and rely on a schema or the prompt for consistent output.
+-   D. The sampling and `thinking` settings return 400; use `output_config.effort` and a schema.
 
 ------------------------------------------------------------------------
 
@@ -379,7 +379,7 @@ All questions assume the current model line-up and current API behaviour.
 **A38.** A team needs an agent that runs multi-hour research sessions and carries the analysis through to a finished document. Their evaluation suite still falls short with Claude Opus 5.5 at `xhigh` effort. What does the documented selection path say to do next?
 
 -   A. Keep Opus 5.5 and raise `max_tokens` to 300,000 using the extended-output beta.
--   B. Move to Claude Fable 5.1, which is positioned for demanding reasoning and long-horizon agentic work once Opus 5.5 at `xhigh` or `max` is not enough.
+-   B. Move to Claude Fable 5.1, which is positioned for demanding reasoning and agentic work.
 -   C. Move to Claude Mythos 5.1, which is the higher-capability sibling of Fable 5.1.
 -   D. Keep Opus 5.5 as an orchestrator and split the session across parallel Claude Haiku 5.5 subagents.
 
@@ -398,7 +398,7 @@ All questions assume the current model line-up and current API behaviour.
 
 -   A. Claude Haiku 5.5 does not support prompt caching.
 -   B. The breakpoint must sit on the last system block, and it was placed on the first.
--   C. The prefix is below the 512-token minimum cacheable length for Haiku 5.5, so the request is processed without caching and no error is raised.
+-   C. The prefix is below the 512-token minimum, so it is processed without caching.
 -   D. The minimum cacheable length on Haiku 5.5 is 4,096 tokens, so a 460-token prefix is far short of it.
 
 ------------------------------------------------------------------------
@@ -447,7 +447,7 @@ All questions assume the current model line-up and current API behaviour.
 
 -   A. All four turns run, because `max_turns` counts only subagent spawns, not tool-use turns.
 -   B. Two tool-use turns run plus the final text-only turn, and the run returns the `success` subtype.
--   C. The loop stops after two tool-use turns and returns a `ResultMessage` with subtype `error_max_turns` and no `result` field.
+-   C. The loop stops after two tool-use turns with subtype `error_max_turns` and no `result`.
 -   D. The loop stops after two tool-use turns and returns the `success` subtype with a partial `result`.
 
 ------------------------------------------------------------------------
@@ -477,14 +477,14 @@ All questions assume the current model line-up and current API behaviour.
 -   A. The parent’s conversation history, but not the parent’s tool results.
 -   B. The parent’s system prompt, so that shared conventions carry over.
 -   C. Any skill content the parent had preloaded, so the two agents stay aligned.
--   D. Its own `prompt`, the Agent tool’s prompt string, project CLAUDE.md and its tool definitions, but none of the parent’s history, tool results or system prompt.
+-   D. Its own `prompt`, the Agent tool’s prompt string, CLAUDE.md and its tools.
 
 ------------------------------------------------------------------------
 
 **A49.** An Agent SDK application runs on Claude Opus 5 with no limits configured. A single prompt grows into dozens of concurrently running agents and the run’s cost far exceeds what the team expected. Which set of controls actually bounds the growth?
 
 -   A. `max_turns`, which caps the total number of subagents a run may spawn.
--   B. `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` (default 3) and `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` (default 20) as environment variables, plus `max_budget_usd`, whose cap counts subagent spend.
+-   B. The environment variables for spawn depth and concurrency, plus `max_budget_usd`.
 -   C. Adding `Agent` to `disallowedTools`, which is the only supported control over delegation.
 -   D. Setting `permissionMode` to `plan`, which prevents subagent spawning.
 
@@ -504,7 +504,7 @@ All questions assume the current model line-up and current API behaviour.
 
 -   A. Set `clear_tool_inputs: true`, so that the agent keeps the results and loses only the calls.
 -   B. Raise `keep` to 50 so that nothing important is ever in the cleared range.
--   C. Give the agent the memory tool so it can write findings to memory files before clearing, and name the tools whose results must survive in `exclude_tools`.
+-   C. The memory tool for findings, and `exclude_tools` for results that must survive.
 -   D. Lower `trigger` to 10,000 input tokens so that clearing happens before any findings accumulate.
 
 ------------------------------------------------------------------------
@@ -541,7 +541,7 @@ All questions assume the current model line-up and current API behaviour.
 **A55.** An application reads `message.result` as soon as it sees a `ResultMessage`. It crashes on runs that end with subtype `error_max_turns`. Which statement is correct?
 
 -   A. `result` is present on every subtype; the crash must come from a null `total_cost_usd`.
--   B. `result` is present only on the `success` subtype, so the subtype must be checked first; `total_cost_usd`, `usage`, `num_turns` and `session_id` are carried on every subtype.
+-   B. `result` is present only on the `success` subtype, so the subtype must be checked first.
 -   C. `error_max_turns` is not a result subtype; hitting the turn limit raises instead of yielding a result.
 -   D. Reading `result` is safe, but `session_id` is absent on error subtypes, so such a run cannot be resumed.
 
@@ -551,14 +551,14 @@ All questions assume the current model line-up and current API behaviour.
 
 -   A. Compaction is off by default; turning it on will preserve the rules in the summary.
 -   B. Raise `autoCompactWindow` to 1,000,000 so that compaction never fires.
--   C. Compaction replaces older messages with a summary, so early instructions can be lost; persistent rules belong in CLAUDE.md loaded through `settingSources`, because that content is re-injected on every request.
+-   C. Compaction can lose early instructions; put persistent rules in CLAUDE.md, which is re-injected on every request.
 -   D. Use a `PreCompact` hook to re-send the rules as a user message, which is the only supported mechanism for persisting them.
 
 ------------------------------------------------------------------------
 
 **A57.** Which statement about Agent SDK hooks is correct?
 
--   A. Hooks run in your application process rather than inside the agent’s context window, so they consume no context; a `PreToolUse` hook that rejects a call prevents execution and Claude receives the rejection as the tool result.
+-   A. Hooks run in your application process, so they use no context, and `PreToolUse` can block a call.
 -   B. Hooks run inside the model’s context, and their output is billed as input tokens on the next request.
 -   C. `PostToolUse` is the hook to use for blocking a dangerous command before it runs.
 -   D. Hooks are available only in the Python SDK; the TypeScript SDK exposes permission callbacks instead.
@@ -570,14 +570,14 @@ All questions assume the current model line-up and current API behaviour.
 -   A. All five run concurrently, since they were requested in one turn.
 -   B. All five run sequentially; concurrency requires setting `disable_parallel_tool_use` to false.
 -   C. Custom tools run in parallel by default while built-in tools run sequentially, so the mix runs sequentially.
--   D. The read-only calls can run concurrently while the state-changing `Edit` and `Bash` calls run sequentially; a custom tool is sequential unless it declares `readOnlyHint`.
+-   D. The read-only calls can run concurrently, while the `Edit` and `Bash` calls run one after another.
 
 ------------------------------------------------------------------------
 
 **A59.** A streaming-input session has `maxTurns` set. A user message is queued at the moment a turn ends by hitting the turn limit. What happens to that message?
 
 -   A. It is appended to that turn’s final model call, so the turn limit is effectively exceeded by one message.
--   B. It stays queued and begins a new turn with the max-turns count starting over, while the budget total keeps accumulating across messages.
+-   B. It stays queued and starts a new turn, with a fresh turn count but the same budget total.
 -   C. It is discarded and the session ends with `error_max_turns`.
 -   D. Both the turn count and the budget total start over for the new message.
 

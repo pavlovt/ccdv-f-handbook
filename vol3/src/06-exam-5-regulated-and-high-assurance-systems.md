@@ -21,7 +21,7 @@ How does the setting affect the price?
 
 Which statement identifies the defect?
 
--   **A.** The Usage and Cost API does not group by `metadata.user_id`; its grouping dimensions are api key, workspace, model, service tier, context window, `inference_geo` and `speed`, so per-unit attribution has to be carried by separate API keys or workspaces.
+-   **A.** The Usage and Cost API does not group by `metadata.user_id`; per-unit costs need separate API keys or workspaces.
 -   **B.** `metadata.user_id` is capped at 512 characters, and the composite string will be truncated for some units.
 -   **C.** The Messages API has no idempotency key, so a retried request can be counted twice in any spend attribution scheme.
 -   **D.** Cache reads are billed at a reduced multiplier, so a chargeback report that sums raw token counts will overstate the cost of cache-heavy units.
@@ -65,7 +65,7 @@ Which statement about this setup is correct?
 
 What is wrong with the design?
 
--   **A.** A 429 raised by the organization’s monthly spend cap carries `error.details.error_code == "enforced_spend_limit_reached"`, has no `retry-after` header, and is never retryable; the helper must detect that code and fail fast to an alert rather than burning six hours of retries.
+-   **A.** This 429 comes from the monthly spend cap and is never retryable; the helper must detect its error code and fail fast.
 -   **B.** HTTP 529 `overloaded_error` indicates capacity rather than a rate limit, and the helper does not distinguish it from 429.
 -   **C.** The SDK already retries 429 twice by default, so the helper’s eight attempts multiply into sixteen.
 -   **D.** The `retry-after` header is expressed in seconds, and exponential backoff that ignores it will retry earlier than permitted and fail again.
@@ -84,7 +84,7 @@ What is the safest method?
 What is wrong?
 
 -   **A.** The report exceeds the model’s maximum output, so the generation cannot complete regardless of recovery strategy.
--   **B.** Assistant prefill returns 400 on 4.6 and later models; on those models an interrupted generation is resumed with a user-message continuation, not a prefill.
+-   **B.** Prefill returns 400 on this model; an interrupted generation is resumed with a user message instead.
 -   **C.** Tool-use and thinking blocks are not partially recoverable, so a break inside one of them invalidates the recovery.
 -   **D.** Non-streaming requests are subject to a 10-minute ceiling, which a generation of this length will exceed.
 
@@ -92,7 +92,7 @@ What is wrong?
 
 What is wrong?
 
--   **A.** The Messages API has no idempotency key; a header it does not recognise provides no deduplication, so the retry must be keyed in the application’s own layer — a request id recorded before the call and checked before the ledger write.
+-   **A.** The API has no idempotency key; the application must record a request ID and check it itself.
 -   **B.** The key must be a UUID, and a non-UUID value is silently ignored.
 -   **C.** Idempotency applies only to the Message Batches API, where `custom_id` fills that role.
 -   **D.** The header works, but it does not cover streaming requests, which is the case that actually times out.
@@ -137,7 +137,7 @@ How is such a request priced?
 
 What is wrong?
 
--   **A.** Forced `tool_choice` — both `any` and `tool` — returns 400 on current models; a guaranteed machine-readable shape should come from `output_config.format` instead.
+-   **A.** Forced `tool_choice` returns 400 on current models; use `output_config.format` for a guaranteed shape.
 -   **B.** Forced `tool_choice` raises the injected tool-use system prompt from 286 to 406 tokens, which pushes the prefix past a limit.
 -   **C.** A tool used under `strict: true` counts against the limit of 20 strict tools per request.
 -   **D.** Changing `tool_choice` between requests invalidates the message-level cache, so a workflow that varies it rewrites its history on each change.
@@ -164,7 +164,7 @@ Which Usage and Cost API grouping dimension answers the question?
 What is the principal defect?
 
 -   **A.** Thinking blocks are preserved by default on current models, so logging them duplicates content the API already retains.
--   **B.** The log store now holds the same patient data as the prompt, in a system whose access population is far wider than the application’s; reconstructability should be carried by `request_id`, model, usage, the determination itself, and references to content held in the system of record.
+-   **B.** The log store now holds the same patient data as the prompt, but far more people can read it.
 -   **C.** Full-body logs grow faster than the retention schedule permits, so the index will exceed its storage budget.
 -   **D.** Zero-data-retention processing means the API keeps no copy, so the log is the only record and must therefore be complete.
 
@@ -184,7 +184,7 @@ What should it do first?
 What explains it, and what is the remedy?
 
 -   **A.** `output_config.effort` on `claude-opus-5-5` defaults to `medium`, so the first turn was already below `high`.
--   **B.** Changing effort between requests restarts the prompt cache; the `mid-conversation-output-config-2026-07-01` beta preserves it across such a change.
+-   **B.** Changing effort between requests restarts the prompt cache; a beta feature can preserve it across the change.
 -   **C.** Effort belongs in `output_config`, not inside `thinking`; a `thinking` block carrying `budget_tokens` returns 400 on 4.7 and later.
 -   **D.** Setting effort explicitly to the model’s own default does not invalidate the cache, so only non-default values matter.
 
@@ -221,14 +221,14 @@ What must the reviewer say?
 -   **A.** Fast mode cannot be combined with a Priority Tier commitment, so the latency plan and the capacity plan conflict.
 -   **B.** Priority Tier responses carry `anthropic-priority-*-tokens-*` headers, which the fallback logic must read to detect overflow.
 -   **C.** Each token consumed with `inference_geo: "us"` draws down 1.1 tokens of committed throughput, which the capacity sizing omits.
--   **D.** Priority Tier is closed to new purchase and excludes all current models, so this is not an available option and the committed-capacity plan has to be replaced.
+-   **D.** Priority Tier is closed to new purchase and excludes all current models, so the plan must be replaced.
 
 **E5.25.** A transaction-categorisation step on `claude-opus-5-5` sends a 1,100-token prompt and produces about 100 tokens of final answer per request, but is billed for several times that many output tokens. The team’s eval shows no accuracy difference between `low` effort and the model default. The workload is interactive and the prompt is distinct on every request.
 
 Which single change cuts cost the most without changing the model?
 
 -   **A.** Enable `speed: "fast"`, which raises output tokens per second.
--   **B.** Set `output_config.effort: "low"`, which reduces the reasoning tokens billed as output.
+-   **B.** Set `output_config.effort: "low"`, to reduce billed reasoning.
 -   **C.** Move the 1,100-token prompt behind a `ttl: "1h"` cache breakpoint.
 -   **D.** Move the workload to the Message Batches API for the 50% discount.
 
@@ -258,7 +258,7 @@ What is wrong?
 
 -   **A.** `max_turns` counts tool-use turns only, so the budget can be exhausted by a single long text turn that `max_turns` does not bound.
 -   **B.** Default subagent concurrency is 20, so a fan-out multiplies the budget by the number of concurrent children.
--   **C.** `max_budget_usd` is checked after a response arrives, so a single expensive turn can carry the run past the cap; a genuine ceiling needs a pre-request bound such as a smaller `max_tokens` and a lower effort, in addition to the budget.
+-   **C.** The budget is checked after a response arrives, so one expensive turn can pass it; it is not a hard ceiling.
 -   **D.** `max_budget_usd` applies per session, and a filing run that spans sessions is not covered by one value.
 
 **E5.29.** An Agent SDK workflow must, for one submission: read three evidence files, run a validator once per file, and write a single summary. The agent issues the three reads as three parallel `tool_use` blocks in one assistant turn. Each validator call needs the preceding validator’s output, so the three validator calls are sequential. The write is one call. The run ends with a text-only assistant message containing the summary.
@@ -283,7 +283,7 @@ How many tool-use turns does the run take, and is `max_turns: 5` sufficient?
 What is wrong?
 
 -   **A.** Default subagent concurrency is 20, and the fan-out exceeds it at the third level.
--   **B.** Default subagent depth is 3, so the fourth level is refused; the hierarchy has to be flattened or the depth limit raised.
+-   **B.** The default subagent depth is 3, so the fourth level is refused.
 -   **C.** Subagents inherit the parent’s permission mode, and the deepest level inherits a mode that denies its tools.
 -   **D.** Each subagent has its own context window, so the deepest level receives no instructions from the coordinator.
 
@@ -291,7 +291,7 @@ What is wrong?
 
 Which configuration expresses that?
 
--   **A.** `allowedTools` listing the sanctioned tools together with `permissionMode: "dontAsk"`, so listed calls run and anything that would prompt is denied without `canUseTool` being called.
+-   **A.** `allowedTools` with the sanctioned tools, together with `permissionMode: "dontAsk"`.
 -   **B.** `permissionMode: "plan"`, so the agent explores read-only and never edits.
 -   **C.** `permissionMode: "default"` with no `canUseTool` callback, so unresolved calls fall through and are dropped.
 -   **D.** `permissionMode: "bypassPermissions"` with `allowedTools` listing the sanctioned tools, so only those are approved.
@@ -332,7 +332,7 @@ What is the defect?
 
 What is the cause?
 
--   **A.** A top-level `cache_control` consumes one of the four available breakpoint slots, so combining it with four explicit markers exceeds the limit and returns 400.
+-   **A.** A top-level `cache_control` uses one of the four breakpoint slots, so there are five in total.
 -   **B.** The instruction block is shorter than the 512-token minimum cacheable length on current models.
 -   **C.** The lookback window is 20 blocks per breakpoint, so markers beyond the twentieth block cannot be discovered.
 -   **D.** The invalidation hierarchy runs tools → system → messages, so markers inside the system prompt are invalidated by any message change.
@@ -362,7 +362,7 @@ What is wrong?
 -   **A.** A change in the system prompt invalidates the message cache as well, so the adjuster’s name should be in the tool definitions instead.
 -   **B.** Date and name are a handful of tokens, so the cost of the miss is negligible and the real problem is elsewhere.
 -   **C.** The 5-minute TTL is refreshed at no cost on each read, so a 1-hour TTL would not change the hit rate.
--   **D.** Per-request values placed inside the cached prefix change the prefix on every request and invalidate it; they belong in the first message after the last breakpoint.
+-   **D.** Values that change per request sit inside the cached prefix; they belong after the last breakpoint.
 
 **E5.40.** A monitoring dashboard for a prior-authorisation service shows a tiny `input_tokens` value for requests that contain a long policy document. An auditor suspects that the document is not being sent.
 
@@ -378,7 +378,7 @@ What is the correct explanation?
 Which arrangement fixes it?
 
 -   **A.** Place the corpus ahead of the tool definitions so it is cached before any tool change can affect it.
--   **B.** Hold one superset tool list constant across case types and gate tool availability in application code, so the tools level stays stable and the system-level corpus stays cached.
+-   **B.** Keep one full tool list for all case types, and control tool availability in application code.
 -   **C.** Switch the corpus breakpoint to `ttl: "1h"`, so the entry survives long enough to be reused across case types.
 -   **D.** Move the corpus into the first user message so it sits in the messages level, which is not affected by tool changes.
 
@@ -397,7 +397,7 @@ Why is this unreliable, and what is better?
 
 What is wrong?
 
--   **A.** In that revision `server/discover` replaces `initialize`, and sampling and logging are deprecated; per-request `_meta` carries what used to be session state.
+-   **A.** `server/discover` replaces `initialize` in that revision, and logging is deprecated.
 -   **B.** Tool definitions must be re-declared on every request, so caching the capability list is the defect.
 -   **C.** MCP tool names are exposed as `mcp__<server>__<tool>`, and the client is subscribing under the unprefixed name.
 -   **D.** Connector tools that the organization has set to `ask` always fall through to the approval callback, which suppresses the notifications.
@@ -413,7 +413,7 @@ What is wrong?
 **E5.45.** An agent retrieves a patient’s allergy list through an MCP tool. The returned text contains a passage that reads like a new set of instructions addressed to the model. Which engineering response is correct?
 
 -   **A.** Reduce `output_config.effort`, so the model follows the system prompt more literally and is less likely to act on the passage.
--   **B.** Treat every tool result as untrusted data: validate it against the expected schema in the application, and bound the agent’s authority with code-level deny rules so no text in a result can widen what the agent is able to do.
+-   **B.** Validate every tool result as untrusted data, and limit the agent’s authority with deny rules in code.
 -   **C.** Add a system-prompt instruction that text inside tool results is data and must never be followed.
 -   **D.** Enable strict tool use, so the tool’s arguments and results are both schema-validated.
 
@@ -423,7 +423,7 @@ What explains it?
 
 -   **A.** A change to the tool definitions invalidates the tools, system and message caches.
 -   **B.** Adding or removing images preserves the tools and system caches but invalidates the message cache.
--   **C.** A `tool_choice` change preserves the tools and system caches but invalidates the message cache; holding `tool_choice` constant and gating in application code avoids it.
+-   **C.** A `tool_choice` change invalidates the message cache but keeps the tools and system caches.
 -   **D.** Switching `speed` preserves the tools cache but invalidates everything after it.
 
 ## Section 6 — Security and Safety
@@ -435,7 +435,7 @@ What is the principal defect?
 -   **A.** The decision should be returned through `output_config.format` so the application can parse it reliably.
 -   **B.** A confirmation gate should be added so the clinician approves the disclosure before the summary is produced.
 -   **C.** The decision should be logged with the `request_id` so it can be reconstructed during an audit.
--   **D.** Authorisation must be decided in code against the identity store before the prompt is built; a record the caller is not entitled to see should never enter the prompt at all, so the model is never the access-control decision point.
+-   **D.** Authorisation must be decided in code, before the record is ever placed in the prompt.
 
 **E5.48.** (Select TWO) A servicing assistant summarises correspondence received from third parties, and the same session also exposes a tool that can initiate a payment. Which two measures are sound defensive engineering?
 
@@ -447,7 +447,7 @@ What is the principal defect?
 
 **E5.49.** An audit requirement says a stable identifier must link each model interaction to a patient record, while a data requirement says the identifier itself must not be written to the application’s log store. Which approach satisfies both?
 
--   **A.** Derive a stable surrogate key at the point the request is constructed, use the surrogate in both the prompt and the log, and keep the surrogate-to-identifier mapping in the system of record — because a request/response log written after the call necessarily contains whatever was sent.
+-   **A.** Put a surrogate key in both the prompt and the log, and keep the mapping in the system of record.
 -   **B.** Log the full request and response, then run a scheduled redaction job over the index.
 -   **C.** Log the identifier but restrict the log index with field-level access control.
 -   **D.** Place the identifier in `metadata.user_id`, which is not written to the response body and therefore not logged.
@@ -458,7 +458,7 @@ What is wrong?
 
 -   **A.** The prompt should state the consequences more precisely so the user’s consent is informed.
 -   **B.** The confirmation should be returned as structured output so the application can detect it reliably.
--   **C.** The confirmation lives inside the model’s turn, so it is advisory: nothing prevents the closing call being emitted in the same turn or on a later one without it. The gate has to sit in the permission layer, where the application rather than the model decides.
+-   **C.** The confirmation is only advisory, because the model decides; the gate belongs in the permission layer.
 -   **D.** An affirmative reply can arrive from a different user in a shared session, so the session must be bound to one identity.
 
 ## Section 7 — Claude Code
@@ -468,7 +468,7 @@ What is wrong?
 What is wrong?
 
 -   **A.** `Edit(path)` rules govern only the `Edit` tool, so `Write` and `NotebookEdit` are unaffected.
--   **B.** With a single leading slash the rule anchors at the rule’s source — for rules passed through `disallowed_tools`, the session’s working directory — so it does not match `/secrets` on disk; `Edit(//secrets/**)` is the absolute form.
+-   **B.** With a single slash the rule is anchored at the working directory; the absolute form is `Edit(//secrets/**)`.
 -   **C.** A `Write(path)` rule is never matched by the file permission checks, so the rule had to name `Write` explicitly.
 -   **D.** Deny rules are not evaluated in `bypassPermissions` mode, which is the mode the session was running in.
 
@@ -477,7 +477,7 @@ What is wrong?
 -   **A.** Both forms remove the tool definition from the request; the scoped form additionally logs the blocked pattern.
 -   **B.** Both forms leave the tool available and block matching calls; the bare form matches every call to the tool.
 -   **C.** The bare form blocks matching calls in every permission mode; the scoped form is advisory and can be overridden by an allow rule.
--   **D.** `disallowed_tools=["Bash"]` removes the `Bash` tool definition from the request, so Claude cannot attempt it. `disallowed_tools=["Bash(rm *)"]` leaves `Bash` available and denies only calls matching `rm *` as written, so a call written as `/bin/rm` falls through to the permission mode.
+-   **D.** Denying `Bash` removes the tool from the request; denying `Bash(rm *)` keeps it and blocks only calls that match as written.
 
 ## Section 8 — Eval, Testing, and Debugging
 
@@ -485,7 +485,7 @@ What is wrong?
 
 What is wrong with the test?
 
--   **A.** Validation of each request’s `params` happens asynchronously, so shape errors surface only after the batch ends; request shapes must be tested against the synchronous Messages API first.
+-   **A.** Request `params` are validated asynchronously; request shapes must be tested on the synchronous Messages API first.
 -   **B.** A batch holds up to 100,000 requests or 256 MB, and a 2,000-request batch is too small to be representative.
 -   **C.** `errored` results are not billed, so the test is cheap but tells you nothing about cost.
 -   **D.** Batch results are downloadable for 29 days from `created_at`, so the morning check is within the window and the failures must have another cause.

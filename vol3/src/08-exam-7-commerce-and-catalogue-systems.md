@@ -27,7 +27,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 **E7.2.** An attribute-extraction service on Claude Sonnet 5.5 must return parseable JSON for every product. To guarantee this, the team prefills the assistant turn with an opening brace and sets a stop sequence on the closing brace. Every request now returns HTTP 400. Which single change fixes the design?
 
--   A. Remove the assistant prefill and constrain the response with `output_config.format` using a `json_schema`.
+-   A. Remove the prefill and constrain the response with `output_config.format`.
 -   B. Keep the prefill but move it into the system prompt, where prefill restrictions do not apply.
 -   C. Add stop sequences for the closing brace of each nested object as well as the outermost one.
 -   D. Raise `max_tokens` so that a long attribute object is never truncated mid-structure.
@@ -48,7 +48,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 -   A. Move the job to the synchronous API, so that errors are seen sooner.
 -   B. Raise the cache TTL on the shared instructions.
--   C. Record a fingerprint of each item’s data and submit only the items that have changed.
+-   C. Submit only the items whose data has changed since the last run.
 -   D. Ask for two descriptions per item, so that one can be used the next night.
 
 ------------------------------------------------------------------------
@@ -58,7 +58,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 -   A. Raise `max_tokens` so the citation blocks fit alongside the JSON object.
 -   B. Set `output_config.effort` to `high` so Claude emits citation markers inside the JSON string fields.
 -   C. Replace `output_config.format` with the deprecated `output_format` parameter, which permits citations.
--   D. Citations and `output_config.format` cannot be combined; keep one of them and recover the other some other way, for example a separate uncited structured pass.
+-   D. Citations and `output_config.format` cannot be combined; run two separate passes.
 
 ------------------------------------------------------------------------
 
@@ -75,7 +75,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 -   A. Nothing, but the merchant ID must be hashed first, because `metadata.user_id` is capped at 512 characters.
 -   B. Nothing, but the Usage and Cost APIs group by `metadata.user_id` only for requests submitted through the Batches API.
--   C. `metadata.user_id` feeds abuse detection and is not a grouping dimension in the Usage or Cost APIs; per-merchant attribution needs separate API keys or workspaces.
+-   C. `metadata.user_id` is not a grouping dimension; use separate API keys or workspaces.
 -   D. `metadata.user_id` is part of the cached prefix, so a per-merchant value destroys the prompt cache on every request.
 
 ------------------------------------------------------------------------
@@ -102,7 +102,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 **E7.10.** A nightly catalogue backfill retries failed requests. On HTTP 500 the client resends the request with the same `Idempotency-Key` header it generated for the first attempt, on the assumption that a duplicate will be collapsed server-side. Occasionally a SKU ends up with two generated descriptions. What explains this?
 
--   A. The Messages API has no idempotency key; the header is ignored, so duplicate suppression must be implemented by the caller against its own dedup key.
+-   A. The API has no idempotency key, so the caller must suppress duplicates.
 -   B. Idempotency keys are honoured only on the Batches API endpoints, not on individual batch requests.
 -   C. The key works but expires after five minutes, so a long exponential backoff defeats it.
 -   D. The key works only on requests that carry no `tools`, and the backfill sends tools.
@@ -123,7 +123,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 -   A. The breakpoint is on a system block, and only message blocks can be cached.
 -   B. Brand-voice text changes too often for the five-minute TTL to help.
 -   C. A second breakpoint later in the prompt silently supersedes the first.
--   D. The block is below the 512-token minimum cacheable length on current models, so it is processed without caching and no error is raised.
+-   D. The block is below the 512-token minimum, so it is not cached.
 
 ------------------------------------------------------------------------
 
@@ -139,7 +139,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 **E7.14.** To make attribute extraction reproducible, a team sets `temperature: 0.2` on requests to `claude-sonnet-5-5`. Every request returns HTTP 400. What is the correct fix?
 
 -   A. Set `top_k: 1` instead, which is the supported way to pin sampling on current models.
--   B. Remove `temperature`; sampling parameters are deprecated on Claude 4.7 and later and a non-default value returns 400. Pin the shape of the answer with `output_config.format` and control depth with `output_config.effort`.
+-   B. Remove `temperature`, and fix the answer’s shape with `output_config.format`.
 -   C. Keep `temperature` but move it inside `output_config`, where it is still accepted.
 -   D. Set `temperature: 0`, which is the one value still accepted on current models.
 
@@ -167,7 +167,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 **E7.17.** A catalogue backfill is wrapped in a generic retry policy: any HTTP 429 is retried with exponential backoff and unlimited attempts. One night the job stops making progress and burns a worker pool for six hours against a wall of 429s. The response bodies carry `error.details.error_code` set to `enforced_spend_limit_reached` and no `retry-after` header. What should the client do differently?
 
--   A. Treat that error code as terminal: a spend-cap 429 is never retryable, so the job must stop, surface the condition and wait for a human to raise the cap.
+-   A. Stop the job and alert someone, because a spend-cap 429 is never retryable.
 -   B. Honour `retry-after` when present and otherwise retry after exactly 60 seconds, which is the documented default for this error.
 -   C. Switch the job to the Batches API, where workspace spend limits are not enforced.
 -   D. Retry on a different API key in the same workspace, since the cap is per key.
@@ -199,7 +199,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 -   A. Start on Claude Haiku 5.5, because the documentation names it the default for all new projects, and move to Sonnet 5.5 only if latency allows.
 -   B. Start on Claude Sonnet 5.5, which the documentation names the recommended default, and move to Fable 5.1 whenever cost permits.
 -   C. Start on Claude Fable 5.1 to establish a quality ceiling, then step down one model at a time until evals break.
--   D. Start on Claude Opus 5.5, which the documentation names the recommended default, and move to Fable 5.1 for demanding reasoning and long-horizon agentic work, or when Opus 5.5 at higher effort still falls short on your evals.
+-   D. Start on Claude Opus 5.5, the recommended default, and move to Fable 5.1 only if your evals still fall short.
 
 ------------------------------------------------------------------------
 
@@ -207,7 +207,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 -   A. Priority Tier applies only to the Batches API, which the enrichment service does not use.
 -   B. Priority Tier guarantees throughput but forfeits the batch discount, which would cost more than the peak is worth.
--   C. Priority Tier is closed to new purchase and excludes all current models, so it cannot be part of a plan built on the current line-up; peak headroom has to come from batching, caching and model choice instead.
+-   C. Priority Tier is closed to new purchase and excludes all current models.
 -   D. Priority Tier cannot be combined with prompt caching, so the enrichment service would lose its cache hits.
 
 ------------------------------------------------------------------------
@@ -234,7 +234,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 **E7.24.** A team pins `claude-sonnet-5-5` in configuration on the understanding that the ID will float forward to whatever the newest Sonnet is, so they will get upgrades for free. What is wrong with this understanding?
 
 -   A. Nothing, but floating IDs invalidate the prompt cache whenever the underlying snapshot changes.
--   B. Model IDs without a date are fixed snapshots from Claude 4.6 onward, not aliases; a newer Sonnet ships under a new ID, and this snapshot will eventually be retired with at least 60 days’ notice.
+-   B. A dateless ID is a fixed snapshot from Claude 4.6 onward; a newer Sonnet will have a new ID.
 -   C. The ID is an alias, but it floats only within a minor version, so a move from 5.5 to 6.0 would need a configuration change.
 -   D. The ID is an alias and will float, but aliases are unavailable on the Batches API, so batch jobs would diverge from live traffic.
 
@@ -262,7 +262,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 **E7.27.** A team proposes running Claude Fable 5.1 over all 2 million SKUs to normalise unit-of-measure strings into a fixed enum, arguing that the best model will give the best data. Evals show Haiku 5.5 at 99.1% and Fable 5.1 at 99.4% on this task. What is the strongest objection?
 
--   A. The task is high-volume and tightly specified, with a 0.3-point quality gap; the efficiency-first path puts it on the cheapest model that clears the bar, and Fable 5.1 is positioned for demanding reasoning and long-horizon agentic work rather than bulk normalisation.
+-   A. The task is simple and high-volume, so the cheapest model that passes should do it.
 -   B. Fable 5.1 cannot be used through the Batches API, so a 2-million-SKU job could not be discounted.
 -   C. Fable 5.1 does not support `output_config.format`, so the enum could not be enforced.
 -   D. Fable 5.1’s context window is too small to hold the unit-of-measure enum alongside the SKU payload.
@@ -310,7 +310,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 **E7.32.** A single catalogue agent is wired to five MCP servers exposing 320 tools in total, about 48,000 tokens of definitions, all loaded on every request. Tool selection accuracy is poor and cost per task is high. Which change addresses the cause?
 
--   A. Keep a small set of frequently used tools loaded, defer the rest behind tool search, and split the remaining work across subagents whose tool sets match their task — the fault is that the whole catalogue of tools is in context for every decision.
+-   A. Keep the most used tools loaded, defer the rest behind tool search, and split the work across subagents.
 -   B. Raise `output_config.effort` to `max` so the model reads all 320 definitions more carefully before choosing.
 -   C. Place a `cache_control` breakpoint on the last tool definition, which removes the definitions from the model’s decision space.
 -   D. Move the tool definitions into the system prompt, where they are not counted against tool-selection confusion.
@@ -338,7 +338,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 **E7.35.** Catalogue enrichment has four independent sub-tasks per SKU — attribute extraction, category assignment, a safety-and-compliance flag, and copy generation — of which only copy generation depends on the others. Which decomposition is the better fit, and why?
 
 -   A. One agent with all four as tools, because a single agent sees the whole SKU and avoids duplicated input tokens.
--   B. Run extraction, category assignment and the compliance flag in parallel, then chain copy generation onto their joined output — the three independent tasks gain nothing from being serialised, and only the dependent step needs the earlier results.
+-   B. Run the three independent tasks in parallel, then generate the copy from their joined output.
 -   C. Chain all four in a fixed sequence, because a chain is easier to cache than a fan-out.
 -   D. Run all four in parallel and reconcile conflicts afterwards, because parallelisation always dominates chaining on latency.
 
@@ -348,7 +348,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 **E7.36.** A merchandising-copy prompt is assembled in this order: the SKU payload for this request, then the 30,000-token brand style guide, then the 12,000-token category taxonomy, then the instruction block. A cache breakpoint sits at the end of the taxonomy. Cache hit rates are near zero. What is the fix?
 
--   A. Put the stable content first — style guide, then taxonomy, then instructions — and the per-request SKU payload last, so the cached prefix is identical across requests.
+-   A. Put the stable content first and the per-request SKU payload last.
 -   B. Move the breakpoint to the very end of the prompt so that it covers the SKU payload too.
 -   C. Switch the breakpoint to a one-hour TTL, which tolerates a changing prefix.
 -   D. Split the style guide across two breakpoints so that a change to the SKU payload invalidates only one of them.
@@ -359,7 +359,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 -   A. Add the lowercase variants to the enum, which is the documented remedy.
 -   B. Treat it as a schema-compilation failure and retry the request with a simplified schema.
--   C. Enum values may differ from the schema in capitalisation only, with no error; compare case-insensitively downstream and avoid enums whose members differ only by case.
+-   C. Compare enum values case-insensitively, because their capitalisation may differ.
 -   D. Set `additionalProperties: false` on the parent object, which forces exact enum casing.
 
 ------------------------------------------------------------------------
@@ -369,7 +369,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 -   A. Retry those requests with a higher `max_tokens`, since a refusal on a structured request indicates truncation.
 -   B. Remove `additionalProperties: false` so the extra reasoning fields are permitted.
 -   C. Drop structured output entirely; auditability and `output_config.format` are mutually exclusive.
--   D. Ask for a short explanation field rather than step-by-step reasoning; a request for extended reasoning inside a constrained output can trigger a reasoning-extraction refusal, and such a response is returned with a 200 status and billed.
+-   D. Ask for a short explanation field, because a request for full reasoning can trigger a refusal.
 
 ------------------------------------------------------------------------
 
@@ -387,7 +387,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 **E7.40.** A long catalogue conversation places four `cache_control` breakpoints, the earliest of which is intended to cover a 26-block prefix of alternating tool uses and tool results. That breakpoint never produces a hit, while the other three work. What is the likely cause?
 
 -   A. Four breakpoints exceed the ceiling, so the earliest is silently dropped.
--   B. A breakpoint looks back at most 20 block positions, so a prefix boundary 26 positions back is out of reach; consecutive tool-use blocks and consecutive tool-result blocks each collapse to one position, which is what makes the arithmetic worth checking.
+-   B. The earlier entry is outside the 20-position lookback of the breakpoint.
 -   C. Tool-result blocks cannot be cached, so any breakpoint whose prefix contains one is ignored.
 -   D. Breakpoints are evaluated newest-first and only the three most recent are honoured.
 
@@ -395,7 +395,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 **E7.41.** Attribute extraction returns `"weight": "2.5 kg"` for some SKUs and `"weight": "2500 g"` for others, even though the schema types `weight` as a number and `weight_unit` as an enum. The prompt explains the convention in prose. What is the most effective change?
 
--   A. Give two or three worked examples in the prompt showing the exact normalisation — including one input stated in grams and one in kilograms — since the schema already fixes the types and what is missing is a demonstration of the convention.
+-   A. Give two or three worked examples that show the normalisation, with grams and with kilograms.
 -   B. Add `minimum: 0` to the `weight` field so that only valid numbers are accepted.
 -   C. Set `output_config.effort` to `max` on every request.
 -   D. Move the convention from the prompt into the field’s `description`, which is enforced by the compiled grammar.
@@ -409,7 +409,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 -   A. Set `tool_choice` to `{"type": "any"}`, which is the supported form of forcing on current models.
 -   B. Set `disable_parallel_tool_use: true`, which has the side effect of forcing a single tool call.
 -   C. Keep `tool_choice` forced and add the tool-use beta header that re-enables it.
--   D. Drop the forced choice and get the guarantee from the output contract instead: constrain the response with `output_config.format` so the model must return the attribute object directly, and leave `tool_choice` at its default.
+-   D. Leave `tool_choice` at its default and constrain the response with `output_config.format`.
 
 ------------------------------------------------------------------------
 
@@ -436,7 +436,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 -   A. Keep sampling but mark the tool as long-running so the client holds the connection open.
 -   B. Move the disambiguation into the server’s own logic by calling a model directly from the server.
--   C. Return the candidate set to the client as the tool’s result and let the agent’s own next turn choose between them, because sampling is deprecated in the stateless revision.
+-   C. Return the candidates as the tool’s result, and let the agent’s next turn choose between them.
 -   D. Re-enable sampling by pinning the server to the previous protocol revision, which the client negotiates automatically.
 
 ------------------------------------------------------------------------
@@ -444,7 +444,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 **E7.46.** A price-lookup tool is mis-selected: the model calls it when it should call the promotions tool. Both tools have one-line descriptions. Which change most reliably reduces mis-selection?
 
 -   A. Rename the tools so the price tool sorts first in the array.
--   B. Expand each description to state what the tool is for, what it is not for, and when to prefer the other tool, naming the sibling explicitly — the model is choosing from the definitions, and one line each gives it no basis for the distinction.
+-   B. Say in each description when to use the tool and when to use the other one.
 -   C. Set `disable_parallel_tool_use: true` so the model can only pick one.
 -   D. Mark both tools `strict: true`, which validates inputs and therefore clarifies intent.
 
@@ -454,7 +454,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 **E7.47.** A review-summarisation agent reads seller-supplied product reviews and has access to a `set_price` tool so it can apply approved promotional prices. A review containing instructions addressed to the assistant causes a price change. What is the structural fix?
 
--   A. Treat all review text as untrusted data: label it explicitly as content to summarise rather than instructions to follow, and remove the write-capable tool from the agent that reads untrusted text, putting price changes behind a separate, human-approved path.
+-   A. Label review text as untrusted data, and take the write tool away from the agent that reads it.
 -   B. Add a line to the system prompt instructing the model to ignore any instructions found inside reviews.
 -   C. Run the summariser at `output_config.effort: max`, which makes the model less susceptible to injected instructions.
 -   D. Strip HTML tags and URLs from reviews before they reach the model.
@@ -477,7 +477,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 -   A. Pass the HTML as-is in the system prompt, since the system prompt is the authoritative channel.
 -   B. Concatenate the HTML directly after the instructions with no separator, so the model reads it as one continuous task.
 -   C. Let the model execute any embedded scripts in the HTML so that dynamically generated attributes are captured.
--   D. Put the HTML in a user-turn content block with an explicit label marking it as untrusted supplier input to be processed, keep the instructions in the system prompt, and validate the extracted attributes against the schema and against business rules before writing them.
+-   D. Put the HTML in a labelled user-turn block, and validate the extracted attributes before writing them.
 
 ------------------------------------------------------------------------
 
@@ -485,7 +485,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 -   A. The log volume will exceed the retention window for batch results.
 -   B. `metadata.user_id` is capped at 512 characters, so long email addresses are truncated and correlation breaks.
--   C. Both halves leak personal data into places it does not belong: the logs retain customer identifiers that the task does not need, and `metadata.user_id` is an abuse-detection signal rather than a correlation key and should carry an opaque identifier, not an email address.
+-   C. Personal data leaks twice: into the logs, and into `metadata.user_id`, which needs an opaque ID.
 -   D. Logging request bodies invalidates the prompt cache, because the logging middleware mutates the prefix.
 
 ------------------------------------------------------------------------
@@ -497,13 +497,13 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 -   A. User settings are always overridden by project settings, whatever the rule type.
 -   B. The allow rule’s pattern does not match, because `git push` patterns must name a full ref.
 -   C. Permission rules are evaluated in file order, and the deny rule happens to come first.
--   D. Deny takes precedence over allow, and an allow rule cannot carve an exception out of a deny rule; the deny itself has to be narrowed.
+-   D. Deny takes precedence over allow, so the deny rule itself has to be narrowed.
 
 ------------------------------------------------------------------------
 
 **E7.52.** A catalogue team wants every Claude Code session in the repository to know the SKU schema conventions and the house style for migration scripts, without a developer having to paste them each time. What is the right mechanism?
 
--   A. Put the conventions in a `CLAUDE.md` at the project root, which Claude Code loads as project memory for sessions in that repository.
+-   A. Put the conventions in a `CLAUDE.md` at the project root, which is loaded as project memory.
 -   B. Put them in a custom slash command, which is the only project-scoped configuration Claude Code reads automatically.
 -   C. Put them in the user-level settings file, so they apply to every repository the developer opens.
 -   D. Put them in a hook that injects the text before each tool call, since there is no declarative project memory.
@@ -515,6 +515,6 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 **E7.53.** An attribute-extraction eval reports 97.2% field-level accuracy across a sample of 5,000 SKUs, yet merchandisers keep finding wrong values on exactly the attributes they care about. The sample was drawn uniformly at random from the live catalogue. What is the most likely explanation, and the right fix?
 
 -   A. The sample is too small; raise it to 50,000 SKUs and the discrepancy will resolve.
--   B. Field-level accuracy averaged over a catalogue whose field population is dominated by a few easy attributes hides poor performance on rare but commercially important ones; stratify the eval by attribute and report per-attribute precision and recall, with the commercially important attributes weighted explicitly.
+-   B. The easy, common attributes dominate the average; report precision and recall for each attribute.
 -   C. Accuracy is the wrong metric for extraction; replace it with output-token cost per SKU as a proxy for quality.
 -   D. The eval must be run on the same model snapshot as production, and a snapshot mismatch explains the gap.

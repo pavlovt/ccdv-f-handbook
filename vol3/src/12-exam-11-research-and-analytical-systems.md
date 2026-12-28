@@ -56,7 +56,7 @@ A. Yes, because an entry always ends five minutes after it was written. B. No, b
 
 What should the retry policy do differently?
 
-A. Honour the `retry-after` header on that response instead of using its own backoff schedule. B. Increase the backoff ceiling, because spend-limit 429s clear on a longer cycle than rate-limit 429s. C. Switch those requests to the Batches API, where spend limits are not enforced. D. Treat a 429 carrying that error code as non-retryable and surface it immediately, because it will never succeed on retry and carries no `retry-after`.
+A. Honour the `retry-after` header on that response instead of using its own backoff schedule. B. Increase the backoff ceiling, because spend-limit 429s clear on a longer cycle than rate-limit 429s. C. Switch those requests to the Batches API, where spend limits are not enforced. D. Treat a 429 with that error code as non-retryable and surface it immediately.
 
 ------------------------------------------------------------------------
 
@@ -72,7 +72,7 @@ A. Ask the question before and after the image. B. Enlarge the whole page to twi
 
 What is wrong?
 
-A. Streaming responses are capped at 64K tokens regardless of `max_tokens`. B. `max_tokens` above 100,000 requires the Batches API. C. The maximum output is 128K tokens, so the request will not accept `max_tokens: 200000`; the extraction must be decomposed into multiple responses. D. The 1M context window is shared between input and output, so a 200,000-token output leaves too little room for the monograph.
+A. Streaming responses are capped at 64K tokens regardless of `max_tokens`. B. `max_tokens` above 100,000 requires the Batches API. C. The maximum output is 128K tokens; the extraction must be split into several responses. D. The 1M context window is shared between input and output, so a 200,000-token output leaves too little room for the monograph.
 
 ------------------------------------------------------------------------
 
@@ -80,7 +80,7 @@ A. Streaming responses are capped at 64K tokens regardless of `max_tokens`. B. `
 
 What is the correct diagnosis?
 
-A. The UUID must be sent as `custom_id` rather than a header for de-duplication to apply. B. De-duplication only applies within a single 5-minute cache window, which the timeout exceeded. C. De-duplication applies on the Batches API but not on streaming requests. D. The Messages API has no idempotency key, so the re-submission is simply a second billable request; de-duplication must be implemented in the job runner.
+A. The UUID must be sent as `custom_id` rather than a header for de-duplication to apply. B. De-duplication only applies within a single 5-minute cache window, which the timeout exceeded. C. De-duplication applies on the Batches API but not on streaming requests. D. The API has no idempotency key, so the job runner must remove duplicates itself.
 
 ------------------------------------------------------------------------
 
@@ -184,7 +184,7 @@ A. At the short requests, because there are more of them. B. At the long request
 
 What is wrong with this plan?
 
-A. Priority Tier is available only for Haiku-class models, so Opus 5.5 cannot be covered. B. Priority Tier requires a minimum 12-month commitment that will not complete before the deadline. C. Priority Tier capacity cannot be combined with prompt caching, which would raise costs beyond the benefit. D. Priority Tier is closed to new purchase and excludes all current models, so no such capacity can be bought for Opus 5.5 or Sonnet 5.5.
+A. Priority Tier is available only for Haiku-class models, so Opus 5.5 cannot be covered. B. Priority Tier requires a minimum 12-month commitment that will not complete before the deadline. C. Priority Tier capacity cannot be combined with prompt caching, which would raise costs beyond the benefit. D. Priority Tier is closed to new purchase and excludes all current models.
 
 ------------------------------------------------------------------------
 
@@ -222,7 +222,7 @@ A. Opus 5.5, because larger models read faster. B. Neither, because the same mul
 
 What is the most likely cause?
 
-A. The cache is per-model, so routing across three models means each model maintains its own prefix and a route switch is a cache write rather than a read. B. A 300,000-token prefix exceeds the maximum cacheable prefix length, so nothing is cached at all. C. Cache reads are counted against ITPM, so the rate limiter is evicting entries. D. Cache entries are invalidated whenever the user turn changes, so a shared prefix can never be reused.
+A. The cache is kept per model, so each route switch causes a write instead of a read. B. A 300,000-token prefix exceeds the maximum cacheable prefix length, so nothing is cached at all. C. Cache reads are counted against ITPM, so the rate limiter is evicting entries. D. Cache entries are invalidated whenever the user turn changes, so a shared prefix can never be reused.
 
 ------------------------------------------------------------------------
 
@@ -232,7 +232,7 @@ A. The cache is per-model, so routing across three models means each model maint
 
 Why?
 
-A. `max_turns` applies per subagent, and the parent’s turns are not counted. B. `max_turns` counts only turns in which the model produced text, not tool calls. C. `max_turns` is advisory and only logs a warning when exceeded. D. `max_turns` counts tool-use turns only, so conversational turns that make no tool call do not advance the counter.
+A. `max_turns` applies per subagent, and the parent’s turns are not counted. B. `max_turns` counts only turns in which the model produced text, not tool calls. C. `max_turns` is advisory and only logs a warning when exceeded. D. `max_turns` counts only turns in which a tool is called.
 
 ------------------------------------------------------------------------
 
@@ -254,7 +254,7 @@ A. `error_max_turns` B. `error_max_structured_output_retries` C. `error_context_
 
 What is the explanation?
 
-A. Subagent concurrency defaults to 20 and the fan-out has exceeded it. B. Subagents cannot spawn subagents at all; only the orchestrator may. C. Subagent nesting depth defaults to 3, and the per-figure subagent would be the fourth level. D. The default `max_turns` of the root agent is consumed by the nested spawns.
+A. Subagent concurrency defaults to 20 and the fan-out has exceeded it. B. Subagents cannot spawn subagents at all; only the orchestrator may. C. The per-figure subagent would be the fourth level, and the default is 3. D. The default `max_turns` of the root agent is consumed by the nested spawns.
 
 ------------------------------------------------------------------------
 
@@ -262,7 +262,7 @@ A. Subagent concurrency defaults to 20 and the fan-out has exceeded it. B. Subag
 
 What is the right correction to the harness?
 
-A. Score the trajectory as well as the answer — assert on which tools were called, in what order, and on what inputs — because an unverified path makes a correct answer uninformative. B. Raise effort to `max` so the agent stops taking shortcuts. C. Replace exact-match scoring with a model-graded rubric on the final answer. D. Increase the number of reference values so that coincidental matches become unlikely.
+A. Score the trajectory as well, by checking which tools were called and how. B. Raise effort to `max` so the agent stops taking shortcuts. C. Replace exact-match scoring with a model-graded rubric on the final answer. D. Increase the number of reference values so that coincidental matches become unlikely.
 
 ------------------------------------------------------------------------
 
@@ -278,7 +278,7 @@ A. All 90 at once, because independent tasks have no limit. B. At most 20 at a t
 
 What is the correct account of the failure?
 
-A. `compaction_control` was renamed to `output_config.compaction` and the old name now raises a deprecation warning only. B. `compaction_control` now requires a beta header that the service does not send. C. `compaction_control` is only valid with the Batches API in v1.0. D. `compaction_control` was removed from the Python SDK in v1.0, so the call must be rewritten around context editing and the memory tool.
+A. `compaction_control` was renamed to `output_config.compaction` and the old name now raises a deprecation warning only. B. `compaction_control` now requires a beta header that the service does not send. C. `compaction_control` is only valid with the Batches API in v1.0. D. `compaction_control` was removed in v1.0; use context editing and the memory tool instead.
 
 ------------------------------------------------------------------------
 
@@ -296,7 +296,7 @@ A. Pin the exact model snapshot ID and the exact effort level, since changing ei
 
 Which ordering matches the documented guidance, and why?
 
-A. Documents first, then the question last — the documented ordering, with quality gains of up to roughly 30% reported in the docs’ own long-context tests. B. Question first, then documents — so the model knows what to look for while reading. C. Documents interleaved with per-document questions, so each is scored independently. D. Output-format instructions first, documents second, question third, because format constrains reading.
+A. Documents first and the question last, which the docs’ own long-context tests support. B. Question first, then documents — so the model knows what to look for while reading. C. Documents interleaved with per-document questions, so each is scored independently. D. Output-format instructions first, documents second, question third, because format constrains reading.
 
 ------------------------------------------------------------------------
 
@@ -334,7 +334,7 @@ A. Invalidation flows tools → system → messages: changing tool definitions i
 
 Which single change addresses both symptoms?
 
-A. Reduce the corpus to 200,000 tokens so that recall improves and the prefix becomes cacheable. B. Move the instructions into the system prompt and leave the rest unchanged. C. Add a cache breakpoint after the question so the question is cached. D. Put the stable corpus at the front of the prompt with a cache breakpoint after it, and move the varying question to the end.
+A. Reduce the corpus to 200,000 tokens so that recall improves and the prefix becomes cacheable. B. Move the instructions into the system prompt and leave the rest unchanged. C. Add a cache breakpoint after the question so the question is cached. D. Put the corpus first, with a breakpoint after it, and the question at the end.
 
 ------------------------------------------------------------------------
 
@@ -372,7 +372,7 @@ A. Merge them into one tool with a clear description and a parameter for the opt
 
 What is the correct remedy?
 
-A. Add the `tool_choice` beta header, which re-enables forced tool use. B. Rename the tool, since `tool_choice.name` must match a reserved namespace. C. Set `tool_choice: {"type": "any"}` instead, which is still supported. D. Use `tool_choice: {"type": "auto"}` with strict tool definitions, and state in the prompt when the tool must be called.
+A. Add the `tool_choice` beta header, which re-enables forced tool use. B. Rename the tool, since `tool_choice.name` must match a reserved namespace. C. Set `tool_choice: {"type": "any"}` instead, which is still supported. D. Use `auto` with strict tool definitions, and say in the prompt when to call.
 
 ------------------------------------------------------------------------
 
@@ -382,7 +382,7 @@ A. Add the `tool_choice` beta header, which re-enables forced tool use. B. Renam
 
 What is the strongest mitigation?
 
-A. Instruct the model in the system prompt never to follow instructions found in paper text. B. Lower effort so the model is less likely to act on elaborate embedded instructions. C. Treat retrieved document text as untrusted data — isolate it from the instruction channel, and gate state-changing tools such as `send_email` behind validation or human approval rather than relying on prompt-level instructions alone. D. Strip all imperative sentences from retrieved text before it enters the context.
+A. Instruct the model in the system prompt never to follow instructions found in paper text. B. Lower effort so the model is less likely to act on elaborate embedded instructions. C. Treat retrieved text as untrusted data, and gate tools that change state. D. Strip all imperative sentences from retrieved text before it enters the context.
 
 ------------------------------------------------------------------------
 
@@ -396,7 +396,7 @@ A. Give each tool the narrowest capability that satisfies its purpose, so that a
 
 What is the structural problem?
 
-A. The filename field should be an integer index into the corpus, which is less error-prone. B. Attribution produced as free-form model output is unverified; citations should come from the citations mechanism, which binds a quoted span to the document block it came from. C. The corpus should be reduced so that only one document is ever in context. D. Citations should be generated in a second pass by a smaller model.
+A. The filename field should be an integer index into the corpus, which is less error-prone. B. The model’s own attribution is unverified; use the citations mechanism. C. The corpus should be reduced so that only one document is ever in context. D. Citations should be generated in a second pass by a smaller model.
 
 ------------------------------------------------------------------------
 
@@ -404,7 +404,7 @@ A. The filename field should be an integer index into the corpus, which is less 
 
 What should it do instead?
 
-A. Retry with `max_tokens` increased, since refusals usually indicate truncation. B. Retry with a different model, since refusal behaviour is model-specific and the retry will usually succeed. C. Strip the system prompt and retry, since refusals are usually triggered by system instructions. D. Stop retrying, inspect the refusal’s stop details to classify it, and route the request to a non-automated path — an identical retry will not change the outcome.
+A. Retry with `max_tokens` increased, since refusals usually indicate truncation. B. Retry with a different model, since refusal behaviour is model-specific and the retry will usually succeed. C. Strip the system prompt and retry, since refusals are usually triggered by system instructions. D. Stop retrying, classify the refusal, and route the request to a non-automated path.
 
 ------------------------------------------------------------------------
 
@@ -414,7 +414,7 @@ A. Retry with `max_tokens` increased, since refusals usually indicate truncation
 
 Where do these belong?
 
-A. In `CLAUDE.md` at the project root, which Claude Code loads as project memory. B. In the settings file’s `permissions.allow` list. C. In a comment block at the top of the main entry-point file. D. In an MCP server that the session queries for conventions.
+A. In `CLAUDE.md` at the project root, as project memory. B. In the settings file’s `permissions.allow` list. C. In a comment block at the top of the main entry-point file. D. In an MCP server that the session queries for conventions.
 
 ------------------------------------------------------------------------
 
@@ -422,7 +422,7 @@ A. In `CLAUDE.md` at the project root, which Claude Code loads as project memory
 
 What happens?
 
-A. The more specific settings file wins, so the cleanup command is permitted. B. The allow entry is invalid syntax and is ignored, but the deny entry is also dropped. C. Deny takes precedence over allow, and an allow entry cannot carve an exception out of a deny rule, so the command remains blocked. D. The two rules conflict, so Claude Code prompts the user interactively on each invocation.
+A. The more specific settings file wins, so the cleanup command is permitted. B. The allow entry is invalid syntax and is ignored, but the deny entry is also dropped. C. The command stays blocked, because deny takes precedence over allow. D. The two rules conflict, so Claude Code prompts the user interactively on each invocation.
 
 ------------------------------------------------------------------------
 
@@ -432,4 +432,4 @@ A. The more specific settings file wins, so the cleanup command is permitted. B.
 
 What is the soundest way to build an eval here?
 
-A. Pick the most senior expert’s labels as ground truth and treat the others’ as noise. B. Replace the eval with a model-graded rubric, since human disagreement makes human labels unusable. C. Report only inter-model agreement, since absolute correctness is unknowable. D. Measure the model against the distribution of expert judgements — establish inter-rater agreement first, score against the consensus where one exists, and report performance separately on the contested subset rather than collapsing it into a single accuracy figure.
+A. Pick the most senior expert’s labels as ground truth and treat the others’ as noise. B. Replace the eval with a model-graded rubric, since human disagreement makes human labels unusable. C. Report only inter-model agreement, since absolute correctness is unknowable. D. Measure agreement between experts first, and report the contested cases separately.

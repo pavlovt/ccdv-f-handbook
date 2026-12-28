@@ -71,4 +71,5 @@ It reports questions without a key entry (and the reverse), duplicate IDs, keyed
 - Keep correct letters balanced within each chapter or exam, and check it with `preflight.py`, not by eye.
 - Prices appear only in clearly dated tables; general reasoning uses symbols, so it survives price changes.
 - Recompute every calculation question independently after changing any figure it depends on.
+- Keep calculation questions in the chapters. The mock exams have none: they ask for the decision and the reason.
 - Don't edit the same file from two places at once; commit after each set of changes.

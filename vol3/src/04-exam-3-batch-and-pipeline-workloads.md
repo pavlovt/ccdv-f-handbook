@@ -2,7 +2,7 @@
 
 **53 questions · 120 minutes · closed book.**
 
-Every scenario in this exam is drawn from bulk and offline work on the Claude platform: nightly classification runs, ETL enrichment, dataset labelling and historical backfills. Forty-four questions have four options and exactly one correct answer. Nine are multiple-response and are marked **(Select TWO)** or **(Select THREE)**; a multiple-response question scores only when every required option is chosen and no other. Several questions require arithmetic from figures given in the stem — bring a calculator or work on paper, and round money to the cent. No partial credit. Answers and worked explanations are in the answer key at the back of the volume; do not consult it until you have finished.
+Every scenario in this exam is drawn from bulk and offline work on the Claude platform: nightly classification runs, ETL enrichment, dataset labelling and historical backfills. Forty-four questions have four options and exactly one correct answer. Nine are multiple-response and are marked **(Select TWO)** or **(Select THREE)**; a multiple-response question scores only when every required option is chosen and no other. No partial credit. Answers and worked explanations are in the answer key at the back of the volume; do not consult it until you have finished.
 
 Assume the Claude API on the current model generation unless a question names a specific model or version.
 
@@ -10,14 +10,14 @@ Assume the Claude API on the current model generation unless a question names a 
 
 ## Section 1 — Applications and Integration
 
-**E3.1** A retail analytics team runs a nightly product-classification job over 480,000 catalogue rows. Each request carries a 3,200-token taxonomy block that is identical across every row, 600 tokens of row-specific text, and produces 180 output tokens. The job runs on Claude Sonnet 5.5 through the Message Batches API with a single 1-hour cache breakpoint at the end of the taxonomy block. Over the whole run the team measures a 95% cache hit rate on that prefix.
+**E3.1** A nightly batch shares a long taxonomy behind a cache breakpoint. The requests are identical in structure every night, yet the measured cache hit rate moves up and down from one night to the next.
 
-What is the closest figure for the **input-side** cost of one night’s run?
+What explains it?
 
--   A. \$364.80
--   B. \$514.56
--   C. \$1,029.12
--   D. \$1,824.00
+-   A. The Batches API rewrites prompts to balance load, so the prefix changes.
+-   B. Batch requests run concurrently, so cache hits are not guaranteed.
+-   C. Caching works in batches only on the first night a prefix is used.
+-   D. The hit rate depends on the length of the `custom_id` values.
 
 **E3.2** An ETL enrichment step normalises free-text supplier names. To make the output reproducible across reruns, the engineer sets `temperature: 0` on every request and submits 60,000 requests as one batch on Claude Sonnet 5.5. The batch is accepted, `processing_status` moves to `in_progress`, and the team goes home.
 
@@ -37,14 +37,14 @@ Which statement identifies the defect?
 -   C. Expired requests are omitted from the results file, which shifts every later line by one position.
 -   D. The batch ID returned at submission is not stable across repeated retrieve calls, so the download is not reproducible.
 
-**E3.4** A one-off backfill must send 7,400,000 enrichment requests. Each request serialises to 2.1 KB of JSON. The team wants to use as few batches as possible.
+**E3.4** A one-off backfill has several million small requests to send through the Message Batches API.
 
-What is the minimum number of batches required?
+What decides how the work must be split into batches?
 
--   A. 61
--   B. 37
--   C. 74
--   D. 148
+-   A. Only the number of tokens in all the requests together.
+-   B. Only the number of requests; the size of the payload does not matter.
+-   C. Both the number of requests and the total size, whichever limit is reached first.
+-   D. Nothing: one batch can hold any number of requests if it finishes within 24 hours.
 
 **E3.5** A nightly batch of 100,000 requests ends with `request_counts` of `succeeded: 91,200`, `errored: 740`, `canceled: 0`, `expired: 8,060`.
 
@@ -57,14 +57,14 @@ Which TWO statements are correct? **(Select TWO)**
 -   E. The expired requests can be resubmitted as a new batch.
 -   F. Calling the retrieve endpoint again extends the batch past its 24-hour window.
 
-**E3.6** A compliance archive job records that a batch has `created_at` of 2026-03-04 and `ended_at` of 2026-03-05. The team needs to know the last calendar day on which the results file can still be downloaded.
+**E3.6** A finished batch contains some results of type `errored` with an `invalid_request` error, and others of type `expired`.
 
-Which date is it?
+What should the pipeline do with them?
 
--   A. 2026-04-02
--   B. 2026-04-03
--   C. 2026-03-29
--   D. 2026-04-04
+-   A. Correct the invalid ones first, and resubmit the expired ones unchanged.
+-   B. Resubmit all of them unchanged, because both kinds are temporary.
+-   C. Drop all of them, because a request can be submitted only once.
+-   D. Wait for the batch to retry them, which happens within 24 hours.
 
 **E3.7** To give its operators a live progress bar, a dataset-labelling service sets `stream: true` on each request inside its batch so that partial output arrives as the batch processes. The batch submission is rejected.
 
@@ -75,14 +75,14 @@ What should the team do instead?
 -   C. Set `speed: "fast"` instead, which provides incremental delivery for batch requests.
 -   D. Remove `stream` — it is not a supported batch parameter — and stream the `.jsonl` at `results_url` instead, polling the batch for `request_counts` to drive the progress bar.
 
-**E3.8** A nightly enrichment request on Claude Haiku 5.5 reports `cache_read_input_tokens: 86,000`, `cache_creation_input_tokens: 9,000` and `input_tokens: 7,400`.
+**E3.8** A nightly enrichment job on Claude Haiku 5.5 sends prompts that are slightly longer than 100,000 tokens. An engineer puts most of each prompt behind a cache breakpoint and expects the requests to return to the base rate.
 
-How is this request priced?
+Will this work?
 
--   A. At the standard input rate, because only `input_tokens` counts toward the long-context threshold.
--   B. At the standard input rate, because cache reads are excluded from the long-context threshold.
--   C. At the long-context rate for the whole request, because the threshold counts cache reads and writes and the total input is 102,400 tokens.
--   D. At the long-context rate for the 2,400 tokens above the threshold only, with the rest priced at the standard rate.
+-   A. Yes, because only uncached tokens count toward the threshold.
+-   B. Yes, because cached requests are always billed at the base rate.
+-   C. No, because cached tokens count toward the prompt length as well.
+-   D. No, because Haiku 5.5 does not support prompt caching.
 
 **E3.9** A dataset-labelling job on Claude Opus 5.5 needs each response to be a JSON object. The engineer prefills the assistant turn with `{"label":` so that the model has no choice but to continue the object. Every request returns 400.
 
@@ -111,14 +111,14 @@ What is the single most effective change?
 -   C. Set `"ttl": "1h"` on the breakpoint, the documented recommendation for batches that share a long prefix, so entries survive the gaps between bursts.
 -   D. Move the corpus out of the system prompt and into the first user message, which extends the entry’s lifetime.
 
-**E3.12** A streaming enrichment service runs on Claude Sonnet 5.5 against a 5,000,000 input-tokens-per-minute limit. Each request reads 40,000 cached tokens, writes 2,000 new cached tokens and sends 1,500 uncached tokens.
+**E3.12** A streaming enrichment service on Claude Sonnet 5.5 keeps reaching its input-tokens-per-minute limit. Every request repeats the same long instructions ahead of a short row of data. Nothing is cached.
 
-Approximately how many requests per minute can the service sustain before it is rate limited on input tokens?
+Which change gives the most headroom?
 
--   A. 114
--   B. 1,428
--   C. 3,333
--   D. 5,000
+-   A. Lower `max_tokens`, because the limit includes reserved output.
+-   B. Cache the instructions, because cache reads do not count toward the limit.
+-   C. Split each request in two, because the limit is applied per request.
+-   D. Move the instructions from the system prompt to the user message.
 
 **E3.13** An orchestrator submits a batch, the HTTP call times out after the server has already accepted it, and the orchestrator retries. The team now has two batches processing the same 200,000 rows and a doubled bill. They ask how to make batch creation idempotent.
 
@@ -129,14 +129,14 @@ What is the correct answer?
 -   C. Pass the first batch’s ID as `parent_batch_id` on the retry, which resumes rather than duplicates it.
 -   D. There is no idempotency key on the Messages API; before retrying, list the workspace’s batches and reconcile against the pipeline’s own submission ledger of deterministic `custom_id` values.
 
-**E3.14** A reporting pipeline sends dashboard screenshots to Claude for narrative summaries. Each screenshot is 1,344 × 896 pixels.
+**E3.14** A reporting pipeline sends full dashboard screenshots to Claude, but each narrative summary concerns a single chart. Image tokens dominate the input cost.
 
-How many input tokens does one image contribute?
+Which change reduces them without hiding anything the summary needs?
 
--   A. 1,536
--   B. 1,200
--   C. 768
--   D. 3,072
+-   A. Crop each screenshot to the relevant chart before sending it.
+-   B. Save the screenshots with stronger compression at the same dimensions.
+-   C. Send the screenshots through the Files API, where images are not billed.
+-   D. Place the screenshot after the question instead of before it.
 
 **E3.15** Which THREE of the following request parameters cause a batch request to be rejected as invalid? **(Select THREE)**
 
@@ -178,14 +178,14 @@ What is the correct interpretation?
 
 ## Section 2 — Model Selection and Optimization
 
-**E3.19** A backfill must process 12,000,000 archived records. Each request sends 900 input tokens and produces 120 output tokens. There is no shared prefix worth caching. The team compares Claude Haiku 5.5 (prompts well under the long-context threshold) with Claude Sonnet 5.5, in both cases through the Batches API.
+**E3.19** A backfill must extract three simple fields from millions of archived records, and no one is waiting for the results. The team has to choose a model.
 
-How much more would the Sonnet 5.5 run cost than the Haiku 5.5 run?
+Which approach is best?
 
--   A. \$17,100
--   B. \$18,900
--   C. \$8,550
--   D. \$34,200
+-   A. Test Claude Haiku 5.5 on a labelled sample and, if it passes, run the job as a batch.
+-   B. Run the whole job on Claude Fable 5.1, because backfills cannot be repeated.
+-   C. Run the whole job on Claude Sonnet 5.5 synchronously, because batch processing lowers accuracy.
+-   D. Run half of the records on each model and keep whichever finishes first.
 
 **E3.20** A platform team configures two pipeline stages, one on Claude Opus 5.5 and one on Claude Sonnet 5.5, and sets no `output_config.effort` on either. They document that both stages “run at the platform default of high effort”.
 
@@ -205,14 +205,14 @@ Why?
 -   C. The two effort levels produce different tokenisations of the schema, so the prefix bytes differ.
 -   D. Effort must be set per message rather than at the top level, and top-level effort is silently ignored.
 
-**E3.22** A feature-extraction service reads a 60,000-token reference prefix from the cache on each of 400,000 synchronous requests over a month, on Claude Opus 5.5.
+**E3.22** A feature-extraction service on Claude Opus 5.5 reads a long reference prefix from the cache on every request. The hit rate is almost perfect, yet cache reads are still one of the largest items on the bill.
 
-What do those cache reads cost?
+What is the most useful next step?
 
--   A. \$1,200
--   B. \$2,400
--   C. \$4,800
--   D. \$12,000
+-   A. Turn caching off, because it is clearly not working.
+-   B. Raise the TTL, because reads become free after the first hour.
+-   C. Shorten the prefix, because every token in it is billed on every read.
+-   D. Add more breakpoints, because each one lowers the price of a read.
 
 **E3.23** Which TWO statements about Claude Haiku 5.5’s tiered input pricing are correct? **(Select TWO)**
 
@@ -248,14 +248,14 @@ What is the strongest objection?
 -   C. Fable 5.1 does not support prompt caching, so the shared taxonomy must be resent each time.
 -   D. Opus 5.5 is the documented recommended default, and Fable 5.1 is the most expensive model on the platform at \$10 per million input tokens and \$50 per million output tokens; a fixed-label classification is the clearest case for selecting down the range by task difficulty.
 
-**E3.27** A batch run on Claude Sonnet 5.5 shares a 20,000-token prefix. The run spreads over eight hours in bursts roughly every five minutes. With the default cache lifetime the prefix would be rewritten once per burst, 96 times in all; with a 1-hour lifetime it would be rewritten 8 times.
+**E3.27** To save money, an engineer cuts `max_tokens` on an enrichment job from 4,000 to 500. Typical responses are about 300 tokens long. The bill hardly changes, and some records now arrive incomplete.
 
-Comparing only the cache-write cost, and ignoring the batch discount, which is true?
+What did the engineer misunderstand?
 
--   A. The 1-hour lifetime is cheaper, by \$4.16.
--   B. The default lifetime is cheaper, by \$2.30.
--   C. The two cost the same, because the 1-hour write multiplier exactly offsets the lower rewrite count.
--   D. The 1-hour lifetime is cheaper, by \$0.64.
+-   A. `max_tokens` is a ceiling; only generated tokens are billed.
+-   B. `max_tokens` applies to input as well, so the prompts were cut too.
+-   C. The saving appears only when the TTL is changed as well.
+-   D. `max_tokens` below 1,000 is ignored on current models.
 
 ------------------------------------------------------------------------
 
@@ -345,14 +345,14 @@ Why?
 -   C. Adding a tool consumes the fourth breakpoint, leaving none for the system prompt.
 -   D. The new tool pushed the prefix below the minimum cacheable length.
 
-**E3.37** A pipeline’s cached prefix is 70 distinct content-block positions long, and the team wants the whole prefix reachable from cache breakpoints.
+**E3.37** A pipeline builds a long prompt from dozens of small content blocks and puts one cache breakpoint at the very end. Between requests, many new blocks are added before that breakpoint. Earlier cache entries are no longer found.
 
-Given the 20-position lookback window per breakpoint, what is the minimum number of breakpoints required, and what does that imply?
+What is the best fix?
 
--   A. 2, which leaves two breakpoints spare.
--   B. 3, which leaves one breakpoint spare.
--   C. 4, which uses every available breakpoint, so the prefix cannot grow further without restructuring.
--   D. 7, which exceeds the limit, so the prefix must be shortened.
+-   A. Remove the breakpoint, because long prompts are cached automatically without one.
+-   B. Add a separate breakpoint to each block, because there is no limit on their number.
+-   C. Add a breakpoint nearer to the stable content, within the 20-position lookback.
+-   D. Raise the TTL, because the lookback window grows with the lifetime.
 
 **E3.38** An engineer sets a cache breakpoint at the end of a 380-token instruction block on Claude Sonnet 5.5. Every response reports `cache_creation_input_tokens: 0` and `cache_read_input_tokens: 0`, and no error is returned.
 
@@ -402,14 +402,14 @@ What should the stage do instead?
 -   C. Enable manual extended thinking, which is required before a forced tool choice is accepted.
 -   D. Move `tool_choice` into `output_config`, where it is still honoured.
 
-**E3.43** A pipeline on Claude Opus 4.8 sends 2,400,000 requests a month through the Batches API with 14 tool definitions attached. An engineer proposes changing `tool_choice` from `"any"` to `"auto"` now that forcing is no longer needed.
+**E3.43** A batch pipeline attaches 14 tool definitions to every request, a leftover from an earlier design. The requests now return structured output, and no tool is ever called.
 
-Taking the documented tool-use system prompt overhead of 406 tokens for `any`/`tool` and 286 tokens for `auto`/`none`, and Opus 4.8’s \$5 per million input tokens, what does the change save per month?
+What should the team do?
 
--   A. \$720.00
--   B. \$1,440.00
--   C. \$360.00
--   D. \$2,436.00
+-   A. Remove the tool definitions, because they are billed as input on every request.
+-   B. Keep them, because definitions are free unless a tool is used.
+-   C. Keep them, but set `tool_choice` to `none`, which removes them from the bill.
+-   D. Move them into the system prompt as text, where they are not billed.
 
 **E3.44** A pipeline has 180 warehouse tools, almost all deferred through tool search. To keep its prefix cached, the engineer sets `cache_control` on the largest deferred tool definition. The request returns 400.
 

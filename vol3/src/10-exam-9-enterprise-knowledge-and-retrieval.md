@@ -1,6 +1,6 @@
 # Exam 9 — Enterprise Knowledge and Retrieval
 
-**Instructions.** This exam contains 53 questions and is timed at 120 minutes. It is a closed-book exam: no documentation, no API console, no calculator beyond pen and paper. Each question has exactly one correct answer unless it is marked **(Select TWO)** or **(Select THREE)**, in which case you must select exactly that many options to earn the mark — there is no partial credit. Answers and full explanations are in the answer key at the back of this volume.
+**Instructions.** This exam contains 53 questions and is timed at 120 minutes. It is a closed-book exam: no documentation, no API console. You do not need a calculator. Each question has exactly one correct answer unless it is marked **(Select TWO)** or **(Select THREE)**, in which case you must select exactly that many options to earn the mark — there is no partial credit. Answers and full explanations are in the answer key at the back of this volume.
 
 **A note on difficulty.** This is a *hard-tier* exam. It is calibrated so that a well-prepared candidate scores between 50% and 60%. Your score here is a depth diagnostic, not a predicted result on the real CCDV-F exam — use the per-domain table at the end of the answer key to find where your understanding is thin, and do not read a low score as a verdict on your readiness.
 
@@ -8,12 +8,12 @@
 
 ## Section 1 — Applications and Integration
 
-**E9.1** An onboarding assistant runs on Sonnet 5.5 (\$2 / \$10 per MTok). A single cache breakpoint with the 5-minute TTL covers a 120,000-token prefix holding the stable runbook corpus. In steady state the service handles 400 requests per hour, evenly spaced; the first request of each hour writes the cache and the remaining 399 read it. Every request also carries 2,000 tokens of freshly retrieved, uncached material and produces 500 output tokens. What is the approximate cost of one steady-state hour?
+**E9.1** An onboarding assistant caches a large runbook corpus. Editors correct small mistakes in the corpus throughout the day, and each correction is published at once. The cache hit rate drops during office hours. What is the best remedy?
 
--   A. \$6.69
--   B. \$13.48
--   C. \$8.69
--   D. \$99.60
+-   A. Tell the editors to stop correcting mistakes.
+-   B. Place the corpus after the user’s question, so that edits no longer matter.
+-   C. Publish the corrections together at fixed times, to limit cache writes.
+-   D. Lower the TTL, so that old versions disappear faster.
 
 **E9.2** A team places the 120,000-token runbook corpus at the top of the system prompt, appends the current user’s retrieved chunks immediately after it, sets a single `cache_control` breakpoint after the retrieved chunks, and puts the question last. Cache hit rate in production is close to zero. What is wrong?
 
@@ -22,12 +22,12 @@
 -   C. Prompt caching has a 20-block lookback, and the corpus spans more content blocks than that.
 -   D. Cache writes count toward the input-tokens-per-minute limit, so the writes are being throttled.
 
-**E9.3** A wiki assistant runs on Haiku 5.5 (base \$0.10 / \$0.50 per MTok). Each request is served with 95,000 tokens as a cache read, 8,000 uncached tokens of retrieved context and question, and 1,200 output tokens. What do 1,000 such requests cost?
+**E9.3** A wiki assistant inserts the top 40 retrieved chunks into every prompt. Most of them have little to do with the question. Answers are slow and expensive, and they sometimes rely on the wrong chunk. Which change improves all three?
 
--   A. \$2.35
--   B. \$9.38
--   C. \$7.95
--   D. \$11.75
+-   A. Raise the number of chunks to 80, so that the right one is always included.
+-   B. Put the question in front of the chunks and repeat it after each one.
+-   C. Raise the effort level, so that the model can ignore the noise.
+-   D. Rank the chunks by relevance and send only the few best ones.
 
 **E9.4** To make citation output reproducible across runs, an engineer sets `temperature: 0` on a Sonnet 5.5 request. The API returns 400. What is the correct reading?
 
@@ -44,12 +44,12 @@
 -   D. Cache lookup walks back at most 20 content blocks from a breakpoint, so a prefix split into many small blocks may not be matched.
 -   E. Each cache breakpoint must cover at least 5,000 tokens on current models.
 
-**E9.6** A retrieval service targets a 1M-context model. Its system prompt is 3,000 tokens. It defines four tools used with `tool_choice: "auto"`, whose schemas total 1,900 tokens on top of the tool-use system overhead. A cached corpus occupies 180,000 tokens and conversation history 60,000. The team wants to reserve the full 128,000-token maximum output. How many tokens remain for retrieved documents?
+**E9.6** A knowledge assistant runs long sessions. Its system prompt, tools and cached corpus never change in size, yet after many turns the requests no longer fit in the context window. Which part should the design control?
 
--   A. 627,100
--   B. 626,694
--   C. 626,814
--   D. 754,814
+-   A. The system prompt, because it grows with every request.
+-   B. The tool definitions, because each call adds a new one.
+-   C. The conversation history, by summarising older turns.
+-   D. The corpus, by loading a second copy when space runs out.
 
 **E9.7** A grounding requirement says every answer must cite the wiki page it came from. A separate downstream consumer needs the answer as a JSON object with fixed fields. The team enables `citations` on each document block and sets `output_config.format` to a JSON schema. The API returns 400. What is the correct resolution?
 
@@ -58,12 +58,12 @@
 -   C. The JSON schema must declare a `citations` property for the two features to coexist.
 -   D. Citations are available only on `document` blocks sourced from the Files API, and these are inline.
 
-**E9.8** A nightly job re-summarises 4,000 runbooks through the Message Batches API on Sonnet 5.5. Each runbook averages 3,200 input tokens and 400 output tokens. There is no shared cached prefix. What does one night cost?
+**E9.8** A nightly job sends all 4,000 runbooks through the Message Batches API to refresh their summaries. On a typical day fewer than 50 runbooks are edited. What is the most effective way to cut the cost?
 
--   A. \$12.80
--   B. \$16.00
--   C. \$41.60
--   D. \$20.80
+-   A. Run the job twice a night, so that each run is smaller.
+-   B. Move from the Batches API to synchronous requests.
+-   C. Ask for longer summaries, so that they last longer.
+-   D. Submit only the runbooks that have changed since the last run.
 
 **E9.9** A platform team uploads each department’s wiki export to the Files API and hands the resulting `file_id` to that department’s assistant, treating the opaque identifier as the access control. What is the flaw?
 
@@ -79,12 +79,12 @@
 -   C. Carry each document’s last-reviewed date into the context alongside its text, instruct the model to surface it, and exclude documents past their review date at retrieval time.
 -   D. Move to Opus 5.5, whose greater capability reduces hallucination on procedural content.
 
-**E9.11** A 150,000-token corpus is cached on Sonnet 5.5. Traffic is 12 requests per hour, evenly spaced five minutes apart — so with the 5-minute TTL every request arrives at the expiry boundary and pays a write. Counting only the corpus tokens, what does one steady-state hour cost under each TTL?
+**E9.11** A large corpus is cached with the default 5-minute TTL. Requests arrive steadily, one about every six minutes. Every request reports a cache write, and none reports a read. What should be changed?
 
--   A. \$3.60 with the 5-minute TTL; \$0.77 with the 1-hour TTL.
--   B. \$4.50 with the 5-minute TTL; \$0.77 with the 1-hour TTL.
--   C. \$4.50 with the 5-minute TTL; \$0.60 with the 1-hour TTL.
--   D. \$4.50 with the 5-minute TTL; \$0.93 with the 1-hour TTL.
+-   A. Nothing: a write on every request is how caching normally works.
+-   B. Use the 1-hour TTL, so that the entry outlives the gaps.
+-   C. Move the corpus to the end of the prompt.
+-   D. Send a second copy of each request immediately after the first.
 
 **E9.12** Cache hit rate collapsed after a deploy and nobody knows which layer changed. Which **TWO** steps use the documented cache diagnostics correctly? **(Select TWO)**
 
@@ -101,12 +101,12 @@
 -   C. Supply the Batches API `custom_id` on the Messages API call so the service deduplicates.
 -   D. Pin `output_config.effort` so responses are deterministic and duplicates are harmless.
 
-**E9.14** A request to a 1M-context model carries a 940,000-token prompt and sets `max_tokens: 128000`. What happens?
+**E9.14** A wiki assistant fills almost the whole context window of a current model with documents and then asks for a very long answer. What is the most likely result?
 
--   A. It succeeds: 128,000 is the documented maximum output and is budgeted separately from the context window.
--   B. It succeeds, but generation stops at 60,000 tokens with `stop_reason: "max_tokens"`.
--   C. It fails: 940,000 exceeds the per-request input limit of 900,000 tokens.
--   D. It fails: input plus `max_tokens` must fit inside the 1M context window, which leaves room for roughly 60,000 output tokens here.
+-   A. The request is rejected, because the output limit must always fit in the window.
+-   B. The oldest documents are removed automatically to make room for the answer.
+-   C. The answer is moved to a second context window.
+-   D. The answer stops early with `stop_reason: "model_context_window_exceeded"`.
 
 **E9.15** A team A/B tests `output_config.effort: low` against `high` by alternating the setting request by request against the same cached 200,000-token corpus. Hit rate is near zero. Why?
 
@@ -142,12 +142,12 @@
 
 ## Section 2 — Model Selection and Optimization
 
-**E9.19** Every request to a long-context runbook service carries 140,000 uncached input tokens and produces 2,000 output tokens. Compare Haiku 5.5 (base \$0.10 / \$0.50, with its long-context tier) against Sonnet 5.5 (\$2 / \$10) for a single request.
+**E9.19** A long-context runbook service sends prompts of well over 100,000 tokens. The team rejects Claude Haiku 5.5, because its long-prompt rate is higher than its base rate, and chooses Claude Sonnet 5.5 as “the cheaper option”. What is the best correction?
 
--   A. Haiku \$0.015, Sonnet \$0.30 — Sonnet costs about 20 times as much.
--   B. Haiku \$0.075, Sonnet \$0.06 — Sonnet is now the cheaper option.
--   C. Haiku \$0.375, Sonnet \$0.30 — the surcharge makes Sonnet cheaper.
--   D. Haiku \$0.075, Sonnet \$0.30 — Sonnet costs about 4 times as much even after Haiku’s 5× long-context surcharge.
+-   A. The team is right: above the threshold, Haiku 5.5 costs more than Sonnet 5.5.
+-   B. Haiku 5.5 cannot accept prompts of this length, so the question does not arise.
+-   C. The two models cost the same above the threshold, so either will do.
+-   D. Haiku 5.5 is still cheaper at its higher rate, so quality should decide.
 
 **E9.20** A new team is building a grounded wiki assistant and has no eval set yet. What is the documented starting point?
 
@@ -156,12 +156,12 @@
 -   C. Opus 5.5, the documented recommended default, then measure against an eval set and step down to Sonnet 5.5 or Haiku 5.5 wherever quality holds.
 -   D. Sonnet 5.5, because its price sits in the middle of the range and hedges both directions.
 
-**E9.21** A 180,000-token corpus is cached on Sonnet 5.5 with the 1-hour TTL. At 10:00 an operator changes the service-wide default from `output_config.effort: high` to `medium`. What is the one-off cost to the corpus cache, and what else is true?
+**E9.21** To save money, a team lowers the effort for its wiki assistant from `high` to `medium`. Simple lookups are as good as before, but questions that need several documents get weaker answers. What is the best next step?
 
--   A. \$0.45, and nothing else about the deployment changes.
--   B. \$0.72 — the cache restarts and the prefix is re-written at the 1-hour write multiplier; and since Sonnet 5.5’s documented default effort is `high`, this is a deliberate step down rather than a return to the default.
--   C. \$0.36 — the write is billed at 1.25×, and `medium` is Sonnet 5.5’s default so the cache is unaffected.
--   D. \$0.00 — effort is an output-side control and does not touch the prompt cache.
+-   A. Return to `high` for everything, because one setting must serve every question.
+-   B. Use `high` only for the multi-document questions, on a separate path.
+-   C. Keep `medium` and add “think harder” to every question.
+-   D. Lower the effort further, because the simple lookups did not suffer.
 
 **E9.22** A team runs every wiki lookup on Fable 5.1 (\$10 / \$50) on the grounds that “accuracy matters most”. What is the strongest objection?
 
@@ -178,12 +178,12 @@
 -   D. Prefill the assistant turn with the expected answer prefix so generation is shorter.
 -   E. Route everything that does not need an interactive answer through the Message Batches API, whose 50% discount stacks with caching.
 
-**E9.24** The same 200,000-token corpus is held in a prompt cache and read once. Which model pays the least for that single read, and how much?
+**E9.24** A team compares models for reading a large cached corpus. It ranks them by their cache-read multiplier and chooses the model with the lowest one. Why can this ranking mislead?
 
--   A. Sonnet 5.5 at \$0.020 — its 0.05× read multiplier beats Haiku’s 0.1×.
--   B. Fable 5.1 at \$0.050 — its 0.025× read multiplier is the lowest of any model.
--   C. Haiku 5.5 at \$0.002 — the 0.1× multiplier applied to the lowest base price.
--   D. Haiku 5.5 at \$0.010 — 0.1× of the base price, then the 5× long-context surcharge, because cache reads count toward the 100,000-token threshold.
+-   A. Multipliers change every day, so no comparison is possible.
+-   B. The multiplier applies only to the first read of the day.
+-   C. Cache reads are free on all models, so the multiplier has no effect.
+-   D. The multiplier is a share of each model’s own, different input price.
 
 **E9.25** A new hire asks the assistant about a travel policy that changed in September 2026. What is the correct design response?
 
@@ -217,12 +217,12 @@
 -   C. The number of distinct tools the agent is permitted to call.
 -   D. The number of tool-use turns only; a turn that produces a final text answer with no tool call does not count against it.
 
-**E9.29** An agent run sets `max_budget_usd: 10.00`. After its ninth step the run has spent \$9.60. The tenth step issues a request whose response costs \$1.45. What happens?
+**E9.29** An engineer sets `max_budget_usd` on an onboarding agent and assumes that a request which would exceed the budget is refused before it is sent. What happens in reality?
 
--   A. The tenth request is rejected before it is sent and the run ends having spent \$9.60.
--   B. The tenth response is truncated so that the run total lands exactly on \$10.00.
--   C. The tenth step completes, the run total reaches \$11.05, and the run then stops — the budget is checked after a response arrives, so it can overshoot by up to the cost of one response.
--   D. The budget is advisory; the run continues until `max_turns` is reached.
+-   A. The assumption is right, because the SDK calculates the cost in advance.
+-   B. The response is cut off at the exact point where the budget ends.
+-   C. The request runs normally, and the run ends once its cost is known.
+-   D. The run goes on until `max_turns` is reached, because the budget is only advice.
 
 **E9.30** An onboarding orchestrator spawns a domain researcher, which spawns a wiki searcher, which spawns a citation checker, which spawns a formatter. The formatter never runs. Why?
 
@@ -246,12 +246,12 @@
 -   D. The memory tool (`memory_20250818`) lets the agent write durable notes outside the context window, so conclusions survive the clearing of the tool results they were drawn from.
 -   E. Context editing cannot be combined with prompt caching.
 
-**E9.33** A workflow summarises 140 wiki sections, one subagent per section, with subagent concurrency left at its default. Each subagent takes about 25 seconds. Roughly how long does the fan-out take, and what should be checked first?
+**E9.33** A workflow starts one subagent for each of 140 wiki sections and leaves the concurrency setting at its default. An engineer expects the whole job to take as long as one section. What should the engineer expect instead?
 
--   A. About 25 seconds — all 140 subagents run concurrently by default.
--   B. About 58 minutes — subagents run serially unless concurrency is raised.
--   C. About 7 minutes — concurrency defaults to 20 but each wave is serialised inside the parent.
--   D. About 3 minutes — the default concurrency of 20 gives 7 waves of about 25 seconds; the first thing to check is whether 20 concurrent callers fit inside the organisation’s rate limits.
+-   A. Exactly that, because all subagents run at the same time.
+-   B. A failure, because no more than 100 subagents can be used in one run.
+-   C. One section at a time, because subagents never run in parallel.
+-   D. Several rounds of work, because at most 20 subagents run at once.
 
 **E9.34** An agent answers a multi-part onboarding question by issuing a fresh retrieval call for each sub-question, frequently pulling back the same three runbooks. Over 11 turns the context reaches 400,000 tokens and answers begin to contradict earlier ones. Which **TWO** changes address the actual problem? **(Select TWO)**
 
@@ -286,12 +286,12 @@
 -   C. Prefill is incompatible with prompt caching, and the corpus here is cached.
 -   D. Prefill requires `output_config.effort: low`, which this service does not set.
 
-**E9.38** A request is assembled as: a 2,000-token system prompt; tool definitions used with `tool_choice: "auto"`, adding 1,400 tokens of schemas on top of the tool-use system overhead; 24 retrieved chunks of 1,800 tokens each; and a 300-token question. What is the prompt size, and what should sit behind the cache breakpoint?
+**E9.38** Over two years, an assistant’s system prompt has grown to 60 rules, added one by one after individual complaints. Some rules contradict each other, and the assistant now follows them unevenly. What is the best way forward?
 
--   A. 45,786 tokens; cache everything through the retrieved chunks.
--   B. 47,306 tokens; cache the system prompt only.
--   C. 43,200 tokens; the tool-use system overhead is not billed as input.
--   D. 47,186 tokens; cache the system prompt and tool definitions — 3,686 tokens, comfortably above the 512-token minimum — and leave the per-request chunks and question outside the breakpoint.
+-   A. Add a rule saying that all the other rules are important.
+-   B. Copy all the rules into every user message as well.
+-   C. Move to a larger model, so that contradictions no longer matter.
+-   D. Merge the rules into a short, consistent set, and test it.
 
 **E9.39** Which **TWO** measures most directly reduce ungrounded answers in a wiki assistant? **(Select TWO)**
 
@@ -326,12 +326,12 @@
 -   C. The named tool must be the first entry in the `tools` array.
 -   D. `tool_choice` cannot be combined with prompt caching, which this service uses.
 
-**E9.43** A legacy service on an older model used `tool_choice: "any"`, carrying the 406-token tool-use system overhead. The rewrite targets Sonnet 5.5 with `tool_choice: "auto"` and its 286-token overhead. At 50,000 requests per day, what is the difference?
+**E9.43** A wiki search tool returns an empty list when nothing matches. The assistant then often answers from general knowledge, as if the wiki had confirmed it. Which change to the tool helps most?
 
--   A. 120 tokens per request, 6,000,000 tokens per day, about \$1.20 saved daily.
--   B. 286 tokens per request, 14,300,000 tokens per day, about \$28.60 saved daily.
--   C. 120 tokens per request, 6,000,000 tokens per day, about \$60.00 saved daily.
--   D. 120 tokens per request, 6,000,000 tokens per day, about \$12.00 saved daily.
+-   A. Return the most recent article instead, whatever its subject.
+-   B. Return an HTTP error page as the tool result.
+-   C. Remove the tool when it finds nothing.
+-   D. Return a clear message, such as “no matching articles found”.
 
 **E9.44** A wiki MCP server is being migrated to the stateless 2026-07-28 revision. What changes?
 

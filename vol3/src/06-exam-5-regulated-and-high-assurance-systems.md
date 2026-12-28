@@ -8,14 +8,14 @@ Every scenario in this exam is set in financial-services or healthcare engineeri
 
 ## Section 1 — Applications and Integration
 
-**E5.1.** A claims-adjudication service runs on `claude-opus-5-5` with `inference_geo: "us"` on every request. A 40,000-token adjudication rulebook sits in the system prompt behind a single `cache_control` breakpoint with `ttl: "1h"`. Each request adds 1,200 tokens of uncached claim detail after the last breakpoint and produces 800 output tokens. The service handles 2,000 requests per day spread evenly across 24 hours, and in practice the cached prefix is written once per hour and read on every other request.
+**E5.1.** A claims-adjudication service must keep inference in the United States, so every request sets `inference_geo: "us"`. The service also relies heavily on prompt caching.
 
-What is the approximate daily cost?
+How does the setting affect the price?
 
--   **A.** \$65.09
--   **B.** \$68.43
--   **C.** \$71.60
--   **D.** \$88.99
+-   **A.** It has no effect, because data residency is free on current models.
+-   **B.** It raises the price of output tokens only.
+-   **C.** It applies a 1.1x multiplier to every token category, cached tokens included.
+-   **D.** It removes the cache discount, because cached data cannot stay in one region.
 
 **E5.2.** A bank’s platform team must attribute Claude spend to the five business units that use a shared internal gateway. Their design sets `metadata.user_id` to a string of the form `bu-<unit>-<employee-hash>` on every request, and a nightly job pulls the Usage and Cost API grouped by that field to produce the chargeback report. The report comes back empty.
 
@@ -26,16 +26,14 @@ Which statement identifies the defect?
 -   **C.** The Messages API has no idempotency key, so a retried request can be counted twice in any spend attribution scheme.
 -   **D.** Cache reads are billed at a reduced multiplier, so a chargeback report that sums raw token counts will overstate the cost of cache-heavy units.
 
-**E5.3.** A de-identification pre-pass runs on `claude-haiku-5-5`. A 60,000-token handling-policy block is cached with the default 5-minute TTL and, in steady state, is read rather than written on effectively every request. Each request appends one patient record after the last breakpoint and produces 500 output tokens.
+**E5.3.** A de-identification step on Claude Haiku 5.5 reads a long cached policy block and adds one patient record. Requests with short records are cheap, but requests with long records cost several times more, because their prompts pass 100,000 tokens.
 
-Daily volume is 10,000 requests: 6,000 carry a 30,000-token record and 4,000 carry a 50,000-token record.
+Which change lowers the cost without changing the model?
 
-What is the approximate daily cost?
-
--   **A.** \$46.50
--   **B.** \$136.10
--   **C.** \$117.00
--   **D.** \$140.10
+-   **A.** Move the patient record in front of the policy block, so that it is cached too.
+-   **B.** Set a 1-hour TTL, because long-lived entries are exempt from the threshold.
+-   **C.** Raise the effort level, so that long records need only one attempt.
+-   **D.** Split long records, so that each request stays under the threshold.
 
 **E5.4.** (Select TWO) A payments team is building an Agent SDK workflow in which any transfer above a threshold must be approved by a named reviewer before it executes. Which two statements about implementing that gate are correct?
 
@@ -54,14 +52,14 @@ What causes the 400?
 -   **C.** The schema exceeds the limit on optional parameters across all strict and JSON schemas.
 -   **D.** `strict: true` on tool definitions cannot be combined with `output_config.format` in the same request.
 
-**E5.6.** An overnight job reclassifies documents against a retention schedule. It runs on `claude-sonnet-5-5` through the Message Batches API. A 20,000-token retention rubric is attached with an identical `cache_control` block carrying `ttl: "1h"` on every request; over the run the prefix is written 40 times and read on every other request. Each of the 120,000 documents contributes 3,000 input tokens after the last breakpoint and 400 output tokens.
+**E5.6.** An overnight job reclassifies documents through the Message Batches API. Every request carries the same retention rubric behind a cache breakpoint. The run usually lasts well over an hour.
 
-What is the approximate total cost of the run?
+Which statement about this setup is correct?
 
--   **A.** \$1,443.12
--   **B.** \$843.12
--   **C.** \$721.56
--   **D.** \$600.00
+-   **A.** Caching has no effect in a batch, so the rubric should be shortened instead.
+-   **B.** The batch discount replaces the cache discount, so only one of them applies.
+-   **C.** The two discounts combine, and the 1-hour TTL gives more cache hits.
+-   **D.** The rubric must be sent in a separate request before each document.
 
 **E5.7.** A brokerage wraps every Claude call in a retry helper: on HTTP 429 it sleeps with exponential backoff and retries up to eight times, logging a warning each time. During the last week of a month the trading-surveillance service goes dark for six hours; every request fails after eight attempts and the log is full of identical warnings.
 
@@ -72,14 +70,14 @@ What is wrong with the design?
 -   **C.** The SDK already retries 429 twice by default, so the helper’s eight attempts multiply into sixteen.
 -   **D.** The `retry-after` header is expressed in seconds, and exponential backoff that ignores it will retry earlier than permitted and fail again.
 
-**E5.8.** A claims intake pipeline sends scanned forms to Claude. Each claim comprises eight page images, every page rasterised at 1,700 × 2,200 pixels, together with 1,500 tokens of structured claim metadata as text.
+**E5.8.** A claims intake pipeline sends scanned forms to Claude at the scanner’s full resolution. The team wants to lower the image cost but must not lose accuracy on small printed fields.
 
-Using the documented image token formula, what is the input token count for one claim?
+What is the safest method?
 
--   **A.** 38,940
--   **B.** 38,552
--   **C.** 41,393
--   **D.** 40,052
+-   **A.** Reduce every page to a thumbnail, because Claude restores missing detail.
+-   **B.** Keep full resolution, because image size does not affect the cost.
+-   **C.** Send only the first page of each claim.
+-   **D.** Lower the resolution step by step and stop before the extraction tests fail.
 
 **E5.9.** An audit-report generator on `claude-opus-5-5` streams a narrative of roughly 90,000 output tokens. The connection drops partway through. The recovery path re-sends the original request with an assistant turn prefilled with the text received so far, so the model “continues where it left off”. Every recovery attempt returns HTTP 400.
 
@@ -108,14 +106,14 @@ What is wrong?
 -   **E.** The diagnostics response reports the index of the first content block at which the two prefixes diverged.
 -   **F.** A `cache_miss_reason` of `unavailable` means the entry’s TTL elapsed before the request arrived.
 
-**E5.12.** A trading-surveillance service has an input-tokens-per-minute limit of 2,000,000. Each request reads 180,000 tokens from cache, writes 8,000 tokens to cache, and carries 2,000 uncached input tokens after the last breakpoint.
+**E5.12.** A trading-surveillance service reads a very long cached prefix on each request, writes a small amount to the cache and sends a short uncached question.
 
-What throughput does the ITPM limit permit, and why?
+Which of these tokens count toward the input-tokens-per-minute limit?
 
--   **A.** About 10 requests per minute, because cache reads count toward ITPM.
--   **B.** About 11 requests per minute, because the entire 190,000-token prompt counts toward ITPM.
--   **C.** About 200 requests per minute, because only the 8,000 cache-write tokens and the 2,000 uncached input tokens count toward ITPM.
--   **D.** About 1,000 requests per minute, because only the 2,000 uncached input tokens count toward ITPM.
+-   **A.** All of them, because the limit covers the whole prompt.
+-   **B.** Only the cached prefix, because it is the largest part.
+-   **C.** The cache writes and the uncached input, but not the cache reads.
+-   **D.** Only the uncached input, because all cache traffic is excluded.
 
 **E5.13.** A nightly PII-redaction job submits 48,000 records to the Message Batches API. The loader builds a list of records, submits them in that order, then streams the results file and writes result *i* back to record *i* of the list. Spot checks show redacted text attached to the wrong patients.
 
@@ -126,14 +124,14 @@ What is wrong?
 -   **C.** Batch usage is billed at 50% of standard prices, so the cost model, not the correctness, is what the loader has wrong.
 -   **D.** Requests that expire after 24 hours are not billed, so the result file is shorter than the input list.
 
-**E5.14.** A wealth-advisory console runs interactively on `claude-opus-5-5` with `speed: "fast"` and `inference_geo: "us"`. Each advisory session reads a 25,000-token cached client-policy prefix, adds 1,500 uncached input tokens after the last breakpoint, and produces 3,000 output tokens. There are 4,000 sessions per day, and in steady state the prefix is read rather than written.
+**E5.14.** A wealth-advisory console uses Claude Opus 5.5 with `speed: "fast"`, `inference_geo: "us"` and prompt caching on the same request.
 
-What is the approximate daily cost?
+How is such a request priced?
 
--   **A.** \$568.00
--   **B.** \$312.40
--   **C.** \$1,460.80
--   **D.** \$624.80
+-   **A.** The three settings cannot be combined, so the request is rejected.
+-   **B.** Only the most expensive of the three settings affects the price.
+-   **C.** Fast mode replaces caching, so all input is billed at the fast input price.
+-   **D.** The settings stack, with the other multipliers applied to fast-mode prices.
 
 **E5.15.** A suitability-review service must attach a disclosure record to every advisory interaction. To guarantee the model always emits one, the design sets `tool_choice: {"type": "tool", "name": "file_disclosure"}` on every request to `claude-opus-5-5`. Every request returns HTTP 400.
 
@@ -172,14 +170,14 @@ What is the principal defect?
 
 ## Section 2 — Model Selection and Optimization
 
-**E5.19.** An eligibility-determination step sends a 120,000-token member history with no caching and produces 600 output tokens. The team is pricing it on `claude-haiku-5-5`.
+**E5.19.** A team must choose a model for an eligibility-determination step whose decisions are audited.
 
-What is the per-request cost?
+What should it do first?
 
--   **A.** \$0.0123
--   **B.** \$0.0603
--   **C.** \$0.2460
--   **D.** \$0.0615
+-   **A.** Pick the model with the largest context window, because member histories are long.
+-   **B.** Pick the cheapest model and wait for complaints.
+-   **C.** Pick the model with the most recent release date.
+-   **D.** Build a labelled test set from past determinations and compare the models on it.
 
 **E5.20.** A triage service holds a multi-request conversation per case. It sends the first turn at the model default effort and, when a rules engine flags the case as complex, sets `output_config.effort: "high"` on the next turn in the same thread. Cache hit rate collapses on flagged cases.
 
@@ -207,14 +205,14 @@ What is the cause?
 -   **C.** The workspace’s `allowed_inference_geos` excludes `us`, which fails only for models that enforce it.
 -   **D.** `inference_geo: "us"` is a 1.1x price modifier and is rejected when it would carry the request past the workspace spend limit.
 
-**E5.23.** A loan-underwriting desk sends an 80,000-token underwriting rulebook as a cached prefix on `claude-opus-5-5`. Work arrives in bursts of 6 requests, and bursts start every 20 minutes across an 8-hour day. With the default 5-minute TTL the prefix is written once per burst; with `ttl: "1h"` it is written once per hour.
+**E5.23.** A loan-underwriting desk sends a long rulebook as a cached prefix. Work arrives in short bursts about every 20 minutes. The usage report shows a new cache write at the start of every burst.
 
-How much does the 1-hour TTL save per day?
+Which change reduces the number of writes?
 
--   **A.** \$8.59
--   **B.** \$6.14
--   **C.** \$4.22
--   **D.** \$4.48
+-   **A.** Move the rulebook to the end of the prompt.
+-   **B.** Send the bursts through a different API key each time.
+-   **C.** Set `ttl: "1h"`, so that the entry lasts until the next burst.
+-   **D.** Add a second breakpoint with the default TTL to the same rulebook.
 
 **E5.24.** A design document for a new claims-decision path states: “To meet the 2-second p99 commitment we will purchase Priority Tier capacity for `claude-opus-5-5` and run the interactive path on it, falling back to standard service tier only on overflow.”
 
@@ -243,14 +241,14 @@ Which single change cuts cost the most without changing the model?
 -   **E.** The threshold is evaluated on the `input_tokens` field alone, so a large cached prefix never triggers it.
 -   **F.** Submitting the long-prompt share through the Message Batches API avoids the long-context rate.
 
-**E5.27.** A regulatory-research assistant keeps a 400,000-token corpus as a cached prefix. Each query reads the whole prefix from cache, adds 1,000 uncached input tokens, and produces 2,500 output tokens. The team is comparing `claude-fable-5-1` with `claude-opus-5-5`.
+**E5.27.** A regulatory-research assistant reads a very large cached corpus. An engineer argues that Claude Fable 5.1 must have the cheapest cache reads, because its read multiplier is lower than that of Claude Opus 5.5.
 
-By approximately what factor is Fable 5.1 more expensive per request?
+What is wrong with the argument?
 
--   **A.** 1.75x
--   **B.** 2.50x
--   **C.** 1.25x
--   **D.** 2.00x
+-   **A.** The multiplier applies to each model’s own input price, and Fable’s is much higher.
+-   **B.** Fable 5.1 does not support prompt caching.
+-   **C.** Cache reads cost the same on every model.
+-   **D.** The multiplier applies to output tokens, not to cache reads.
 
 ## Section 3 — Agents and Workflows
 
@@ -339,14 +337,14 @@ What is the cause?
 -   **C.** The lookback window is 20 blocks per breakpoint, so markers beyond the twentieth block cannot be discovered.
 -   **D.** The invalidation hierarchy runs tools → system → messages, so markers inside the system prompt are invalidated by any message change.
 
-**E5.37.** A de-identification prompt on `claude-haiku-5-5` places its entire 380-token system block behind a `cache_control` marker. Responses report both `cache_creation_input_tokens` and `cache_read_input_tokens` as 0, and no error is returned.
+**E5.37.** A de-identification prompt on Claude Haiku 5.5 puts a 380-token system block behind a breakpoint. Both cache fields in the response are 0, and no error is returned.
 
-How many additional tokens must the cached prefix carry, at minimum, for caching to take effect?
+Which change makes caching work?
 
--   **A.** 644
--   **B.** 1,668
--   **C.** 132
--   **D.** 0 — there is no minimum, and the cause lies elsewhere.
+-   **A.** Set a 1-hour TTL on the same block.
+-   **B.** Add a second breakpoint to the same block.
+-   **C.** Move more stable content into the block, to pass the 512-token minimum.
+-   **D.** Repeat the request until the block has been seen often enough.
 
 **E5.38.** (Select THREE) A requirement states that direct patient identifiers must not leave the application tier. Which three are sound engineering practices for prompt construction under that requirement?
 
@@ -366,21 +364,14 @@ What is wrong?
 -   **C.** The 5-minute TTL is refreshed at no cost on each read, so a 1-hour TTL would not change the hit rate.
 -   **D.** Per-request values placed inside the cached prefix change the prefix on every request and invalidate it; they belong in the first message after the last breakpoint.
 
-**E5.40.** A response on a prior-authorisation request reports:
+**E5.40.** A monitoring dashboard for a prior-authorisation service shows a tiny `input_tokens` value for requests that contain a long policy document. An auditor suspects that the document is not being sent.
 
-    "usage": {
-      "input_tokens": 1400,
-      "cache_read_input_tokens": 96000,
-      "cache_creation_input_tokens": 4000,
-      "cache_creation": {"ephemeral_5m_input_tokens": 1000, "ephemeral_1h_input_tokens": 3000}
-    }
+What is the correct explanation?
 
-What is the total input for this request, and how many of those tokens count toward ITPM?
-
--   **A.** 101,400 total; 101,400 counted toward ITPM.
--   **B.** 101,400 total; 5,400 counted toward ITPM.
--   **C.** 97,400 total; 1,400 counted toward ITPM.
--   **D.** 1,400 total; 1,400 counted toward ITPM.
+-   **A.** The document was removed, because it did not fit in the context window.
+-   **B.** `input_tokens` counts only the input after the last cache breakpoint.
+-   **C.** `input_tokens` is rounded down to the nearest thousand.
+-   **D.** The document was billed as output, because the answer quotes it.
 
 **E5.41.** A regulatory assistant carries a 60,000-token corpus that never changes, and exposes a different set of tools depending on the case type. Hit rate on the corpus is poor even though the corpus itself is identical on every request.
 
@@ -393,14 +384,14 @@ Which arrangement fixes it?
 
 ## Section 5 — Tools and MCPs
 
-**E5.42.** A prior-authorisation request carries 11 tool definitions totalling 3,900 tokens, a 7,100-token system prompt, and `tool_choice: "auto"`.
+**E5.42.** A prior-authorisation service must know how large its tools-and-system section is before it decides where to place cache breakpoints. An engineer adds up the length of the tool descriptions and the system prompt by hand.
 
-How many tokens does the tools-and-system portion of the prompt contribute?
+Why is this unreliable, and what is better?
 
--   **A.** 11,000
--   **B.** 11,406
--   **C.** 7,386
--   **D.** 11,286
+-   **A.** It is reliable, because tool definitions are sent exactly as they are written.
+-   **B.** It is unreliable because tools are not counted at all; only the system prompt should be measured.
+-   **C.** It is unreliable because the size changes at random on every request; it cannot be measured.
+-   **D.** It misses the schemas and the text the API adds; use the token-counting endpoint instead.
 
 **E5.43.** A client is written against the stateless MCP revision dated 2026-07-28. It opens a connection, calls `initialize`, caches the returned capability list for the life of the process, and subscribes to server log notifications to surface progress to an audit console. Neither the handshake nor the notifications work.
 

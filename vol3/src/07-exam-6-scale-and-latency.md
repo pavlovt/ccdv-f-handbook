@@ -17,23 +17,23 @@ What is wrong?
 -   **C.** Fast mode has a dedicated rate limit separate from standard Opus limits, and the endpoint is being throttled against it.
 -   **D.** Switching between fast and standard speed invalidates the prompt cache, so the endpoint is paying a cache write it did not pay before.
 
-**E6.2.** A streaming interface must render the first 120 tokens of a response within a p99 budget of 1,800 ms. Measured TTFT on `claude-opus-5-5` is 500 ms and standard output throughput is 60 tokens per second. The team enables `speed: "fast"` and achieves the documented maximum throughput gain.
+**E6.2.** A streaming interface sometimes shows half an answer and then nothing more. The logs show HTTP 200 for these requests.
 
-What is the p99 time to render the first 120 tokens?
+What is the client most likely missing?
 
--   **A.** 1,000 ms
--   **B.** 2,500 ms
--   **C.** 800 ms
--   **D.** 1,300 ms
+-   **A.** A higher `max_retries` value, which repairs a stream while it is running.
+-   **B.** A larger screen buffer for long answers.
+-   **C.** A second request that asks for the closing event.
+-   **D.** Handling for `error` events, which can arrive after the 200 status.
 
-**E6.3.** A request-routing layer runs on `claude-haiku-5-5` at 40,000,000 requests per day. A 900-token router prompt sits behind a cache breakpoint and, in steady state, is read on effectively every request. Each request adds 120 uncached input tokens and produces 40 output tokens.
+**E6.3.** A routing layer on Claude Haiku 5.5 classifies tens of millions of messages a day. About a third of them are single words such as “thanks” or “stop”.
 
-What is the approximate daily cost?
+Which change saves the most with the least risk?
 
--   **A.** \$1,640.00
--   **B.** \$4,880.00
--   **C.** \$1,280.00
--   **D.** \$8,200.00
+-   **A.** Handle the fixed, obvious messages with simple rules in code.
+-   **B.** Send the single-word messages to a larger model to be sure.
+-   **C.** Combine all of a day’s messages into one request.
+-   **D.** Raise the effort level, so that fewer messages are classified wrongly.
 
 **E6.4.** A mobile autocomplete endpoint places its 300-token system prompt behind a `cache_control` marker and reports no cost change at all after the deployment. No error appears in the logs.
 
@@ -62,14 +62,14 @@ What is wrong?
 -   **E.** Set `inference_geo: "us"` so requests are served from closer infrastructure.
 -   **F.** Set `temperature: 0` so the model commits to tokens more quickly.
 
-**E6.7.** A consumer endpoint uses `output_config.format`. First use of a schema costs about 600 ms of grammar compilation, and compiled grammars are cached for 24 hours from last use. The endpoint has 50 distinct schemas; those in the long tail are each used about once every 30 hours.
+**E6.7.** A consumer endpoint uses `output_config.format` and generates a slightly different schema for every user. Many requests start with a noticeable delay that other endpoints do not have.
 
-What fraction of long-tail requests pay the compilation cost?
+Which change is most likely to remove the delay?
 
--   **A.** About 2%, since only the first use of each schema compiles.
--   **B.** About 4%.
--   **C.** 0%, since compiled grammars persist once built.
--   **D.** 100%, because the 24-hour grammar cache expires between uses.
+-   **A.** Stream the response, so that the schema is checked later.
+-   **B.** Give every user a longer `max_tokens` value.
+-   **C.** Put the schema into the system prompt as well.
+-   **D.** Use one shared schema with optional fields for all users.
 
 **E6.8.** A mobile client sets `output_config.effort: "low"` for short prompts and `"high"` for long ones, switching between them inside a single conversation thread to trade latency against quality. Cache hit rate on the thread collapses.
 
@@ -80,14 +80,14 @@ What explains it?
 -   **C.** Setting effort explicitly to the model’s own default does not invalidate the cache.
 -   **D.** Effort belongs in `output_config` rather than inside `thinking`, and a misplaced value is silently ignored.
 
-**E6.9.** A consumer endpoint has an input-tokens-per-minute limit of 4,000,000. Each request reads 250,000 tokens from cache, writes 1,200 tokens to cache, and carries 800 uncached input tokens. Peak traffic is 1,500 requests per minute.
+**E6.9.** A consumer endpoint reads a very long cached prefix on every request. A reviewer multiplies the prefix length by the peak request rate, compares it with the input-tokens-per-minute limit and concludes that the design cannot work.
 
-Is ITPM the binding constraint at peak?
+What is wrong with the review?
 
--   **A.** Yes; 378,000,000 tokens per minute far exceeds the limit.
--   **B.** Yes; cache writes alone consume 1,800,000, and reads take the rest.
--   **C.** No; 3,000,000 tokens per minute are consumed, leaving headroom for roughly 500 more requests per minute.
--   **D.** No; only 1,200,000 tokens per minute are consumed, since cache writes do not count.
+-   **A.** The limit is measured per hour, so the peak does not matter.
+-   **B.** The limit applies to output only.
+-   **C.** Cache reads do not count toward the limit.
+-   **D.** The limit is lifted automatically when traffic is high.
 
 **E6.10.** A mobile client retries any request that exceeds a 5-second client timeout, on the assumption that a timed-out request did not reach the model. At peak the team sees duplicate charges and, occasionally, two different answers delivered for one user action.
 
@@ -98,14 +98,14 @@ What is wrong?
 -   **C.** The `retry-after` header must be honoured, and a fixed 5-second client timeout ignores it.
 -   **D.** The SDK already retries twice by default, so the client’s retry is the third attempt.
 
-**E6.11.** A nightly recommendation refresh scores 3,000,000 items on `claude-sonnet-5-5`, at 1,500 input tokens and 250 output tokens per item, with no caching. The team is deciding between the synchronous Messages API and the Message Batches API.
+**E6.11.** A nightly recommendation refresh scores millions of items with synchronous requests. The team wants to move it to the Message Batches API for the 50% discount. A loader writes the first result to the first item, the second to the second, and so on.
 
-What does the batch route change?
+What must change for the move to be safe?
 
--   **A.** It saves \$8,250, and results return in submission order so the existing positional loader can stay.
--   **B.** It saves \$16,500, which is the whole synchronous cost.
--   **C.** It saves \$4,125, a 25% discount on a job of this size.
--   **D.** It saves \$8,250, but results may arrive in any order and only within a 24-hour window, so the loader must join on `custom_id` and the refresh must tolerate that window.
+-   **A.** Nothing, because results are returned in the order they were submitted.
+-   **B.** Each item must go into a batch of its own, so that the order is preserved.
+-   **C.** The loader must wait one hour, after which the results are sorted.
+-   **D.** The loader must match results by `custom_id` and accept a longer wait.
 
 **E6.12.** A mobile session on `claude-opus-5-5` sends requests with `speed: "fast"` and `max_retries=0`, falling back to a standard-speed retry whenever a fast-mode 429 is returned. Sessions that hit the fallback show a large latency and cost spike on the fallback turn and on every turn after it.
 
@@ -124,14 +124,14 @@ What explains it?
 -   **D.** `anthropic-priority-output-tokens-remaining`.
 -   **E.** `usage.inference_geo`.
 
-**E6.14.** A mobile client uploads camera photographs at their native 3,024 × 4,032 pixels. The team proposes downscaling to 1,008 × 1,344 on device before upload.
+**E6.14.** A mobile app uploads camera photos at full size, although the assistant only needs to recognise the product in the picture. Uploads are slow on mobile networks, and image tokens are expensive.
 
-Using the documented image token formula, what are the per-image token counts and the reduction factor?
+Which single change helps with both?
 
--   **A.** 15,552 → 1,728, a 3x reduction.
--   **B.** 4,320 → 480, a 9x reduction.
--   **C.** 15,552 → 1,728, a 9x reduction.
--   **D.** 15,552 → 5,184, a 3x reduction.
+-   **A.** Ask the model for a shorter description.
+-   **B.** Upload the photos twice in parallel.
+-   **C.** Resize the photos on the phone before the upload.
+-   **D.** Cache each photo with a 1-hour TTL.
 
 **E6.15.** A streaming mobile endpoint on `claude-opus-5-5` loses connections regularly on cellular networks. On disconnect the client re-sends the original request from the beginning, so users see the answer restart.
 
@@ -151,14 +151,14 @@ What is wrong?
 -   **C.** One-hour entries must precede five-minute entries, and turn-by-turn breakpoints interleave them.
 -   **D.** Cache writes count toward ITPM, so a breakpoint per turn exhausts the input-token limit.
 
-**E6.17.** A `claude-sonnet-5-5` request mixes cache TTLs. Billing positions resolve as follows: the highest cache hit is at 150,000 tokens, the highest 1-hour breakpoint after it is at 170,000 tokens, and the last breakpoint is at 182,000 tokens.
+**E6.17.** A request uses two cache breakpoints: a 1-hour TTL for the tool definitions and system prompt, and a 5-minute TTL for the recent conversation.
 
-What does this request’s cache billing come to?
+Which rule applies when TTLs are mixed?
 
--   **A.** \$0.125
--   **B.** \$0.455
--   **C.** \$0.0182
--   **D.** \$0.113
+-   **A.** Entries with the longer TTL must come before those with the shorter TTL.
+-   **B.** Entries with the shorter TTL must come first, because they expire first.
+-   **C.** Mixed TTLs are not allowed, so the request is rejected.
+-   **D.** All entries take the shorter TTL.
 
 **E6.18.** (Select THREE) Which three reduce the per-request bill on a 40,000,000-request-per-day `claude-haiku-5-5` endpoint without changing the model?
 
@@ -171,14 +171,14 @@ What does this request’s cache billing come to?
 
 ## Section 2 — Model Selection and Optimization
 
-**E6.19.** A classifier routes traffic: every request is first sent to `claude-haiku-5-5`, and 5% are escalated to `claude-opus-5-5`, which re-runs the work from scratch. Both models see 2,000 input tokens and produce 150 output tokens. There is no caching.
+**E6.19.** Every request goes to Claude Haiku 5.5 first, and a small share is escalated to Claude Opus 5.5, which starts again from scratch.
 
-What is the blended per-request cost?
+How should the average cost per request be modelled?
 
--   **A.** \$0.000275
--   **B.** \$0.000811
--   **C.** \$0.000825
--   **D.** \$0.011000
+-   **A.** As the Haiku cost only, because escalations are rare.
+-   **B.** As the average of the Haiku price and the Opus price.
+-   **C.** As the Haiku cost for all requests, plus Opus for the escalated share.
+-   **D.** As the Opus cost only, because Opus is the more expensive model.
 
 **E6.20.** A design review proposes `claude-fable-5-1` for a mobile reply-suggestion endpoint with a 600 ms p99 budget and tens of millions of requests per day, on the grounds that it is the strongest available model.
 
@@ -206,14 +206,14 @@ Which fact explains both observations?
 -   **D.** It is available on `claude-haiku-5-5`, which is the right pairing for the highest request rates.
 -   **E.** Prompt-caching multipliers do not stack with fast-mode pricing, so cached prefixes are billed at standard rates.
 
-**E6.23.** A response on `claude-opus-5-5` consumes 3,000 uncached input tokens and produces 2,500 output tokens. The team compares standard speed with `speed: "fast"`.
+**E6.23.** An endpoint on Claude Opus 5.5 writes long travel plans, and users watch the text appear. A second endpoint returns one-word labels. The team wants to pay for fast mode on only one of them.
 
-What is the cost multiplier, and what does it buy?
+Which endpoint should get it?
 
--   **A.** 1.6x, buying lower time to first token.
--   **B.** Exactly 2.0x, buying up to 2.5x output tokens per second, with no change to time to first token and no change to model behaviour.
--   **C.** 2.5x, matching the throughput gain.
--   **D.** Exactly 2.0x, buying up to 2.5x output tokens per second together with a proportional reduction in time to first token.
+-   **A.** The label endpoint, because short answers gain the most from faster output.
+-   **B.** The travel-plan endpoint, because fast mode speeds up the generation of long output.
+-   **C.** Neither, because fast mode works only in batches.
+-   **D.** Either one, because fast mode shortens the time to first token equally.
 
 **E6.24.** To improve conversational continuity at peak, a `claude-haiku-5-5` endpoint begins appending the last 40 turns of history to every request. Token volume rises by about 40%; the bill rises by far more, and only on some requests.
 
@@ -262,14 +262,14 @@ What explains both symptoms?
 -   **C.** Subagents inherit the parent’s permission mode, so their tool calls are denied and retried.
 -   **D.** `max_turns` counts tool-use turns only, so the subagents exceed their turn budgets.
 
-**E6.29.** An Agent SDK session on `claude-opus-5-5` sets `max_budget_usd: 0.50` and runs until the budget stops it. Each tool-use turn reads 16,000 tokens from cache, carries 2,000 uncached input tokens, and produces 900 output tokens.
+**E6.29.** An Agent SDK session sets `max_budget_usd` as a safety limit. Finance asks for a guarantee that no run will ever exceed that figure.
 
-When does the budget stop the run, and at what cumulative spend?
+What should the team answer?
 
--   **A.** After the 17th turn, at \$0.4964.
--   **B.** Exactly at \$0.5000, because the budget is a hard pre-request cap.
--   **C.** After the 18th turn, at \$0.5256, because `max_budget_usd` is checked after a response arrives and therefore overshoots.
--   **D.** After the 18th turn, at \$0.5000, with the excess absorbed rather than billed.
+-   **A.** The guarantee holds, because the SDK cancels any response that would exceed the limit.
+-   **B.** The guarantee holds, as long as `max_turns` is set as well.
+-   **C.** A run can go slightly over, because the budget is checked after each response.
+-   **D.** The setting is only a label for reports and never stops a run.
 
 **E6.30.** A consumer shopping agent runs long sessions with `clear_tool_uses_20250919` at its defaults. p99 latency is acceptable most of the time but spikes sharply and periodically, always on a turn following heavy tool use.
 
@@ -304,14 +304,14 @@ What is wrong?
 -   **C.** Default subagent concurrency is 20, which bounds the fan-out but not the depth.
 -   **D.** Permission prompts are blocking, and without a mode the agent will wait for a callback that never answers.
 
-**E6.34.** A consumer agent runs on a path with a 2,000 ms budget. Time to first token is 400 ms per turn. Output throughput is 150 tokens per second. Each tool-use turn emits 120 output tokens and the tool itself takes 150 ms. The closing text-only turn emits 200 output tokens.
+**E6.34.** A consumer agent must answer within two seconds. It first asks the model which lookup to run, waits for the tool, and then asks the model again to write the answer. In practice every request needs the same lookup.
 
-How many tool-use turns fit inside the budget?
+What is the best redesign?
 
--   **A.** One, at about 1,750 ms.
--   **B.** One, at exactly 2,000 ms.
--   **C.** Zero — the closing turn alone costs about 1,733 ms, and a single tool-use turn adds 1,350 ms for about 3,083 ms in total.
--   **D.** Two, at about 1,950 ms.
+-   **A.** Raise `max_turns`, so that the agent can work in parallel.
+-   **B.** Raise the effort level, so that the first response is better.
+-   **C.** Run the lookup in code first, and call the model once with the result.
+-   **D.** Split the answer between two subagents.
 
 **E6.35.** A consumer agent adds a `PreToolUse` hook that calls an external policy service over the network to authorise each tool call. Correctness improves; p99 latency rises by more than the policy service’s own response time.
 
@@ -324,14 +324,14 @@ What explains it?
 
 ## Section 4 — Prompt and Context Engineering
 
-**E6.36.** A chat endpoint sends 500 tokens of tool definitions, a 2,000-token system prompt, and a 40-turn history of 300 tokens per turn. Its single `cache_control` breakpoint sits at the end of the system prompt. The team proposes moving the breakpoint to the end of turn 38.
+**E6.36.** A mobile assistant’s system prompt says “be brief”, yet many answers fill several screens. The team wants consistent short answers.
 
-What happens to the ITPM-counted tokens per request in steady state?
+Which prompt change is most likely to work?
 
--   **A.** 14,500 before, 600 after.
--   **B.** 12,000 before, 2,500 after.
--   **C.** 12,000 before, 13,900 after.
--   **D.** 12,000 before, 600 after — a 20x reduction.
+-   **A.** Write “be brief” three times, in capital letters.
+-   **B.** Remove the instruction, because models choose the right length themselves.
+-   **C.** Lower `max_tokens`, so that long answers are cut off.
+-   **D.** Describe the format exactly, for example at most two sentences, with an example.
 
 **E6.37.** (Select TWO) Which two measures shrink the uncached suffix on a streaming chat endpoint?
 
@@ -350,14 +350,14 @@ What explains it?
 -   **C.** The corpus exceeds the 20-block lookback window once the history grows.
 -   **D.** Web search results are appended above the breakpoint, changing the cached prefix.
 
-**E6.39.** After the last `cache_control` breakpoint, a prompt contains a run of 6 consecutive `tool_use` blocks, a run of 6 consecutive `tool_result` blocks, and 14 text blocks.
+**E6.39.** An assistant on the Claude API makes several tool calls in parallel in each turn. The team wonders how these calls affect the 20-position cache lookback.
 
-How many lookback positions does this consume on the Claude API, and is the breakpoint’s entry still discoverable?
+Which statement is correct?
 
--   **A.** 26 positions, so the entry is not discoverable.
--   **B.** 20 positions, exactly at the limit.
--   **C.** 16 positions, so the entry is still discoverable.
--   **D.** 15 positions, so the entry is still discoverable.
+-   **A.** Each `tool_use` block and each `tool_result` block uses one position.
+-   **B.** Tool blocks stop the lookback, so nothing before them can be found.
+-   **C.** A run of consecutive blocks of the same tool type uses one position.
+-   **D.** Only `tool_result` blocks are counted, because they carry the data.
 
 **E6.40.** An A/B test alternates between two `output_config.format` schema variants on the same conversation thread, assigning a variant per request. Quality metrics are clean; cost per conversation rises sharply.
 
@@ -379,14 +379,14 @@ Which statement is correct?
 
 ## Section 5 — Tools and MCPs
 
-**E6.42.** A consumer endpoint on `claude-haiku-5-5` carries 24 tool definitions totalling 9,600 tokens with `tool_choice: "auto"`, all inside the cached prefix and read on effectively every request, at 40,000,000 requests per day. The team proposes trimming to 8 tools totalling 3,100 tokens.
+**E6.42.** A consumer endpoint carries 24 tools in its cached prefix, but its logs show that only 8 are ever used.
 
-What is the daily cost of the tool prefix before and after?
+What is the best way to remove the other 16?
 
--   **A.** \$3,840.00 falling to \$1,240.00.
--   **B.** \$3,954.40 falling to \$1,354.40, a saving of \$2,600.00 per day.
--   **C.** \$39,544.00 falling to \$13,544.00.
--   **D.** \$3,954.40 falling to \$1,354.40, a saving of \$3,954.40 per day.
+-   **A.** Remove one tool a day, so that the change goes unnoticed.
+-   **B.** Remove them together in one release, to rewrite the cache only once.
+-   **C.** Keep them, because cached tools cost nothing.
+-   **D.** Keep them, but rename them so that the model ignores them.
 
 **E6.43.** (Select TWO) Which two statements about the stateless MCP revision dated 2026-07-28 matter to a high-QPS client?
 

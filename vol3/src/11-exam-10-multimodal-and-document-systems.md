@@ -1,21 +1,19 @@
 # Exam 10 — Multimodal and Document Systems
 
-**Instructions.** This exam contains 53 questions and is timed at 120 minutes. It is a closed-book exam: no documentation, no API console, no calculator beyond pen and paper. Each question has exactly one correct answer unless it is marked **(Select TWO)** or **(Select THREE)**, in which case you must select exactly that many options to earn the mark — there is no partial credit. Answers and full explanations are in the answer key at the back of this volume.
+**Instructions.** This exam contains 53 questions and is timed at 120 minutes. It is a closed-book exam: no documentation, no API console. You do not need a calculator. Each question has exactly one correct answer unless it is marked **(Select TWO)** or **(Select THREE)**, in which case you must select exactly that many options to earn the mark — there is no partial credit. Answers and full explanations are in the answer key at the back of this volume.
 
 **A note on difficulty.** This is a *hard-tier* exam. It is calibrated so that a well-prepared candidate scores between 50% and 60%. Your score here is a depth diagnostic, not a predicted result on the real CCDV-F exam — use the per-domain table at the end of the answer key to find where your understanding is thin, and do not read a low score as a verdict on your readiness.
-
-Several questions require the visual-token formula. Work it out rather than estimating.
 
 ------------------------------------------------------------------------
 
 ## Section 1 — Applications and Integration
 
-**E10.1** A single page image of 1,600 × 1,200 px is sent to Opus 5.5. Neither dimension exceeds the high-resolution tier’s limits, so the image is not resized. How many visual tokens does it cost?
+**E10.1** A team wants to predict the token cost of page images before it chooses a scan resolution. What determines how many visual tokens an image uses?
 
--   A. 2,451
--   B. 2,494
--   C. 2,560
--   D. 4,784
+-   A. The size of the file in kilobytes.
+-   B. Its width and height in pixels.
+-   C. The amount of text that is visible on the page.
+-   D. The file format, because PNG uses more tokens than JPEG.
 
 **E10.2** A scanned-archive browser sends 28 page thumbnails in a single request, each 2,400 × 1,800 px. The API returns an `invalid_request_error` mentioning many-image requests. What is wrong?
 
@@ -24,12 +22,12 @@ Several questions require the visual-token formula. Work it out rather than esti
 -   C. Each image exceeds the 10 MB per-image size limit.
 -   D. Images must share identical dimensions when more than 20 are sent in one request.
 
-**E10.3** A 48-page scanned contract set is sent as a PDF. Each page yields roughly 2,400 tokens of extracted text, and each page image is rendered at 1,275 × 1,650 px. Approximately how many input tokens does the document contribute?
+**E10.3** A team estimates the cost of a scanned PDF by counting only the text on its pages. The real input is about twice the estimate. What did the team leave out?
 
--   A. 115,200
--   B. 130,272
--   C. 245,472
--   D. 249,840
+-   A. PDF pages are always processed twice for safety.
+-   B. The PDF file name and metadata, which are billed at the output rate.
+-   C. Each PDF page is processed as an image as well as text.
+-   D. A fixed charge that is added to every PDF document.
 
 **E10.4** A records team wants uploaded scans to disappear automatically six months after upload. What should they do?
 
@@ -38,12 +36,12 @@ Several questions require the visual-token formula. Work it out rather than esti
 -   C. Set `expires_at` directly on the upload request to a date six months out.
 -   D. This cannot be done with a single setting: `expires_in_seconds` accepts 3,600 to 7,776,000 seconds, a 90-day maximum, so six-month retention needs application-side bookkeeping — and expiry is not a guaranteed-deletion control in any case, so an explicit `DELETE` is what actually removes a file.
 
-**E10.5** An overnight job processes 12,000 scanned archive pages through the Message Batches API on Sonnet 5.5. Each page contributes about 5,114 input tokens (2,400 of extracted text plus 2,714 visual) and produces about 600 output tokens. There is no shared cached preamble. What does one night cost?
+**E10.5** An overnight job sends every page of a scanned archive to Claude. Many pages are blank separators or exact duplicates. What is the best way to reduce the cost?
 
--   A. \$61.37
--   B. \$97.37
--   C. \$122.74
--   D. \$194.74
+-   A. Send the blank pages to a cheaper model.
+-   B. Detect and remove blank and duplicate pages in code.
+-   C. Ask Claude to answer more quickly when a page is blank.
+-   D. Put all the blank pages at the end of the batch.
 
 **E10.6** An ingestion pipeline uploads a scan to the Files API, processes it, and then calls `GET /v1/files/{file_id}/content` to archive the original into object storage. The call returns 400. Why?
 
@@ -60,12 +58,12 @@ Several questions require the visual-token formula. Work it out rather than esti
 -   D. A `.csv` must be converted to PDF before it can be referenced at all.
 -   E. A `.txt` or `.md` file uploaded with MIME type `text/plain` can be referenced from a `document` block.
 
-**E10.8** A request inlines 14 scanned page images averaging 2.1 MB each as base64, plus a 40 KB prompt. Base64 encoding inflates bytes by roughly 4/3. What happens?
+**E10.8** A request contains page images as base64. The image files together are just under the 32 MB request limit, yet the request is rejected as too large. Why, and what is the best fix?
 
--   A. It succeeds: 29.4 MB of image data is under the 32 MB request limit.
--   B. It succeeds: the relevant limit is 10 MB per image and each is 2.1 MB.
--   C. It fails: base64 inflates 29.4 MB to about 39.2 MB, over the 32 MB request-size limit. Reference the pages by `file_id` from the Files API instead, or split the request.
--   D. It fails: 14 images exceeds the per-request image limit.
+-   A. The limit counts image pixels, so the pages must be converted to greyscale.
+-   B. The limit covers all the requests of the last minute, so the client must wait.
+-   C. Base64 adds about a third to the size; upload the files and send a `file_id`.
+-   D. The limit was reached by the answer, so `max_tokens` must be lowered.
 
 **E10.9** A forms pipeline extracts table data, writes it to an `.xlsx`, uploads that to the Files API, and tries to reference it from a `document` block for a second validation pass. What is wrong?
 
@@ -74,12 +72,12 @@ Several questions require the visual-token formula. Work it out rather than esti
 -   C. Spreadsheets must always be referenced from a `container_upload` block.
 -   D. `.xlsx` and `.docx` are not supported in `document` blocks at all; convert to plain text, or — where visual layout and citations matter — to PDF, which does get built-in image parsing.
 
-**E10.10** A 180-page scanned planning archive is sent as a single PDF to Sonnet 5.5 (1M context). Each page contributes about 5,114 tokens. What happens?
+**E10.10** A dense scanned archive is sent as a single PDF. It is well below the maximum number of pages for one request, but it leaves almost no room for the question and the answer. What did the team overlook?
 
--   A. It is rejected: 180 pages exceeds the 100-page limit.
--   B. It passes the page limit — 600 pages on a 1M-context model — but at about 920,520 tokens the document nearly fills the context window, leaving almost nothing for the system prompt, the question and the output. It has to be split.
--   C. It is accepted with room to spare; 180 pages is comfortably inside both limits.
--   D. It is rejected: the 32 MB request limit is measured in tokens rather than bytes.
+-   A. Scanned pages count as two pages each toward the page limit.
+-   B. Dense pages can fill the context window before the page limit.
+-   C. The page limit applies only to PDFs created on the same day.
+-   D. PDFs may use no more than half of the context window.
 
 **E10.11** Where should images sit relative to text in a mixed request, and what else does the documentation recommend?
 
@@ -88,12 +86,12 @@ Several questions require the visual-token formula. Work it out rather than esti
 -   C. Images interleaved, one immediately after each instruction that refers to it.
 -   D. Images in the system prompt and text in the user turn, so the images can be cached.
 
-**E10.12** An invoice service sends 24 page images per request at 1,275 × 1,650 px on Opus 5.5, with negligible accompanying text. What is the visual-token cost and the input cost per request, and is the request valid?
+**E10.12** A land registry sends a scanned deed register as one PDF. The file is small enough for the request limit, but it has 900 pages, and the request is rejected. What is the best solution?
 
--   A. 2,714 tokens and about \$0.01 — identical images are counted once.
--   B. 65,136 tokens and about \$0.13.
--   C. 65,136 tokens and about \$0.26, but the request is rejected because 24 images exceeds the 20-image maximum.
--   D. 65,136 tokens and about \$0.26, and the request is valid: it carries more than 20 images, but no dimension exceeds 2,000 px.
+-   A. Lower `max_tokens`, because the answer pages are counted too.
+-   B. Compress the PDF until the request is accepted.
+-   C. Turn on prompt caching, because cached pages do not count.
+-   D. Split the PDF into parts, keeping related pages together, and combine the results.
 
 **E10.13** A document portal has the browser upload scans directly to the Files API and post the returned `file_id` to the backend, which passes it straight into a Messages request. What is the security defect?
 
@@ -111,12 +109,12 @@ Several questions require the visual-token formula. Work it out rather than esti
 -   E. The batch discount applies to text tokens but not to visual tokens.
 -   F. The 50% discount stacks with prompt caching on a shared cached preamble.
 
-**E10.15** A 60-page policy manual is used as a shared cached preamble on Opus 5.5 with the 1-hour TTL. Each page contributes about 5,114 tokens. In one hour the service handles 80 requests: the first writes the cache, the remaining 79 read it. Counting only the manual’s tokens, what does the hour cost?
+**E10.15** A policy manual is sent as a PDF at the start of every request, followed by a different scanned form each time. The manual rarely changes. How can the team avoid paying the full price for the manual on every request?
 
--   A. \$2.45
--   B. \$7.30
--   C. \$4.85
--   D. \$98.19
+-   A. It cannot, because PDF content is never cached.
+-   B. Put `cache_control` on the manual’s document block, which comes first.
+-   C. Put `cache_control` on the scanned form, because it comes last.
+-   D. Send the manual only once a day and rely on the model to remember it.
 
 **E10.16** To estimate what 5,000 archive pages will cost before committing to the run, an engineer submits them to the Batches API with `max_tokens: 0`. What is the correct approach?
 
@@ -144,19 +142,19 @@ Several questions require the visual-token formula. Work it out rather than esti
 
 ## Section 2 — Model Selection and Optimization
 
-**E10.19** A page-classification service runs on Haiku 5.5. Each request carries a 2,000-token system prompt plus N pages at about 5,114 tokens each. At what page count does the request first cross the 100,000-token threshold, and what is the consequence?
+**E10.19** A page-classification service on Claude Haiku 5.5 packs as many pages as possible into each request. Requests with one page more than usual sometimes cost several times as much. What should the service do?
 
--   A. At 25 pages, and the request is rejected above the threshold.
--   B. At 19 pages, and the surcharge applies only to the tokens above 100,000.
--   C. At 20 pages, and the surcharge applies only to the input side of the bill.
--   D. At 20 pages — 104,280 tokens, against 99,166 at 19 pages — and from there the whole request, input and output, is billed at 5×, so adding one page roughly quintuples the cost of that request.
+-   A. Always send the maximum number of pages, because larger requests are cheaper per page.
+-   B. Send the extra page as text, because text does not count toward the prompt length.
+-   C. Accept the jump, because it applies only to the extra page.
+-   D. Count the tokens before sending and stop adding pages before the prompt passes 100,000 tokens.
 
-**E10.20** On Opus 5.5, a page image of 1,600 × 1,200 px costs 2,494 visual tokens. What does downsampling it to 800 × 600 px cost, and what is the trade-off?
+**E10.20** An archive contains a few complex tables among thousands of plain pages. Every page is processed at high resolution, because the tables need it. Which design reduces the cost and keeps the tables readable?
 
--   A. 1,247 tokens, exactly half, because tokens scale linearly with each dimension.
--   B. 638 tokens, roughly a quarter, because tokens scale with pixel area; the trade-off is legibility — the documentation warns that resizing can render small text unreadable, which makes this safe for layout classification and risky for field extraction.
--   C. 2,494 tokens; downsampling below the tier limits does not change the token count.
--   D. 638 tokens with no trade-off, since the high-resolution tier re-upscales the image automatically.
+-   A. Process every page at low resolution and accept the errors in the tables.
+-   B. Classify all pages at low resolution, then process tables at high resolution.
+-   C. Process every page at both resolutions and compare the results.
+-   D. Process only the pages with tables and discard the others.
 
 **E10.21** A document-extraction service runs on Opus 5.5 and sets no `output_config.effort`. What applies?
 
@@ -180,12 +178,12 @@ Several questions require the visual-token formula. Work it out rather than esti
 -   D. Put the shared instruction preamble and any fixed reference pages behind a cache breakpoint, and route the overnight volume through the Batches API.
 -   E. Convert multi-page PDFs to animated GIFs so that only the first frame is billed.
 
-**E10.24** A 300,000-token cached document preamble is read once. Which statement of the read cost across models is correct?
+**E10.24** Two models score almost the same average accuracy on a set of scanned pages. Only a small part of the set is handwritten, but handwritten pages cause most of the complaints. What should the team do before choosing a model?
 
--   A. Opus 5.5 \$0.030 and Sonnet 5.5 \$0.060.
--   B. Fable 5.1 \$0.030 — its 0.025× multiplier is the lowest available.
--   C. Haiku 5.5 \$0.003, because the long-context surcharge does not apply to cache reads.
--   D. Opus 5.5 \$0.060, Sonnet 5.5 \$0.030, Fable 5.1 \$0.075 and Haiku 5.5 \$0.015 — Haiku is cheapest even after the 5× surcharge, which cache reads do count toward.
+-   A. Choose the cheaper model, because the averages are equal.
+-   B. Choose the newer model, because handwriting support improves with every release.
+-   C. Remove the handwritten pages from the set, because they distort the average.
+-   D. Score the handwritten pages separately, because an average can hide them.
 
 **E10.25** To make field extraction from forms reproducible, an engineer sets `temperature: 0` and `top_p: 1` on Opus 5.5. The API returns 400. What is the correct reading?
 
@@ -194,12 +192,12 @@ Several questions require the visual-token formula. Work it out rather than esti
 -   C. Sampling parameters are accepted only when `output_config.effort` is set to `max`.
 -   D. `temperature: 0` is valid but silently ignored when the request contains image content.
 
-**E10.26** 500 scanned claim forms, each about 5,114 input tokens, are processed through the Batches API on Sonnet 5.5. There is no shared preamble. What is the input cost?
+**E10.26** A team has to extract data from 500 scanned claim forms, once only. It plans two weeks of work to make the cheapest model accurate enough. A stronger model already passes the tests. What is the best advice?
 
--   A. \$2.56
--   B. \$5.11
--   C. \$1.28
--   D. \$12.79
+-   A. Use the stronger model now, because people’s time costs more than the tokens.
+-   B. Continue with the plan, because the cheapest model is always the right goal.
+-   C. Wait for a new model that is both cheaper and stronger.
+-   D. Use the cheapest model without tests, because 500 forms is a small number.
 
 **E10.27** A team wants the high-resolution image tier for dense engineering drawings. How do they get it?
 
@@ -219,12 +217,12 @@ Several questions require the visual-token formula. Work it out rather than esti
 -   C. `max_turns` limits the number of distinct tools, not turns.
 -   D. `max_turns` counts tool-use turns only, so four tool calls exhaust it and the run is cut before a text answer can be produced. Raise the limit, or have the agent summarise incrementally so that a partial result survives truncation.
 
-**E10.29** A page-by-page extraction agent sets `max_budget_usd: 25.00`. Each page costs about \$0.42. After 58 pages the run has spent \$24.36. What happens next?
+**E10.29** A page-by-page extraction agent stops in the middle of a document with `error_max_budget_usd`. All the results were held in the conversation and are difficult to recover. How should the design be improved?
 
--   A. The run stops at page 58, because page 59 would exceed the budget.
--   B. The run stops after page 59, having spent \$24.78.
--   C. The run continues to the end of the document; the budget is advisory.
--   D. Pages 59 and 60 both run — the budget is checked after a response arrives, so the run crosses \$25.00 at \$25.20 on page 60 and stops there, having overshot by \$0.20.
+-   A. Remove the budget, so that the run always finishes.
+-   B. Set `max_turns` instead, because it returns the partial result with `success`.
+-   C. Read the partial result from the `result` field, which is filled in for every subtype.
+-   D. Save each page’s result as soon as it is ready, so that the run can continue.
 
 **E10.30** A workflow spawns one subagent per page across a 400-page archive with subagent concurrency left at its default. The run fails partway through with 429 responses. What is the diagnosis?
 
@@ -288,12 +286,12 @@ Several questions require the visual-token formula. Work it out rather than esti
 -   C. Prefill is incompatible with requests containing image content blocks.
 -   D. Prefill is only available for documents referenced through the Files API.
 
-**E10.38** A 300-page scanned archive volume, each page about 5,114 tokens, is sent to a 1M-context model as a single PDF. What happens?
+**E10.38** A model answers questions about a long scanned volume. The answers are often plausible, but they do not match the text. The volume fits in the context window. Which prompt change is most likely to help?
 
--   A. It fits: 300 pages is well inside the 600-page limit.
--   B. It fits, because PDF pages are billed as extracted text only.
--   C. It does not fit: at roughly 1,534,200 tokens the volume exceeds the 1M context window by more than half a million tokens, even though 300 pages is inside the 600-page limit. The page limit and the context window are separate constraints, and dense scanned pages hit the window first.
--   D. It does not fit, because the per-request page limit is 100.
+-   A. Ask the model to answer more confidently.
+-   B. Put the question in the middle of the document.
+-   C. Ask the model to quote the relevant passages before it answers.
+-   D. Remove the page numbers, so that the model is not distracted.
 
 **E10.39** Which **TWO** practices most directly improve extraction from scanned forms and tables? **(Select TWO)**
 
@@ -328,12 +326,12 @@ Several questions require the visual-token formula. Work it out rather than esti
 -   C. The named tool must also be described in the system prompt for forced choice to resolve.
 -   D. Forced tool choice is accepted only on the Batches API.
 
-**E10.43** A scan pipeline makes 20,000 requests a day on Sonnet 5.5. Each request carries the tool-use system overhead for `tool_choice: "auto"` and one page image of 2,714 visual tokens. Where should optimisation effort go?
+**E10.43** An archive agent’s `get_page` tool returns a full-page image on every call. In most cases the agent needs only the recognised text, which is already stored in the database. What is the best change to the tool?
 
--   A. Tool overhead about \$114.40 a day against about \$108.56 for the images — the two are comparable.
--   B. Tool overhead about \$11.44 a day against about \$10.86 for the images — the two are comparable.
--   C. Tool overhead about \$11.44 a day against about \$108.56 a day for the page images — the visual tokens are roughly ten times the tool overhead, so downsampling the pages is worth far more than trimming tool definitions.
--   D. Tool overhead about \$16.24 a day against about \$108.56 for the images, since 406 tokens is the overhead for `auto`.
+-   A. Return both the image and the text on every call, to be safe.
+-   B. Return a smaller image and ask the agent to guess unclear words.
+-   C. Return the text by default, and the image only when the agent asks for it.
+-   D. Return a link to the image, which the agent can open by itself.
 
 **E10.44** An agent uses a page-cropping tool that returns cropped regions as images inside `tool_result` content. After several turns a request fails with a many-image error, although the current user turn contains only 6 images. What is the explanation?
 

@@ -4,7 +4,7 @@
 
 **53 questions. 120 minutes. Closed book. Answers in the back.**
 
-Work the paper in one sitting, with no documentation and no console. Scratch paper is expected: fourteen items require you to compute something from figures given in the stem, and every figure you need is in the stem.
+Work the paper in one sitting, with no documentation and no console. You do not need a calculator.
 
 Where an item is labelled **(Select TWO)** or **(Select THREE)**, exactly that many options are correct. There is no partial credit: score the item only if you selected all of the correct options and none of the incorrect ones.
 
@@ -16,12 +16,12 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 ## Section 1 — Applications and Integration
 
-**E7.1.** A catalogue ingestion service on Claude Opus 5.5 sends one request carrying three supplier photographs and a short text block. The images are 1,450 x 1,090, 980 x 784 and 330 x 220 pixels. None exceeds the model’s native resolution, so none is downscaled. How many input tokens do the three images contribute?
+**E7.1.** A catalogue service sends one large product photograph and several tiny thumbnails in each request. The team wants to reduce image tokens. Where should it start?
 
--   A. 2,995
--   B. 3,040
--   C. 3,104
--   D. 3,296
+-   A. With the thumbnails, because every image has the same fixed cost.
+-   B. With the number of requests, because images are billed per request.
+-   C. With the large photograph, because image tokens follow pixel area.
+-   D. With the file names, because long names are counted as image tokens.
 
 ------------------------------------------------------------------------
 
@@ -44,12 +44,12 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 ------------------------------------------------------------------------
 
-**E7.4.** A description-generation job runs 60,000 SKUs on Claude Sonnet 5.5 through the Message Batches API. Each request carries a 3,200-token shared prefix served from cache, 400 tokens of unique SKU data, and produces 350 output tokens. Assume every request gets a cache hit and ignore the cost of the single priming request that wrote the prefix. What does the batch cost?
+**E7.4.** Every night a job regenerates descriptions for the whole catalogue through the Message Batches API. The product data of only a few percent of the items changes from one day to the next. Which change saves the most?
 
--   A. \$129.00
--   B. \$133.80
--   C. \$138.60
--   D. \$277.20
+-   A. Move the job to the synchronous API, so that errors are seen sooner.
+-   B. Raise the cache TTL on the shared instructions.
+-   C. Record a fingerprint of each item’s data and submit only the items that have changed.
+-   D. Ask for two descriptions per item, so that one can be used the next night.
 
 ------------------------------------------------------------------------
 
@@ -62,12 +62,12 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 ------------------------------------------------------------------------
 
-**E7.6.** A catalogue taxonomy of 24,000 tokens is sent as a stable prefix on every request to Claude Opus 5.5. The team is considering a 1-hour cache breakpoint on it. Counting only the taxonomy tokens, at what number of requests inside the hour does caching first become cheaper in total than sending the taxonomy uncached every time?
+**E7.6.** A catalogue taxonomy is sent as a stable prefix on every request. The team is considering a 1-hour cache breakpoint. When does the 1-hour entry become cheaper than sending the taxonomy uncached?
 
--   A. The 2nd request
--   B. The 3rd request
--   C. The 4th request
--   D. The 5th request
+-   A. Immediately, because writing to the cache is free.
+-   B. After two reads, because the write costs double the normal input price.
+-   C. Only when it is read every five minutes.
+-   D. Never, because the 1-hour TTL is meant for latency, not for cost.
 
 ------------------------------------------------------------------------
 
@@ -80,12 +80,12 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 ------------------------------------------------------------------------
 
-**E7.8.** A search-relevance reranker runs on Claude Haiku 5.5. Each request carries a 94,000-token catalogue slice served from cache and 9,000 tokens of fresh query context, and produces 600 output tokens. What does one request cost?
+**E7.8.** During a large sale, some requests from a search reranker fail with HTTP 529 and an `overloaded_error`. The team’s own rate limits are not close to being reached. How should the client react?
 
--   A. \$0.00214
--   B. \$0.00694
--   C. \$0.01070
--   D. \$0.05300
+-   A. Ask for a higher rate limit, because 529 means the account’s limit was reached.
+-   B. Treat the error as permanent and drop the request.
+-   C. Retry with increasing, slightly random delays, because the load is temporary.
+-   D. Send the same request ten times at once, so that one gets through.
 
 ------------------------------------------------------------------------
 
@@ -109,12 +109,12 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 ------------------------------------------------------------------------
 
-**E7.11.** A review-clustering request runs on Claude Opus 5.5 and must fit inside the 1M-token context window. The fixed parts are: a 14,000-token system prompt; eleven tool definitions averaging 520 tokens each; the tool-use system prompt overhead at the default `tool_choice`; and a 3,400-token task brief. The team reserves 32,000 tokens of the window for output. Each review averages 1,850 tokens. How many complete reviews fit in one request?
+**E7.11.** A review-clustering request should include as many customer reviews as possible within the context window. The team divides the window by the average review length, and some requests are rejected for being too long. What is the best correction?
 
--   A. 504
--   B. 510
--   C. 511
--   D. 540
+-   A. Ask for a shorter answer, because only the output can exceed the window.
+-   B. Reserve room for the fixed parts and the output, and count the reviews’ real tokens.
+-   C. Send the reviews as a single line without spaces, so that they use fewer tokens.
+-   D. Raise `max_tokens` to the size of the window.
 
 ------------------------------------------------------------------------
 
@@ -127,12 +127,12 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 ------------------------------------------------------------------------
 
-**E7.13.** A catalogue worker pool runs on Claude Sonnet 5.5 against an input rate limit of 400,000 input tokens per minute. Because an A/B flag changes `output_config.effort` on every call, each request re-writes its 60,000-token prefix to cache instead of reading it, and also sends 2,000 tokens of uncached SKU data. Cache writes count toward the input rate limit. How many requests per minute can the pool sustain?
+**E7.13.** Fifty catalogue workers start at the same moment and send requests with the same long prefix. All fifty write the prefix to the cache, and the pool immediately hits its input-token limit. What is the best fix?
 
--   A. 6
--   B. 7
--   C. 66
--   D. 200
+-   A. Send one request first, and start the others once its response begins.
+-   B. Give each worker its own copy of the prefix with the worker’s name at the top.
+-   C. Remove the breakpoint, because uncached input does not count toward the limit.
+-   D. Set a different effort level for each worker.
 
 ------------------------------------------------------------------------
 
@@ -145,12 +145,12 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 ------------------------------------------------------------------------
 
-**E7.15.** A merchandising request to Claude Sonnet 5.5 carries 24 product images, each 1,120 x 1,120 pixels, plus a negligible text block. What do the images contribute in input tokens, and what do they cost?
+**E7.15.** A merchandising request always sends all 24 photographs of a product, although the question is usually about its colour. What is the most sensible improvement?
 
--   A. 1,600 tokens, \$0.0032
--   B. 19,200 tokens, \$0.0384
--   C. 32,000 tokens, \$0.0640
--   D. 38,400 tokens, \$0.0768
+-   A. Send the photographs in 24 separate requests with the same question.
+-   B. Join all the photographs into one very large image.
+-   C. Leave it as it is, because only the first image is billed.
+-   D. Send only the one or two photographs that the question needs.
 
 ------------------------------------------------------------------------
 
@@ -174,23 +174,23 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 ------------------------------------------------------------------------
 
-**E7.18.** A two-stage enrichment pipeline runs per SKU. Stage one extracts attributes on Claude Haiku 5.5: 2,400 input tokens and 500 output tokens, with no cache and no tier crossing. Stage two writes merchandising copy on Claude Sonnet 5.5: 1,800 input tokens and 900 output tokens, no cache. Both stages run through the standard Messages API at full price. What does enriching 150,000 SKUs cost?
+**E7.18.** An enrichment pipeline extracts attributes on Claude Haiku 5.5 and then writes merchandising copy on Claude Sonnet 5.5. The copy is several paragraphs long. The team wants to reduce the total cost. Which stage should it examine first?
 
--   A. \$1,423.50
--   B. \$1,890.00
--   C. \$1,926.00
--   D. \$1,963.50
+-   A. The extraction stage, because it runs first.
+-   B. The extraction stage, because Haiku 5.5 has the higher price per token.
+-   C. Both equally, because each stage handles the same items.
+-   D. The copy stage, because it has the dearer model and the longer output.
 
 ------------------------------------------------------------------------
 
 ## Section 2 — Model Selection and Optimization
 
-**E7.19.** A team compares two designs for 100,000 attribute extractions. Design one: Claude Haiku 5.5 on every SKU at 3,000 input and 400 output tokens; 6% of results fail a validation gate and are re-run on Claude Sonnet 5.5 at the same token counts. Design two: Claude Sonnet 5.5 on every SKU at 3,000 input and 400 output tokens; 1% fail and go to a human reviewer at \$0.40 each. No caching, no batching, no tier crossing. What is the all-in inference-plus-review cost of design one?
+**E7.19.** Design one runs Claude Haiku 5.5 and repeats failed items on Claude Sonnet 5.5. Design two runs Claude Sonnet 5.5 and sends its rare failures to a human reviewer. What is the fairest way to compare them?
 
--   A. \$50.00
--   B. \$110.00
--   C. \$150.00
--   D. \$1,400.00
+-   A. Compare the price of the first model call in each design.
+-   B. Compare the total cost per accepted item, including repeats and human review.
+-   C. Compare the number of model calls, because fewer calls are always cheaper.
+-   D. Compare the accuracy of the first pass and ignore what follows.
 
 ------------------------------------------------------------------------
 
@@ -222,12 +222,12 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 ------------------------------------------------------------------------
 
-**E7.23.** A catalogue agent on Claude Sonnet 5.5 sends an 80,000-token prefix with a five-minute cache breakpoint. An A/B experiment alternates `output_config.effort` between `medium` and `high` on consecutive requests, so every request re-writes the prefix instead of reading it. Over a run of 500 requests, how much more does the prefix cost than it would if effort were held constant for the whole run?
+**E7.23.** A team wants to compare `medium` and `high` effort for its catalogue agent on a long shared prefix. It plans to alternate the two levels from one request to the next. What should it do instead?
 
--   A. \$3.99
--   B. \$4.19
--   C. \$95.81
--   D. \$100.00
+-   A. Run the two levels at the same time in a single request.
+-   B. Remove the prefix during the test, so that caching plays no role.
+-   C. Run all the requests for one level first, and then the same items for the other.
+-   D. Test only `high`, because the results for `medium` can be estimated.
 
 ------------------------------------------------------------------------
 
@@ -240,12 +240,12 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 ------------------------------------------------------------------------
 
-**E7.25.** A reranker on Claude Haiku 5.5 currently sends one request per query carrying 120,000 input tokens. An engineer proposes splitting each query into two requests of 62,000 input tokens each — the duplication comes from repeating the shared instructions — with no caching in either design. Counting input tokens only, what is the per-query saving?
+**E7.25.** A reranker on Claude Haiku 5.5 sends one request with a prompt of more than 100,000 tokens. An engineer proposes splitting it into two smaller requests, although the shared instructions would then be sent twice. What is the best judgement?
 
--   A. \$0.0124
--   B. \$0.0476
--   C. \$0.0600
--   D. \$0.0724
+-   A. Reject it, because sending any text twice always costs more.
+-   B. Test it, because the base rate can outweigh the repeated text.
+-   C. Reject it, because Haiku 5.5 does not accept two requests for the same query.
+-   D. Accept it without testing, because splitting never changes the results.
 
 ------------------------------------------------------------------------
 
@@ -271,12 +271,12 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 ## Section 3 — Agents and Workflows
 
-**E7.28.** A merchandising agent runs through the Agent SDK with `max_budget_usd` set to 2.00. After seven responses the run has spent \$1.94. The eighth response costs \$0.31. What is the final spend, and what `ResultMessage.subtype` does the run end with?
+**E7.28.** A merchandising agent runs with `max_budget_usd` set. The spend is just below the limit when the next response arrives and takes it over. How does the run end?
 
--   A. \$2.25, with subtype `error_max_budget_usd`, because the budget is checked after a response arrives and can therefore be overshot by one response.
--   B. \$1.94, with subtype `success`, because the eighth response is cancelled before it is billed.
--   C. \$2.00, with subtype `error_max_budget_usd`, because spend is clamped at the cap and the remainder is not billed.
--   D. \$2.25, with subtype `error_during_execution`, because exceeding the cap is an execution error rather than a budget outcome.
+-   A. With subtype `error_max_budget_usd`, after the response has been completed and billed.
+-   B. With subtype `success`, because the last response is cancelled before it is billed.
+-   C. With subtype `error_max_budget_usd`, with the spend held at exactly the limit and the rest not billed.
+-   D. With subtype `error_during_execution`, because going over the limit is an execution error.
 
 ------------------------------------------------------------------------
 
@@ -317,12 +317,12 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 ------------------------------------------------------------------------
 
-**E7.33.** A catalogue agent on Claude Opus 5.5 enables `clear_tool_uses_20250919` with its default `trigger` and default `keep`. The system prompt plus tool definitions come to 22,000 tokens and never change. Each tool call returns a catalogue page of about 12,000 tokens, and the agent’s own text between calls is negligible. At which tool call does clearing first fire?
+**E7.33.** A catalogue agent enables `clear_tool_uses_20250919` with its default settings. Each tool call returns a long catalogue page. What happens as the run gets longer?
 
--   A. The 5th
--   B. The 6th
--   C. The 7th
--   D. The 8th
+-   A. All tool results are deleted after every turn.
+-   B. The run stops when the context reaches 100,000 tokens.
+-   C. Older tool results are cleared, and the three most recent are kept.
+-   D. The system prompt is shortened to make room for new results.
 
 ------------------------------------------------------------------------
 
@@ -413,12 +413,12 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 ------------------------------------------------------------------------
 
-**E7.43.** A catalogue request to Claude Sonnet 5.5 carries a 6,000-token system prompt, fourteen tool definitions averaging 410 tokens each, a 2,000-token user brief, and `tool_choice` left at its default. How many input tokens does the request consume?
+**E7.43.** A catalogue agent calls `update_price` with the price as text, such as “12.99 EUR”, although the schema asks for a number. The downstream system rejects the call. Which change prevents this most reliably?
 
--   A. 11,740
--   B. 14,026
--   C. 14,146
--   D. 14,432
+-   A. Ask the model politely to be careful with numbers.
+-   B. Set `strict: true` on the tool, to enforce its schema.
+-   C. Raise the effort level for all requests.
+-   D. Accept any value and store it as text.
 
 ------------------------------------------------------------------------
 

@@ -12,11 +12,11 @@ Unless a question says otherwise, assume the Claude API (not Bedrock or Google C
 
 ## Section 1 — Applications and Integration
 
-**E12.1.** Keel’s largest workload still runs on `claude-sonnet-4-5-20250929`, which was deprecated on 30 September 2026 with a retirement date of 30 November 2026. Halyard’s risk register asks whether Anthropic met its own notice commitment.
+**E12.1.** Halyard’s risk register asks what a deprecation notice for a Claude model means in practice.
 
-How much notice was given, and how does it compare with the documented minimum?
+Which statement is correct?
 
-A. 59 days — just under the documented 60-day minimum. B. 61 days — just over the documented 60-day minimum. C. 62 days — counting both endpoints inclusively, comfortably over the 60-day minimum. D. 61 days — but the documented minimum is 90 days, so the notice was short.
+A. Requests to the model start to fail on the day of the notice. B. The model works until its retirement date, and requests fail after that. C. The model keeps working for ever, but without support. D. Requests are redirected to the newest model on the retirement date.
 
 ------------------------------------------------------------------------
 
@@ -28,11 +28,11 @@ A. The request is sent and returns a 400, and the SDK surfaces it as an API erro
 
 ------------------------------------------------------------------------
 
-**E12.3.** Keel serves 500,000 requests per day. For shadow comparison, Halyard replays a 20% sample of production traffic through the candidate model on Opus 5.5 via the Message Batches API. Each replayed request carries 12,000 input tokens and produces 1,500 output tokens; assume no cache reuse in the shadow path. Opus 5.5 is \$4 per MTok input and \$20 per MTok output.
+**E12.3.** Halyard replays a sample of Keel’s production traffic on the candidate model. The answers are compared the next day, and no user ever sees them.
 
-What does one day of shadow traffic cost?
+What is the most economical way to run the replay?
 
-A. \$3,900 B. \$7,800 C. \$19,500 D. \$1,950
+A. Through the Message Batches API, because nobody is waiting and batch requests cost half as much. B. In fast mode, so that the comparison can start earlier. C. Through synchronous requests during peak hours, so that the conditions are the same. D. By sending every request to both models three times and keeping the average.
 
 ------------------------------------------------------------------------
 
@@ -44,11 +44,11 @@ A. Escape the partial JSON, since unbalanced braces in a prefill are rejected. B
 
 ------------------------------------------------------------------------
 
-**E12.5.** Keel’s system prefix is 1,800 tokens. On the model Halyard is leaving, the minimum cacheable prefix was 4,096 tokens, so the prefix never cached; on Opus 5.5 the minimum is 512 tokens, so it now does. Keel makes 2,000,000 requests per month. Assume the prefix is written to cache 720 times a month and read on every other request. Opus 5.5 is \$4 per MTok input, 5-minute cache writes are 1.25× and cache reads are 0.05×.
+**E12.5.** One of Keel’s services ran on Claude Opus 4.6 with a short system prefix, and its breakpoint never produced a cache hit. After the move to Claude Opus 5.5 the same breakpoint works.
 
-What do the prefix tokens cost per month after the migration?
+What explains the difference?
 
-A. \$719.74 B. \$726.22 C. \$1,445.96 D. \$14,400.00
+A. The new model caches every prompt, even without a breakpoint. B. The prefix now reaches the minimum length for caching. C. The old model did not support the system role. D. The new model stores cache entries for ever.
 
 ------------------------------------------------------------------------
 
@@ -60,11 +60,11 @@ A. `output_format` is deprecated in favour of the first-class `output_config.for
 
 ------------------------------------------------------------------------
 
-**E12.7.** It is 18 October 2026, and the retirement date for `claude-sonnet-4-5-20250929` is 30 November 2026.
+**E12.7.** Keel’s model will be retired at the end of November. A manager suggests switching to the new model on the retirement date itself, in order to use the old one for as long as possible.
 
-How many days remain before requests to that model begin failing?
+What is the best advice?
 
-A. 43 B. 42 C. 44 D. 13
+A. Switch well before that date, while the old model is still there to return to. B. Agree, because the old model keeps answering for 60 days after its retirement. C. Agree, because the switch is only a change of name. D. Wait until the first request fails, because that shows the date is final.
 
 ------------------------------------------------------------------------
 
@@ -76,11 +76,11 @@ A. Bedrock does not support deprecated models at all, so the secondary region is
 
 ------------------------------------------------------------------------
 
-**E12.9.** Halyard wants to replay an archive of 1,400,000 historical requests through the candidate model for regression comparison. Each serialises to approximately 2 KB. A batch may hold at most 100,000 requests and at most 256 MB (take 1 MB as 1,000,000 bytes and 1 KB as 1,000 bytes).
+**E12.9.** Halyard has an archive of more than a million old requests and wants to use it to test the candidate model. Most of them are near-copies of a few common request types.
 
-What is the minimum number of batches, and which limit binds?
+What is the best way to build the test?
 
-A. 11 batches; the 256 MB payload limit binds. B. 14 batches; the 256 MB payload limit binds. C. 14 batches; the 100,000-request limit binds. D. 7 batches; the 24-hour expiry allows two batches per day.
+A. Replay the whole archive, because a larger test is always better. B. Replay only the newest thousand requests. C. Take a sample that covers every request type, rare ones included. D. Replay only the requests that the old model answered well.
 
 ------------------------------------------------------------------------
 
@@ -92,11 +92,11 @@ A. `inference_geo` must be set per organisation in the Console, not per request.
 
 ------------------------------------------------------------------------
 
-**E12.11.** Halyard’s capacity model assumed an average of 40,000 input tokens per request, measured on the model being retired. On the replacement model the same text tokenises to roughly 30% more tokens. Keel handles 300,000 requests per day, and the replacement is Sonnet 5.5 at \$2 per MTok input.
+**E12.11.** Halyard’s capacity plan uses token counts measured on the old model. After the migration the same prompts use noticeably more input tokens, and some answers are cut off.
 
-What is the actual daily input cost?
+What should have been done?
 
-A. \$24,000 B. \$18,461 C. \$7,200 D. \$31,200
+A. The prompts should have been translated into a shorter language. B. The old model’s counts should have been halved to be safe. C. Nothing, because token counts are the same on all Claude models. D. The prompts should have been counted again for the new model.
 
 ------------------------------------------------------------------------
 
@@ -108,11 +108,11 @@ A. From 4.6 onward a dateless model ID is a fixed snapshot, not a floating alias
 
 ------------------------------------------------------------------------
 
-**E12.13.** During dual-running, Keel’s production path handles 200 requests per minute at 30,000 fresh input tokens each. The shadow path adds another 200 requests per minute on the candidate model, each reading a 25,000-token cached prefix plus 5,000 fresh tokens; the shadow prefix is written to cache 4 times in that minute and read on the other 196 requests. Cache writes count toward ITPM; cache reads generally do not.
+**E12.13.** During the dual run, Keel sends each user request to the old model and to the new one, and it waits for both before replying. Users complain that the service has become slower.
 
-How many input tokens are counted against ITPM in that minute?
+How should the comparison be set up?
 
-A. 6,000,000 B. 7,000,000 C. 7,100,000 D. 12,000,000
+A. Reply with whichever model finishes first. B. Show users both answers and let them choose. C. Reply with the old model’s answer, and call the new one in the background. D. Turn off the old model, so that only one call is needed.
 
 ------------------------------------------------------------------------
 
@@ -122,11 +122,11 @@ A. Non-default `temperature`, `top_p` or `top_k` values must be removed. B. `thi
 
 ------------------------------------------------------------------------
 
-**E12.15.** Halyard plans to dual-run for the full 43 days remaining before retirement: a 20% shadow sample for the first 14 days, then a 50% sample for the remaining 29 days. Shadowing 100% of traffic would cost \$19,500 per day.
+**E12.15.** Halyard must decide how much production traffic to copy to the new model during the dual run.
 
-What is the total shadow cost over the dual-run window?
+Which plan gives the best evidence for a reasonable cost?
 
-A. \$167,700 B. \$337,350 C. \$419,250 D. \$838,500
+A. Copy all traffic from the first minute, so that nothing is missed. B. Start with a small sample, and enlarge it as problems are fixed. C. Copy one request a day, because the models are from the same family. D. Copy traffic only on the last day before the switch.
 
 ------------------------------------------------------------------------
 
@@ -138,11 +138,11 @@ A. That model retired on 5 August 2026, so the job has been failing since then; 
 
 ------------------------------------------------------------------------
 
-**E12.17.** Keel sends scanned 2,000 × 1,500 pixel images. On the retiring model, images were capped at a 1,568-pixel long edge and 1,568 visual tokens per image, and Keel downscaled accordingly. The replacement allows a 2,576-pixel long edge and up to 4,784 visual tokens, and Halyard removes the downscaling step. Image tokens are `ceil(width / 28) * ceil(height / 28)`. Keel handles 50,000 images per day on Sonnet 5.5 at \$2 per MTok input.
+**E12.17.** Keel used to shrink scanned images, because the old model had a low limit on image size. The new model accepts larger images, so an engineer removes that step. Image costs rise sharply.
 
-What is the additional daily input cost from removing the downscaling?
+What is the best response?
 
-A. \$0 — image token pricing is unchanged B. \$153.60 C. \$388.80 D. \$232.00
+A. Accept the cost, because larger images always give better answers. B. Convert the images to text by hand. C. Return to the old model, because the new one charges a fee for each image. D. Keep the shrinking step wherever larger images do not improve results.
 
 ------------------------------------------------------------------------
 
@@ -156,11 +156,11 @@ A. Cache entries are evicted when hit rate falls below a threshold, which the sp
 
 ## Section 2 — Model Selection and Optimization
 
-**E12.19.** Keel’s bulk classification workload runs 400,000 requests per day, each with 130,000 input tokens and 2,000 output tokens. Halyard is choosing between Sonnet 5.5 (\$2 / \$10 per MTok) and Haiku 5.5 (\$0.10 / \$0.50 per MTok, with input rates multiplied by 5 for any request whose input exceeds 100,000 tokens; output rates are unaffected).
+**E12.19.** Keel’s bulk classification sends prompts of more than 100,000 tokens. Halyard is choosing between Claude Sonnet 5.5 and Claude Haiku 5.5, and notes that Haiku charges more for prompts of this length.
 
-Which is cheaper per day, and by how much?
+What is the correct conclusion?
 
-A. Haiku 5.5, cheaper by \$106,400 B. Haiku 5.5, cheaper by \$85,600 C. Haiku 5.5, cheaper by \$78,000 D. Sonnet 5.5, cheaper by \$18,400
+A. Sonnet 5.5 is cheaper, because its price does not depend on the length of the prompt. B. Haiku 5.5 is still the cheaper model, so its quality should decide. C. Haiku 5.5 cannot be used, because it rejects prompts of this length. D. The two cost the same at this length, so the choice does not matter.
 
 ------------------------------------------------------------------------
 
@@ -178,11 +178,11 @@ A. Priority Tier cannot be combined with the Batches API, which the shadow path 
 
 ------------------------------------------------------------------------
 
-**E12.22.** Keel previously ran with `thinking` enabled at `budget_tokens: 8000`. To re-baseline on the replacement, Halyard sweeps three effort levels over 500 evaluation items on Opus 5.5, with a 60,000-token cached prefix. Changing effort restarts the cache, so each level pays one cache write and 499 reads. Opus 5.5 input is \$4 per MTok, 5-minute cache writes 1.25×, cache reads 0.05×.
+**E12.22.** Keel’s old configuration used extended thinking with a fixed `budget_tokens` value. An engineer asks which effort level on the new model equals that number.
 
-What does the prefix cost across the sweep?
+What is the right answer?
 
-A. \$18.29 B. \$17.96 C. \$36.83 D. \$18.86
+A. `high`, because it always means the same number of thinking tokens. B. `max`, because any thinking budget needs the highest level. C. None is needed, because `budget_tokens` still works on the new model. D. There is no fixed conversion, so the level has to be found by testing.
 
 ------------------------------------------------------------------------
 
@@ -192,11 +192,11 @@ A. Effort is set at `output_config.effort` and takes `low`, `medium`, `high`, `x
 
 ------------------------------------------------------------------------
 
-**E12.24.** A Keel summarisation job moved from Haiku 4.5 to Haiku 5.5 unchanged. Each request reads a 95,000-token cached prefix and adds 8,000 fresh input tokens, producing 1,200 output tokens; there are 60,000 requests per day. Haiku 5.5 is \$0.10 / \$0.50 per MTok with cache reads at 0.1×, and any request whose input exceeds 100,000 tokens — counting cache reads and writes — has its input rates multiplied by 5. Output rates are unaffected.
+**E12.24.** A Keel summarisation job moves from Claude Haiku 4.5 to Claude Haiku 5.5. Every request reads a 95,000-token cached prefix and adds about 8,000 new tokens. The daily bill is several times higher than the forecast, which was based on Haiku 5.5’s base rates.
 
-What does the job cost per day on Haiku 5.5?
+What did the forecast miss?
 
-A. \$561.00 B. \$141.00 C. \$705.00 D. \$333.00
+A. The cached prefix counts too, so every request is over 100,000 tokens. B. Haiku 5.5 does not support caching, so the prefix is billed in full. C. Haiku 5.5 bills cached tokens as output. D. Moving between Haiku versions adds a charge for the first month.
 
 ------------------------------------------------------------------------
 
@@ -208,11 +208,11 @@ A. Move to Sonnet 5.5, since its flat input rate removes the tiering risk entire
 
 ------------------------------------------------------------------------
 
-**E12.26.** Halyard will read a 250,000-token cached prefix 80,000 times during the regression replay and is comparing Sonnet 5.5 (\$2 per MTok input, cache reads 0.05×) with Haiku 5.5 (\$0.10 per MTok input, cache reads 0.1×, input rates multiplied by 5 above 100,000 input tokens per request).
+**E12.26.** To save money, Halyard proposes running the regression replay on a cheaper model than the one that will go into production.
 
-What do the cache reads cost on each?
+What is wrong with this plan?
 
-A. Sonnet 5.5 \$2,000; Haiku 5.5 \$200 B. Sonnet 5.5 \$1,000; Haiku 5.5 \$200 C. Sonnet 5.5 \$4,000; Haiku 5.5 \$1,000 D. Sonnet 5.5 \$2,000; Haiku 5.5 \$1,000
+A. Nothing, because all models of a generation behave in the same way. B. The cheaper model cannot use the Message Batches API. C. The replay would then need a different set of requests. D. The replay would say nothing about the system that will be released.
 
 ------------------------------------------------------------------------
 
@@ -234,11 +234,11 @@ A. Rename it to `output_config.compaction`, which is the v1.0 equivalent. B. Add
 
 ------------------------------------------------------------------------
 
-**E12.29.** Halyard runs a migration canary as an agent with `max_budget_usd` set to \$5.00. Each assistant response in this run costs \$0.90, and the budget is checked after each response arrives.
+**E12.29.** Halyard runs a migration canary as an agent with `max_budget_usd` set. The team wants to use the reported subtype to decide whether the canary passed.
 
-What is the greatest the canary can spend, and what `ResultMessage.subtype` does it report?
+How should a run that ends with `error_max_budget_usd` be treated?
 
-A. \$4.50, with subtype `error_max_budget_usd` B. \$5.40, with subtype `error_max_budget_usd` C. \$5.00, with subtype `success` D. \$5.40, with subtype `error_max_turns`
+A. As a pass, because the agent worked until the money ran out. B. As unfinished, showing neither a pass nor a regression. C. As a crash of the new model, so the migration must be stopped. D. As a pass if the spend is exactly equal to the budget.
 
 ------------------------------------------------------------------------
 
@@ -264,11 +264,11 @@ A. Semantic similarity of the final strings, scored by a model grader, to absorb
 
 ------------------------------------------------------------------------
 
-**E12.33.** Halyard’s regression harness fans out 150 independent replay subagents, each taking about 25 seconds, with SDK concurrency left at its default.
+**E12.33.** Halyard starts 150 subagents to replay 150 independent single requests. The run is slow, and it fills the main agent’s context with short reports.
 
-What is the minimum wall-clock time?
+What is a better design?
 
-A. 175 seconds B. 200 seconds C. 125 seconds D. 3,750 seconds
+A. Start 300 subagents, so that each one has less to do. B. Replay the requests from code or in a batch, without agents. C. Use one subagent that starts the other 149. D. Raise the effort level of the main agent, so that it can manage the reports.
 
 ------------------------------------------------------------------------
 
@@ -302,11 +302,11 @@ A. Source records first, then the question last — the documented ordering for 
 
 ------------------------------------------------------------------------
 
-**E12.38.** Keel’s migration agent accumulates 26 tool results of roughly 5,000 tokens each. Context editing with `clear_tool_uses_20250919` runs at its default trigger and default keep setting.
+**E12.38.** Keel’s migration agent has collected many tool results, and `clear_tool_uses_20250919` runs with its default `keep` setting.
 
-How many results are cleared, and roughly how much context is reclaimed?
+What does the agent see after a clearing?
 
-A. 20 results, about 100,000 tokens B. 26 results, about 130,000 tokens C. 23 results, about 115,000 tokens D. 3 results, about 15,000 tokens
+A. No trace of any earlier tool call. B. All the results, shortened to one line each. C. The three most recent results, and placeholders for the older ones. D. Only the first three results, because they were the most important.
 
 ------------------------------------------------------------------------
 
@@ -340,11 +340,11 @@ A. Nothing is wrong; `any` is the supported replacement for `tool`. B. `any` is 
 
 ------------------------------------------------------------------------
 
-**E12.43.** Halyard’s capacity model budgets tool-use system prompt overhead at 406 tokens per request, the figure for forced `tool_choice`, across 900,000 requests per day on Sonnet 5.5 at \$2 per MTok input.
+**E12.43.** As part of the migration, an engineer also renames several tools and rewrites their schemas. The dual run shows more wrong tool calls on the new model.
 
-What is the correct daily figure, and what did the model get wrong?
+What is the problem with this result?
 
-A. \$514.80 — forced `tool_choice` is rejected on current models, so the applicable overhead is the 286-token `auto`/`none` figure. B. \$730.80 — the 406-token figure is correct and the model simply failed to multiply it out. C. \$514.80 — the 286-token figure applies because `any` is cheaper than `auto`. D. \$216.00 — tool-use overhead is always served from cache and billed at the cache-read rate.
+A. The cause is unclear, because two things changed at once. B. Renamed tools are not allowed during a dual run. C. The new model cannot use tools whose names have changed. D. Wrong tool calls are normal and should be ignored.
 
 ------------------------------------------------------------------------
 

@@ -4,17 +4,16 @@
 
 **60 questions. 135 minutes suggested. Closed book. Answers in the back.**
 
-Work through the paper in one sitting, with no documentation, no console and no calculator beyond simple arithmetic. Scratch paper is expected: roughly a third of this exam requires you to compute something from figures given in the stem, and every figure you need is in the stem.
+Work through the paper in one sitting, with no documentation and no console. You do not need a calculator: the questions about cost, tokens and limits ask for the right decision and the reason behind it, not for a sum.
 
 Mark your answer for each item. Where an item is labelled **(Select TWO)** or **(Select THREE)**, exactly that many options are correct and partial credit is not available: score the item only if you selected all of the correct options and none of the incorrect ones.
 
 ### Read this before you score yourself
 
-**This mock is deliberately harder and narrower than the real CCDV-F exam.** Three things make it unrepresentative, and you need to hold all three in mind when you interpret your score:
+**This mock is deliberately harder and narrower than the real CCDV-F exam.** Two things make it unrepresentative, and you need to hold both in mind when you interpret your score:
 
 1.  **It omits five domains entirely.** The real blueprint spreads across eight domains. This paper covers only Applications and Integration (26 questions), Model Selection and Optimization (18 questions) and Agents and Workflows (16 questions) — the three heaviest domains, which together decide roughly 65% of the real exam.
-2.  **It over-weights calculation.** Eighteen items require arithmetic. The real exam asks for far less of it, and asks for simpler arithmetic when it does.
-3.  **It is pitched above the real exam’s difficulty on purpose.** Multi-step inference, options that are all individually true, and design-critique items appear here at a density you will not meet on exam day.
+2.  **It is pitched above the real exam’s difficulty on purpose.** Multi-step inference, options that are all individually true, and design-critique items appear here at a density you will not meet on exam day.
 
 So the number you get out of this paper is **a diagnostic of your depth in three domains, not a predicted exam score.** Treat it that way in both directions:
 
@@ -29,12 +28,12 @@ All questions assume the current model line-up and current API behaviour.
 
 ## Section 1 — Applications and Integration
 
-**A1.** A service on Claude Opus 5.5 sends one request containing three images and a short text block. The images are 1130 x 845, 700 x 560 and 340 x 250 pixels. None of them exceeds the model’s native resolution, so none is downscaled. How many input tokens do the three images contribute?
+**A1.** To cut the token cost of product photographs sent to Claude Opus 5.5, a team raises the JPEG compression level but keeps the pixel dimensions the same. What happens to the image token count?
 
--   A. 1,796
--   B. 1,827
--   C. 1,888
--   D. 2,048
+-   A. It falls in proportion to the file size, because tokens are counted from the encoded bytes.
+-   B. It falls only if the images are also converted to greyscale.
+-   C. It does not change, because image tokens follow the pixel dimensions, not the file size.
+-   D. It rises, because compression artefacts add visual information that has to be encoded.
 
 ------------------------------------------------------------------------
 
@@ -57,12 +56,12 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**A4.** A classification job runs on Claude Sonnet 5.5 through the Message Batches API. There are 10,000 requests. Each request carries a 2,400-token shared prefix that is served from cache, 150 tokens of unique input, and produces 200 output tokens. Assume every request gets a cache hit and ignore the cost of the single priming request that wrote the prefix. What does the batch cost?
+**A4.** A classification job on the Message Batches API already reads its shared prefix from cache. The usage report shows that most of the remaining bill is output tokens. Each response contains a label followed by a paragraph of justification that nobody reads. Which change lowers the cost most directly?
 
--   A. \$11.50
--   B. \$13.90
--   C. \$25.40
--   D. \$12.70
+-   A. Move the shared prefix to a 1-hour cache TTL.
+-   B. Split the job into several smaller batches.
+-   C. Lower `max_tokens` until the paragraph is cut off.
+-   D. Return only the label, using `output_config.format`.
 
 ------------------------------------------------------------------------
 
@@ -104,12 +103,12 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**A9.** A system prompt of 18,000 tokens is reused across requests on Claude Opus 5.5 with a 1-hour cache TTL. Assume one cache write followed by reads, and ignore every other part of the request. How many requests must share the prefix inside the TTL window before caching costs less in total than sending the prefix uncached each time?
+**A9.** A team adds a 1-hour cache breakpoint to a long system prompt. Each version of the prompt is used for a single request and then never sent again. The bill goes up. Why?
 
--   A. 2
--   B. 3
--   C. 4
--   D. 6
+-   A. Cached prompts are billed at the output rate until the entry expires.
+-   B. A cache write costs extra, and only later reads of the same prefix recover it.
+-   C. The 1-hour TTL charges a storage fee for every minute the entry is held.
+-   D. The breakpoint disables the discount that long system prompts normally receive.
 
 ------------------------------------------------------------------------
 
@@ -122,12 +121,12 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**A11.** An agent on Claude Sonnet 5.5 must stay inside a 200,000-token working context. The fixed overhead is a 12,000-token system prompt, 9 tool definitions averaging 450 tokens each, and the tool-use system prompt overhead for `tool_choice: "auto"`. Each tool-use round trip adds about 3,100 tokens of call plus result to the history, and the conversation starts with a 2,400-token user brief. How many round trips fit before the context is full?
+**A11.** An agent on Claude Sonnet 5.5 must stay inside a fixed working context. Its system prompt and tool definitions are modest, but each tool call returns several thousand tokens of raw records, and the agent runs out of room after a few dozen calls. Which change extends the run most?
 
--   A. 58
--   B. 62
--   C. 59
--   D. 60
+-   A. Return only the fields the agent needs, because tool results add up with every call.
+-   B. Shorten the system prompt, because it is resent on every request.
+-   C. Remove two of the tool definitions, because definitions grow with the conversation.
+-   D. Lower `max_tokens`, because unused output allowance is stored in the history.
 
 ------------------------------------------------------------------------
 
@@ -178,12 +177,12 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**A17.** A request to Claude Opus 5.5 carries 14 tool definitions averaging 320 tokens each, `tool_choice` left at its default, a 900-token system prompt and a 400-token user message. Nothing is cached. Approximately how many input tokens does the request consume?
+**A17.** Before launch, a team wants to know how many input tokens a request will consume. The request has a system prompt, several tool definitions and a user message. What is the most reliable method?
 
--   A. 5,780
--   B. 6,186
--   C. 6,066
--   D. 6,277
+-   A. Divide the character count of the user message by four.
+-   B. Send the request with `max_tokens` set very low and multiply the output count.
+-   C. Call the token-counting endpoint with the complete request, including the system prompt and the tool definitions.
+-   D. Add up the word counts of the system prompt and user message, since tool definitions are not billed.
 
 ------------------------------------------------------------------------
 
@@ -225,12 +224,12 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**A22.** A retrieval-augmented endpoint has a 4,000 ms p95 budget end to end. Measured components: 350 ms of network and application overhead, a 600 ms retrieval call, 480 ms to first token from the model, and generation at 90 output tokens per second. The response is capped at 180 output tokens. Does the design fit the budget?
+**A22.** A retrieval-augmented endpoint misses its end-to-end latency target. Traces show that network overhead, retrieval and time to first token are all short, and that most of the time is spent generating a long answer. Users need the complete answer before they can act. Which change helps most?
 
--   A. Yes, with about 1,050 ms of slack.
--   B. Yes, with about 1,170 ms of slack.
--   C. Yes, with about 570 ms of slack.
--   D. No; it exceeds the budget by about 570 ms.
+-   A. Cache the system prompt, because cached input is generated faster.
+-   B. Run retrieval in parallel with the network call.
+-   C. Ask for a shorter answer, because generation time grows with output.
+-   D. Raise `max_tokens`, so the model is not slowed by the limit.
 
 ------------------------------------------------------------------------
 
@@ -262,23 +261,23 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**A26.** A workload on Claude Sonnet 5.5 has an input-token-per-minute limit of 2,000,000. Prompt caching serves 85% of its input tokens from cache. Approximately how many total input tokens per minute can the workload process before it hits the limit?
+**A26.** A workload on Claude Sonnet 5.5 was close to its input-tokens-per-minute limit. The team then moved most of its input behind a cache breakpoint, and nearly all of that input is now served as cache reads. What happens to the throughput the limit allows?
 
--   A. About 13,300,000
--   B. About 2,000,000
--   C. About 2,350,000
--   D. About 11,300,000
+-   A. It rises, because cache reads do not count toward the limit.
+-   B. It stays the same, because the limit counts every token in the prompt.
+-   C. It falls, because cache reads are counted twice.
+-   D. It stays the same until the team asks for a separate cache limit.
 
 ------------------------------------------------------------------------
 
 ## Section 2 — Model Selection and Optimization
 
-**A27.** A support product routes every ticket to Claude Haiku 5.5 first, at \$0.0020 per ticket. Tickets the first pass cannot resolve are escalated to Claude Opus 5.5 at \$0.0400 per ticket; an escalated ticket pays both charges. The budget is \$0.0160 per ticket, averaged across all tickets. What is the highest escalation rate that stays inside budget?
+**A27.** A support product sends every ticket to Claude Haiku 5.5 first and escalates the unresolved ones to Claude Opus 5.5, which starts again from the original ticket. Spend per ticket is above plan although Haiku’s share of the bill is tiny. Which number should the team watch and reduce first?
 
--   A. 30%
--   B. 35%
--   C. 33%
--   D. 40%
+-   A. The number of tokens in the Haiku system prompt.
+-   B. The escalation rate, because every escalated ticket pays for both models.
+-   C. The number of tickets per hour, because the price per token rises with volume.
+-   D. The Haiku cache hit rate, because Opus reads the same cache entries.
 
 ------------------------------------------------------------------------
 
@@ -302,12 +301,12 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**A30.** A workload sends 200,000 requests per month, each with 40,000 input tokens and 3,000 output tokens, with no caching. It currently runs entirely on Claude Opus 5.5. An evaluation shows that 70% of the traffic can be served by Claude Haiku 5.5 with acceptable quality, leaving 30% on Opus 5.5. What is the monthly saving from that split?
+**A30.** An evaluation shows that most of a workload’s request types pass the quality bar on Claude Haiku 5.5, while a few complex types pass only on Claude Opus 5.5. Everything runs on Opus today. What is the best next step?
 
--   A. \$13,970
--   B. \$30,800
--   C. \$30,030
--   D. \$22,000
+-   A. Move all traffic to Haiku 5.5, because most types pass.
+-   B. Keep all traffic on Opus 5.5, because mixed models cannot share one application.
+-   C. Route the types that passed to Haiku 5.5, keep the rest on Opus 5.5, and test again.
+-   D. Send a random share of every type to Haiku 5.5 so that the saving is spread evenly.
 
 ------------------------------------------------------------------------
 
@@ -320,12 +319,12 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**A32.** A content service on Claude Sonnet 5.5 serves 500,000 requests per month. Each carries a 6,000-token system prefix that is always a cache hit. At `effort: "high"` responses average 2,800 output tokens; at `effort: "medium"` they average 1,700 output tokens and evaluations still pass. What is the monthly saving from dropping to `medium`?
+**A32.** A content service on Claude Sonnet 5.5 reads a long cached prefix on every request. The team lowers `output_config.effort` permanently from `high` to `medium`, and its evaluations still pass. Where does the lasting saving come from?
 
--   A. \$2,750
--   B. \$5,500
--   C. \$8,500
--   D. \$14,000
+-   A. Cheaper cache reads, because the read price depends on effort.
+-   B. Fewer output tokens, because lower effort writes and reasons less.
+-   C. A shorter prompt, because lower effort skips part of the input.
+-   D. A lower price per output token at the `medium` level.
 
 ------------------------------------------------------------------------
 
@@ -348,21 +347,21 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**A35.** A prompt measured 12,000 input tokens on Claude Sonnet 4.6, which bills input at \$3 per MTok. The team moves it unchanged to Claude Sonnet 5.5, which bills input at \$2 per MTok but uses the newer tokenizer that produces roughly 30% more tokens for the same text. What happens to the input cost per request?
+**A35.** A team moves a prompt unchanged from Claude Sonnet 4.6 to Claude Sonnet 5.5, which has a lower price per input token. The saving is smaller than the price list suggests. Why?
 
--   A. It rises by about 30%, because the tokenizer change dominates.
--   B. It is unchanged, because the per-token price is what changed, not the text.
--   C. It falls from about \$0.0360 to about \$0.0312, roughly 13% lower, because the lower per-token price more than offsets the token inflation.
--   D. It falls from \$0.0360 to \$0.0240, a third lower, since \$2 is two-thirds of \$3.
+-   A. Sonnet 5.5 adds a migration surcharge for prompts written for older models.
+-   B. Sonnet 5.5 bills all input at the cache-write rate until the prompt is rewritten.
+-   C. Sonnet 5.5 has a newer tokenizer that produces more tokens for the same text.
+-   D. Sonnet 5.5 ignores the system prompt, so the text has to be sent twice.
 
 ------------------------------------------------------------------------
 
-**A36.** An agent on Claude Opus 5.5 holds a 180,000-token prefix in cache with a 1-hour TTL. It makes 400 requests in that hour: one writes the prefix and 399 read it. Counting only the prefix, what does the hour cost?
+**A36.** An agent on Claude Opus 5.5 works from a very large, stable prefix. A human reviews its output between steps, so 20 to 40 minutes usually pass between requests. Which cache setting fits best?
 
--   A. \$15.80
--   B. \$14.36
--   C. \$30.17
--   D. \$15.26
+-   A. A 1-hour TTL: the write costs more, but the entry survives the pauses and later requests read it.
+-   B. A 5-minute TTL: the write is cheaper, and the entry stays alive for the whole session.
+-   C. No caching: a prefix must be read every minute for caching to be worthwhile.
+-   D. Four 5-minute breakpoints on the same prefix, so that their lifetimes add up to 20 minutes.
 
 ------------------------------------------------------------------------
 
@@ -386,12 +385,12 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**A39.** A classification step runs 100,000 times a month. Claude Haiku 5.5 is 91% accurate at \$0.0015 per request; Claude Opus 5.5 is 98.5% accurate at \$0.0300 per request. Every misclassification costs \$4.00 in manual rework. Which option is cheaper all-in, and by how much per month?
+**A39.** A classification step can run on Claude Haiku 5.5 at a very low price or on Claude Opus 5.5 at a much higher one. Haiku makes several times more mistakes, and each mistake needs expensive manual rework. How should the team decide?
 
--   A. Haiku 5.5, by about \$2,850
--   B. Opus 5.5, by about \$30,000
--   C. Haiku 5.5, by about \$35,000
--   D. Opus 5.5, by about \$27,150
+-   A. Choose Haiku 5.5, because the lowest price per request always gives the lowest total cost.
+-   B. Choose Opus 5.5, because the most accurate model is always the cheapest in the end.
+-   C. Choose Haiku 5.5 and leave the rework out, because it belongs to another department’s budget.
+-   D. Compare the total cost of each option, model spend plus rework, using measured error rates.
 
 ------------------------------------------------------------------------
 
@@ -415,30 +414,30 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**A42.** A model’s output-tokens-per-minute limit is 400,000. Requests set `max_tokens` to 64,000 as a safety ceiling, but actual responses average 650 output tokens. Approximately how many requests per minute can the output limit sustain?
+**A42.** A service sets `max_tokens` to 64,000 as a safety ceiling, although its responses are usually a few hundred tokens long. An engineer wants to lower the value because the service is close to its output-tokens-per-minute limit. What will lowering `max_tokens` do for the rate limit?
 
--   A. About 615
--   B. About 6
--   C. About 1,230
--   D. The output limit does not bound request rate; only the requests-per-minute limit does.
-
-------------------------------------------------------------------------
-
-**A43.** A summarizer runs on Claude Haiku 5.5. Requests average 96,000 input tokens and 1,200 output tokens. Product wants to add a 6,000-token style guide to the system prompt. What is the cost per 1,000 requests after the change, and by what factor does it rise?
-
--   A. \$54.00, about 5.3x
--   B. \$10.84, about 1.06x
--   C. \$51.60, about 5.1x
--   D. \$13.20, about 1.3x
+-   A. Nothing, because the limit counts tokens actually generated, not the ceiling.
+-   B. It will free a large share of the limit, because the full ceiling is reserved for each request.
+-   C. It will help only on streaming requests.
+-   D. It will move the requests to a separate limit for short responses.
 
 ------------------------------------------------------------------------
 
-**A44.** A batch job on Claude Haiku 5.5 submits 20,000 requests. Each carries a 108,000-token shared prefix served from cache, 900 tokens of unique input, and produces 300 output tokens. What does the batch cost?
+**A43.** A summariser on Claude Haiku 5.5 sends prompts that sit just below 100,000 tokens. Product wants to add a long style guide to the system prompt, which would push most requests over that line. What should the team do?
 
--   A. \$13.20
--   B. \$54.00
--   C. \$132.00
--   D. \$66.00
+-   A. Include only the relevant parts of the guide, so that prompts stay below the line.
+-   B. Add the guide as it is, because only the tokens above the line cost more.
+-   C. Put the guide behind a cache breakpoint, because cached tokens do not count toward the line.
+-   D. Raise `max_tokens`, because the line applies to input and output together.
+
+------------------------------------------------------------------------
+
+**A44.** A batch job on Claude Haiku 5.5 reads a cached shared prefix that is longer than 100,000 tokens. An engineer expects base rates, because the prefix is cached and the job runs in batch. Which statement is correct?
+
+-   A. Cached prefixes are always billed at base rates, whatever their length.
+-   B. Batch requests are exempt from pricing by prompt length.
+-   C. Caching and batching cannot be used together, so the job will be rejected.
+-   D. The higher long-prompt rates apply, and the batch discount is taken from them.
 
 ------------------------------------------------------------------------
 
@@ -464,12 +463,12 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**A47.** An Agent SDK run sets `max_budget_usd` to \$5.00. Accumulated spend is \$4.85 when a model response costing \$0.70 arrives. Two background subagents are mid-flight at that moment and spend a further \$0.18 and \$0.11 before they are stopped. What does the run report?
+**A47.** An Agent SDK run stops with `error_max_budget_usd`. The reported total is noticeably higher than the value of `max_budget_usd`, and two background subagents were running when the cap was reached. What explains the overshoot?
 
--   A. \$5.84 and the subtype `error_max_budget_usd`
--   B. \$5.00 and the subtype `error_max_budget_usd`, since the cap is enforced exactly
--   C. \$5.55 and the subtype `error_max_budget_usd`, since subagent spend is tracked separately
--   D. \$5.84 and the subtype `success`, since the response that crossed the cap completed normally
+-   A. The cap is checked after a response arrives, and the subagents were still spending.
+-   B. The cap applies to each subagent separately, so the run had three times the budget.
+-   C. The cap is only a warning, and the run stopped for another reason.
+-   D. The total includes a penalty for exceeding the budget.
 
 ------------------------------------------------------------------------
 
@@ -519,12 +518,12 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**A53.** A main agent on Claude Opus 5.5 holds 85,000 tokens of context. A research subtask would read 14 files averaging 9,000 tokens each. Done inline, all of that tool output lands in the main agent’s context; delegated to a subagent, only the subagent’s 1,800-token final report does. Treating the added context as uncached input on the main agent’s next request, roughly how much does each subsequent main-agent request cost extra if the work is done inline instead of delegated?
+**A53.** A main agent on Claude Opus 5.5 needs the conclusions from fourteen long files, but not their full text. The team is choosing between reading the files in the main agent and delegating the reading to a subagent. What is the main cost advantage of delegating?
 
--   A. About \$0.05
--   B. About \$0.25
--   C. About \$0.84
--   D. About \$0.50
+-   A. The subagent reads the files without being billed for input tokens.
+-   B. The subagent shares the main agent’s context, so the files are loaded only once.
+-   C. The subagent always runs on a cheaper model.
+-   D. Only the subagent’s final report enters the main agent’s context.
 
 ------------------------------------------------------------------------
 
@@ -584,12 +583,12 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**A60.** An agent must finish inside a 90-second wall-clock budget. Each tool-use turn averages 5.4 s of model time plus 1.9 s of tool execution. The final text-only turn takes 6.0 s and has no tool execution. What is the largest `max_turns` value that fits the budget?
+**A60.** An agent must finish within 90 seconds of wall-clock time. An engineer sets `max_turns` to a low value and considers the requirement met. Some runs still take several minutes. What is the right correction?
 
--   A. 15
--   B. 16
--   C. 11
--   D. 12
+-   A. Lower `max_turns` to 1, which guarantees the time limit.
+-   B. Set `max_budget_usd`, because spend and elapsed time rise together.
+-   C. Enforce a deadline in the application, because turns differ in length.
+-   D. Raise the effort level, so the agent needs fewer turns.
 
 ------------------------------------------------------------------------
 

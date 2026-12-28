@@ -4,7 +4,7 @@
 
 **53 questions. 120 minutes. Closed book. Answers in the back.**
 
-Work the paper in one sitting, with no documentation and no console. Scratch paper is expected: thirteen items require you to compute something from figures given in the stem, and every figure you need is in the stem.
+Work the paper in one sitting, with no documentation and no console. You do not need a calculator.
 
 Where an item is labelled **(Select TWO)** or **(Select THREE)**, exactly that many options are correct. There is no partial credit: score the item only if you selected all of the correct options and none of the incorrect ones.
 
@@ -27,12 +27,12 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**E8.2.** A localisation job translates 40,000 articles into six target languages: 240,000 requests on Claude Sonnet 5.5, submitted across three Message Batches so that no batch exceeds the per-batch ceiling. Each request carries a 1,500-token glossary-and-style prefix served from cache, 900 tokens of unique article text, and produces 1,200 output tokens. Assume every request gets a cache hit and ignore the priming requests. What does the work cost?
+**E8.2.** A localisation job translates every article into six languages, with one request per language. The requests share a glossary, a style guide and the article. The target language is written at the very top of the prompt. Which change makes the best use of prompt caching?
 
--   A. \$1,656.00
--   B. \$1,674.00
--   C. \$1,692.00
--   D. \$3,348.00
+-   A. Leave the language at the top and add a breakpoint after it.
+-   B. Put the shared content first, with a breakpoint, and the language last.
+-   C. Put the article first and the glossary last, with no breakpoint.
+-   D. Send the six languages in random order.
 
 ------------------------------------------------------------------------
 
@@ -64,12 +64,12 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**E8.6.** An archive-digitisation request to Claude Opus 5.5 carries three scanned stills: 1,960 x 1,102, 616 x 448 and 2,044 x 1,148 pixels. None exceeds the model’s native resolution, so none is downscaled. How many input tokens do the images contribute?
+**E8.6.** An archive holds many small, low-resolution stills. To improve text recognition, an engineer enlarges them to four times their width and height before sending them to Claude. What is the likely result?
 
--   A. 5,793
--   B. 6,075
--   C. 6,104
--   D. 6,145
+-   A. Recognition improves greatly, because more pixels mean more information.
+-   B. The token count stays the same, because the content has not changed.
+-   C. The images are rejected, because enlarged images are not allowed.
+-   D. The token count rises sharply, but no missing detail is recovered.
 
 ------------------------------------------------------------------------
 
@@ -82,12 +82,12 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**E8.8.** A transcript-enrichment service runs on Claude Haiku 5.5. Each request carries an 88,000-token cached archive context and 14,000 tokens of fresh transcript, and produces 900 output tokens. What does one request cost?
+**E8.8.** A transcript-enrichment service sees a few unexplained API errors each week. When the team contacts support, it cannot say which requests failed. What should the service record from now on?
 
--   A. \$0.00273
--   B. \$0.01013
--   C. \$0.01365
--   D. \$0.05325
+-   A. The full text of every transcript, so that the requests can be repeated.
+-   B. The number of tokens in the prompt, which identifies a request.
+-   C. The `request-id` response header of every failed request.
+-   D. The API key that was used, so that support can look up the request.
 
 ------------------------------------------------------------------------
 
@@ -100,12 +100,12 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**E8.10.** A 36,000-token house style guide is sent as a stable prefix on every request to Claude Sonnet 5.5. The team is considering a five-minute cache breakpoint on it. Counting only the style-guide tokens, at what number of requests inside the TTL does caching first become cheaper in total than sending it uncached every time?
+**E8.10.** A long house style guide is sent on every request, and several requests arrive each minute. Is a 5-minute cache breakpoint on the guide worthwhile?
 
--   A. The 2nd request
--   B. The 3rd request
--   C. The 4th request
--   D. The 5th request
+-   A. Yes: the first read already recovers the extra cost of the write.
+-   B. No: a 5-minute entry is too short for any real workload.
+-   C. No: writes cost more than normal input, so caching always costs more.
+-   D. Yes, but only if the guide is changed at least once an hour.
 
 ------------------------------------------------------------------------
 
@@ -138,12 +138,12 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**E8.14.** A localisation agent runs on Claude Opus 5.5 inside the 1M-token context window. The fixed parts are: an 18,000-token system prompt; nine tool definitions averaging 640 tokens each; the tool-use system prompt overhead at the default `tool_choice`; and a 46,000-token running glossary. The team reserves 48,000 tokens of the window for output. Each subtitle segment averages 1,240 tokens. How many complete segments fit in one request?
+**E8.14.** A localisation agent fills almost the whole context window with subtitle segments, so that it needs as few requests as possible. The translations at the end of each request are worse, and some are missing. Which approach is better?
 
--   A. 711
--   B. 712
--   C. 748
--   D. 749
+-   A. Work in smaller sections, and pass a running glossary between them.
+-   B. Fill the window completely, because unused space is wasted money.
+-   C. Remove the glossary, so that even more segments fit.
+-   D. Set `max_tokens` to 0, so that the whole window is available for input.
 
 ------------------------------------------------------------------------
 
@@ -156,12 +156,12 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**E8.16.** A summarisation pipeline runs on Claude Sonnet 5.5 against an input rate limit of 2,000,000 input tokens per minute. In steady state each request reads a 120,000-token cached prefix and sends 9,000 tokens of fresh article text; the prefix is written rarely enough to be ignored. Cache reads generally do not count toward the input rate limit. How many requests per minute can the pipeline sustain?
+**E8.16.** A summarisation pipeline sends the same long instructions with every short article and is limited by input tokens per minute. The deadline is tonight, so the results cannot wait for a batch. What should the team try first?
 
--   A. 15
--   B. 16
--   C. 222
--   D. 223
+-   A. Lower the effort level, because it reduces input tokens.
+-   B. Remove the articles and send only the instructions.
+-   C. Cache the instructions, because cache reads bypass the limit.
+-   D. Send each request twice, so that one succeeds.
 
 ------------------------------------------------------------------------
 
@@ -187,12 +187,12 @@ All questions assume the current model line-up and current API behaviour.
 
 ## Section 2 — Model Selection and Optimization
 
-**E8.19.** A summarisation pipeline processes 500,000 articles. Design: Claude Haiku 5.5 on every article at 4,000 input and 600 output tokens; 8% fail a quality gate and are re-run on Claude Opus 5.5 at the same token counts. No caching, no batching, no tier crossing. What is the all-in inference cost?
+**E8.19.** A pipeline summarises articles on Claude Haiku 5.5. An automatic quality gate sends weak summaries to Claude Opus 5.5. Costs look excellent, but editors complain about poor summaries. What should the team check first?
 
--   A. \$350.00
--   B. \$1,120.00
--   C. \$1,470.00
--   D. \$14,000.00
+-   A. Whether Opus 5.5 should also handle the summaries that passed the gate.
+-   B. Whether the articles should be sent in a different order.
+-   C. How many of the accepted summaries are poor, by reading a sample.
+-   D. Whether the batch discount was applied.
 
 ------------------------------------------------------------------------
 
@@ -224,12 +224,12 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**E8.23.** A summarisation agent on Claude Opus 5.5 sends a 120,000-token prefix with a one-hour cache breakpoint. An experiment alternates `output_config.effort` between `medium` and `high` on consecutive requests, so every request re-writes the prefix instead of reading it. Across 300 requests, how much more do the prefix tokens cost than they would if effort were held constant for the whole run?
+**E8.23.** A team compares two effort levels for a summarisation agent. One level was tested on short news items last week, and the other on long features this week. The second one cost far more. What is wrong with the comparison?
 
--   A. \$7.18
--   B. \$8.14
--   C. \$279.86
--   D. \$288.00
+-   A. Nothing: cost is the only thing that matters.
+-   B. The test should have used a different model for each level.
+-   C. The two levels were tested on different articles.
+-   D. The test should have alternated the two levels on every request.
 
 ------------------------------------------------------------------------
 
@@ -253,12 +253,12 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**E8.26.** A moderation classifier on Claude Haiku 5.5 currently sends one request per asset carrying 140,000 input tokens. An engineer proposes splitting each asset into three requests of 50,000 input tokens each, the growth coming from repeated shared instructions, with no caching in either design. Counting input tokens only, what is the per-asset saving?
+**E8.26.** A moderation classifier on Claude Haiku 5.5 sends each asset as one very long prompt and pays the higher long-prompt rate. An engineer wants to split each asset into three shorter requests. What is the main thing to verify before doing so?
 
--   A. \$0.0150
--   B. \$0.0550
--   C. \$0.0700
--   D. \$0.0850
+-   A. Whether Haiku 5.5 allows the same instructions in more than one request.
+-   B. Whether violations spread across the whole asset are still caught.
+-   C. Whether the three requests receive the same `request-id`.
+-   D. Whether the higher rate continues for 24 hours after the last long prompt.
 
 ------------------------------------------------------------------------
 
@@ -273,12 +273,12 @@ All questions assume the current model line-up and current API behaviour.
 
 ## Section 3 — Agents and Workflows
 
-**E8.28.** An archive-processing agent runs through the Agent SDK with `max_budget_usd` set to 5.00. After twelve responses the run has spent \$4.88. The thirteenth response costs \$0.46. What is the final spend, and what `ResultMessage.subtype` does the run end with?
+**E8.28.** An archive-processing agent reaches its `max_budget_usd` limit in the middle of a job. What does the caller receive, and what should it do?
 
--   A. \$4.88, with subtype `success`, because the thirteenth response is cancelled before it is billed.
--   B. \$5.00, with subtype `error_max_budget_usd`, because spend is clamped at the cap.
--   C. \$5.34, with subtype `error_during_execution`, because overspending is an execution fault.
--   D. \$5.34, with subtype `error_max_budget_usd`, because the budget is checked after a response arrives and can therefore be overshot by one response.
+-   A. Subtype `success` with the finished part of the work; nothing more is needed.
+-   B. No message at all, because the run is cancelled at the limit; it should start again from the beginning.
+-   C. Subtype `error_during_execution`; it should report a bug.
+-   D. Subtype `error_max_budget_usd` without a `result`; it should check what was finished.
 
 ------------------------------------------------------------------------
 
@@ -319,12 +319,12 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**E8.33.** An archive agent on Claude Opus 5.5 enables `clear_tool_uses_20250919` with `trigger` set to 60,000 input tokens and `keep` set to 2 tool uses. The system prompt plus tool definitions total 16,000 tokens and never change. Each tool call returns about 9,000 tokens of archive records, and the agent’s own text between calls is negligible. At which tool call does clearing first fire?
+**E8.33.** An archive agent clears old tool results to save context. After each clearing it fetches the same records again, because it still needs a few facts from them. Which change addresses the cause?
 
--   A. The 4th
--   B. The 5th
--   C. The 6th
--   D. The 7th
+-   A. Turn off the tools once the first clearing has happened.
+-   B. Let the agent save the facts it needs to memory before the clearing.
+-   C. Clear results after every call, so that the agent gets used to it.
+-   D. Raise `max_turns`, so that there is time for the repeated calls.
 
 ------------------------------------------------------------------------
 
@@ -425,12 +425,12 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**E8.44.** A metadata request to Claude Sonnet 5.5 carries a 9,000-token system prompt, eight tool definitions averaging 525 tokens each, a 3,500-token user payload, and `tool_choice` left at its default. How many input tokens does the request consume?
+**E8.44.** A metadata tool returns the complete database record for each asset: about 200 fields, most of them empty or internal. The agent uses five of them. What is the best change?
 
--   A. 16,700
--   B. 16,986
--   C. 17,106
--   D. 17,392
+-   A. Tell the agent to ignore the other fields.
+-   B. Return only the fields the agent needs, clearly named.
+-   C. Return the record as a screenshot.
+-   D. Split the record into 200 tools, one for each field.
 
 ------------------------------------------------------------------------
 
@@ -514,9 +514,9 @@ All questions assume the current model line-up and current API behaviour.
 
 ## Section 8 — Eval, Testing, and Debugging
 
-**E8.53.** A moderation classifier is evaluated over 200,000 assets. It flags 4,000, of which human review confirms 3,100 as true violations. A separate stratified audit of the unflagged remainder estimates that 1,350 violations were missed. What are the classifier’s precision and recall?
+**E8.53.** A moderation classifier flags few assets, and human reviewers confirm almost all of them. An audit of the assets that were not flagged finds many violations that the classifier missed. How should this result be described?
 
--   A. Precision 69.7%, recall 77.5%
--   B. Precision 77.5%, recall 69.7%
--   C. Precision 77.5%, recall 77.5%
--   D. Precision 1.6%, recall 69.7%
+-   A. Low precision and high recall: it flags too much but misses little.
+-   B. High precision and low recall: it is usually right but misses many violations.
+-   C. High precision and high recall: the reviewers confirm its decisions.
+-   D. Low precision and low recall: it should be switched off.

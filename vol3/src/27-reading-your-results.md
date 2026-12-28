@@ -47,7 +47,7 @@ Each pile has a different remedy, and the piles are usually very uneven. A candi
 
 ## If the problem is time
 
-120 minutes for 53 questions is about 135 seconds each, and the calculation questions take longer than that while the recall questions take far less.
+120 minutes for 53 questions is about 135 seconds each, and the long scenario questions take longer than that while the recall questions take far less.
 
 Make one pass and answer everything you are confident about, flagging anything that needs real work. Then make a second pass over the flagged ones. This stops a single hard question eating ten minutes you needed at the end, and it means that if time runs short, what you lose is the hard questions rather than easy ones you never reached.
 

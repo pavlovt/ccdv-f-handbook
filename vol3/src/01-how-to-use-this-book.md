@@ -64,7 +64,7 @@ Flag every question you guessed, even the ones you got right. A lucky guess is a
 
 All twelve keys sit together at the back, after the last exam. Attempt a full exam before opening any of them.
 
-Each entry gives the correct option, the domain it tests, and an explanation covering both why the answer is right and why the most tempting wrong option fails. For calculation questions, the arithmetic is worked in full.
+Each entry gives the correct option, the domain it tests, and an explanation covering both why the answer is right and why the most tempting wrong option fails. No question in these exams needs a calculator: where cost, tokens or limits come up, you are asked for the right decision and the reason behind it.
 
 The explanation of the attractive wrong answer is usually the more valuable half. Those distractors are built from real mistakes engineers make in production, not from invented errors, and recognising why one appealed to you is worth more than memorising the right letter.
 
@@ -72,11 +72,9 @@ Each key ends with a per-domain scoring table. Fill it in. Across several exams 
 
 ## A note on one figure
 
-Several questions involve the number of tokens the tool-use system prompt adds to a request, using 286 tokens for `tool_choice` of `auto` or `none` and 406 for `any` or `tool`.
+A few options and explanations mention the number of tokens the tool-use system prompt adds to a request, using 286 tokens for `tool_choice` of `auto` or `none` and 406 for `any` or `tool`.
 
-Treat those as given constants supplied by the question, not as facts to memorise. During compilation one research pass reported them as documented and two later passes could not find them on any current Anthropic page; third-party write-ups cite a different figure again. The arithmetic inside each affected question is internally consistent and the reasoning it tests — that forcing tool choice costs extra context on every request, that the overhead is per-request rather than per-tool, and that at volume it is a real line item — is sound regardless of the exact constant.
-
-Rewriting that arithmetic across every affected question would have risked introducing worse errors than the uncertainty it removed, so the figures stand with this disclosure instead. If a real exam question turns on the precise number, take it from that question’s own stem.
+Treat those as illustrations, not as facts to memorise. During compilation one research pass reported them as documented and two later passes could not find them on any current Anthropic page; third-party write-ups cite a different figure again. No answer in this book depends on the exact number. What matters is the idea: supplying tools adds a fixed amount of input to every request, on top of the tool definitions themselves.
 
 ## What this book is not
 

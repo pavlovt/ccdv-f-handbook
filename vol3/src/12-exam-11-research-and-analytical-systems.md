@@ -12,19 +12,19 @@ Unless a question says otherwise, assume the Claude API (not Bedrock or Google C
 
 ## Section 1 — Applications and Integration
 
-**E11.1.** Polaris Scholar screens abstracts overnight. Each request to Claude Haiku 5.5 carries a 12,000-token screening protocol that is identical across the run and marked with a cache breakpoint, plus 800 tokens of abstract text unique to the request, and produces 200 output tokens. Tonight’s run is 40,000 requests, submitted through the Message Batches API. The first request writes the cache with a 5-minute TTL; the remaining 39,999 read it. Haiku 5.5 is priced at \$0.10 per MTok input and \$0.50 per MTok output.
+**E11.1.** Polaris Scholar screens abstracts and stores the model’s JSON answer. A few answers cannot be parsed, because they end in the middle of an object. The requests themselves succeeded.
 
-What does the run cost?
+What should the job do before it parses an answer?
 
-A. \$3.60 B. \$12.00 C. \$6.00 D. \$27.60
+A. Add the missing brackets automatically and accept the result. B. Ask the model whether its answer was complete. C. Check `stop_reason`, and treat `max_tokens` as an incomplete answer. D. Ignore the failures, because broken JSON means the abstract was irrelevant.
 
 ------------------------------------------------------------------------
 
-**E11.2.** A Polaris Scholar synthesis endpoint runs on Haiku 5.5 for cost reasons. Each request sends a 120,000-token cached methods corpus (read from cache) plus 20,000 tokens of fresh query material, and returns 3,000 output tokens. Haiku 5.5 is the only tiered model: a request whose input exceeds 100,000 tokens is billed at 5× the standard input rates for that request, and cache reads and writes count toward the threshold. Output rates are not multiplied. Base rates are \$0.10 per MTok input, \$0.50 per MTok output, with cache reads at 0.1×.
+**E11.2.** A Polaris Scholar endpoint on Claude Haiku 5.5 reads a cached methods corpus of about 120,000 tokens on every request. The cost forecast uses Haiku’s base rates.
 
-What do 2,000 such requests cost?
+Why is the forecast too low?
 
-A. \$35.00 B. \$9.40 C. \$25.40 D. \$47.00
+A. The prompt is over 100,000 tokens, so the whole request pays the higher rates. B. Haiku 5.5 cannot cache more than 100,000 tokens, so the rest is billed as output. C. Cached tokens are billed twice: once when read and once when used. D. Base rates apply only during the first month of use.
 
 ------------------------------------------------------------------------
 
@@ -44,11 +44,11 @@ A. Cache breakpoints placed on tool definitions have no effect, because tools ar
 
 ------------------------------------------------------------------------
 
-**E11.5.** A Polaris Scholar workspace pins a 180,000-token review corpus into the cache on Claude Opus 5.5 and serves 400 analyst queries against it in one session. The corpus is written once with a 5-minute TTL (refreshed by the reads) and read 400 times — treat it as 1 write and 400 reads. Each query adds 500 fresh input tokens and produces 1,200 output tokens. Opus 5.5 is \$4 per MTok input and \$20 per MTok output; cache writes at the 5-minute TTL are 1.25× the input rate, and cache reads on Opus 5.5 are 0.05× the input rate.
+**E11.5.** A Polaris Scholar session keeps a large corpus in a 5-minute cache entry. Analysts send a query every minute or two for several hours. An engineer wants to rewrite the entry every five minutes to keep it from expiring.
 
-What is the session’s total cost?
+Is this necessary?
 
-A. \$24.80 B. \$25.70 C. \$40.10 D. \$298.40
+A. Yes, because an entry always ends five minutes after it was written. B. No, because each read refreshes the entry’s lifetime at no extra charge. C. Yes, because the corpus must be sent again after every tenth read. D. No, because entries never expire while a session is open.
 
 ------------------------------------------------------------------------
 
@@ -60,11 +60,11 @@ A. Honour the `retry-after` header on that response instead of using its own bac
 
 ------------------------------------------------------------------------
 
-**E11.7.** A Polaris Scholar figure-extraction step sends every panel of a paper to the model as an image. The current paper has six panels at 1,130 × 870 pixels and two panels at 910 × 1,405 pixels. Image tokens are computed as `ceil(width / 28) * ceil(height / 28)`.
+**E11.7.** A figure-extraction step sends a page with eight small panels as a single image. Claude often confuses the panels, and the small labels are difficult to read.
 
-How many image tokens does the paper’s figures consume?
+Which change is most likely to help?
 
-A. 10,786 B. 10,640 C. 10,740 D. 11,238
+A. Ask the question before and after the image. B. Enlarge the whole page to twice its size. C. Lower the effort level, so that the model looks only once. D. Crop the panels into separate images, and label each one.
 
 ------------------------------------------------------------------------
 
@@ -84,11 +84,11 @@ A. The UUID must be sent as `custom_id` rather than a header for de-duplication 
 
 ------------------------------------------------------------------------
 
-**E11.10.** A one-off reprocessing job must send 260,000 requests through the Message Batches API. Each request serialises to approximately 4 KB. A single batch may contain at most 100,000 requests and at most 256 MB of payload (take 1 MB as 1,000,000 bytes and 1 KB as 1,000 bytes).
+**E11.10.** A reprocessing batch is rejected as too large, although it holds far fewer than 100,000 requests. Each request contains the full text of a paper.
 
-What is the minimum number of batches, and which limit binds?
+What is the cause?
 
-A. 3 batches; the 100,000-request limit binds. B. 5 batches; the 256 MB payload limit binds. C. 3 batches; the 24-hour expiry binds. D. 5 batches; the 100,000-request limit binds.
+A. Batches may contain only one paper per author. B. The batch has reached the 256 MB size limit. C. The limit of 100,000 also counts the sentences in each request. D. Batches with long texts must be sent at night.
 
 ------------------------------------------------------------------------
 
@@ -108,27 +108,27 @@ A. `output_config.format` and citations are incompatible; combining them returns
 
 ------------------------------------------------------------------------
 
-**E11.13.** Polaris Scholar’s organisation has an input-tokens-per-minute (ITPM) limit. During the busiest minute, the platform issues 40 requests. Each request reads a 180,000-token cached corpus and adds 6,000 fresh input tokens. Separately, during that same minute the corpus prefix is re-written to the cache three times, at 180,000 tokens each. Cache writes count toward ITPM; cache reads generally do not.
+**E11.13.** Polaris Scholar normally stays far below its input-token limit, because its large corpus is read from the cache. Minutes after a small change to the system prompt, which comes before the corpus, requests start to fail with 429.
 
-How many input tokens are counted against the ITPM limit in that minute?
+What happened?
 
-A. 240,000 B. 780,000 C. 7,200,000 D. 7,980,000
-
-------------------------------------------------------------------------
-
-**E11.14.** A Polaris Scholar “whole field” request assembles 1,180,000 tokens of full-text papers plus a 40,000-token system prompt and asks for a 20,000-token synthesis. The architect argues that because the model’s context window is 1M tokens and the output limit is 128K, the request fits.
-
-What is wrong with the reasoning?
-
-A. The output limit counts against the context window, so the 20,000-token output is the binding constraint. B. System prompts are not counted toward the context window, but the papers alone still fit. C. The input alone is 1,220,000 tokens, which exceeds the 1M context window; the corpus must be reduced or the synthesis staged. D. Context windows are measured in characters, not tokens, so the request is well within limits.
+A. The new prompt is longer, and longer prompts have a lower limit. B. The change forced a new cache write, and writes count toward the limit. C. The limit is reduced for one hour after every prompt change. D. Cache reads began to count, because the corpus was read too often.
 
 ------------------------------------------------------------------------
 
-**E11.15.** A Polaris Scholar workspace holds a 250,000-token corpus and serves 20 analyst queries spread across one hour, with gaps between queries that always exceed five minutes. On Opus 5.5 — \$4 per MTok input, 5-minute cache writes at 1.25×, 1-hour cache writes at 2×, cache reads at 0.05× — the team compares two configurations: a 1-hour TTL (1 write plus 19 reads) and a 5-minute TTL (every query is a fresh write, 20 writes and no reads).
+**E11.14.** A Polaris Scholar “whole field” request needs far more text than the model’s context window can hold. The architect wants to cache the papers, so that they no longer use space in the window.
 
-How much does the 1-hour TTL save on prefix costs over that hour?
+What is the best answer to this plan?
 
-A. \$22.05 B. \$23.00 C. \$22.80 D. \$12.50
+A. It works, because cached tokens are stored outside the context window. B. It works, but only with a 1-hour TTL. C. It fails, because cached tokens still use the window; summarise the papers in stages. D. It fails, because research papers cannot be cached.
+
+------------------------------------------------------------------------
+
+**E11.15.** A Polaris Scholar workspace keeps a large corpus on Claude Opus 5.5. Analysts query it all day, but 10 to 30 minutes usually pass between two queries.
+
+Which cache setting costs least over a day?
+
+A. A 1-hour TTL, because the corpus is written once and then read. B. A 5-minute TTL, because its write price is lower. C. No caching, because gaps of more than five minutes make it impossible. D. A 5-minute TTL with four breakpoints, because each one adds five minutes.
 
 ------------------------------------------------------------------------
 
@@ -146,21 +146,21 @@ A. Batch requests receive a 50% discount, and this stacks with prompt caching di
 
 ------------------------------------------------------------------------
 
-**E11.18.** Polaris Scholar runs an effort sweep on Sonnet 5.5 over a fixed 400,000-token cached corpus: 60 requests, 30 at `medium` effort and 30 at `high`. The first implementation alternates effort on every request; the proposed fix groups all 30 `medium` requests, then all 30 `high`. Changing the effort level restarts the cache. Sonnet 5.5 input is \$2 per MTok, 5-minute cache writes are 1.25× and cache reads are 0.05×.
+**E11.18.** Polaris Scholar tests two effort levels on Claude Sonnet 5.5 with a very large cached corpus. The test script switches the level on every request, and the test costs far more than expected.
 
-How much does grouping save on the corpus prefix?
+Which change to the script reduces the cost without changing the test cases?
 
-A. \$55.68 B. \$58.00 C. \$56.68 D. \$0.00 — effort does not affect the cache
+A. Run all the cases for one level first, and then all the cases for the other. B. Send the corpus after each question, so that it is not affected by the level. C. Run the script more slowly, so that the cache has time to recover. D. Set both levels in the same request.
 
 ------------------------------------------------------------------------
 
 ## Section 2 — Model Selection and Optimization
 
-**E11.19.** A Polaris Scholar synthesis job makes 150 requests. Each reads a 300,000-token cached corpus, adds 2,000 fresh input tokens, and produces 5,000 output tokens. Ignore the one-off cache write. The team compares Fable 5.1 (\$10 / \$50 per MTok, cache reads 0.025×) against Opus 5.5 (\$4 / \$20 per MTok, cache reads 0.05×).
+**E11.19.** A Polaris Scholar lead proposes moving all synthesis work from Claude Opus 5.5 to Claude Fable 5.1, because some of the hardest syntheses are not good enough.
 
-How much more does Fable 5.1 cost for this job?
+What is the best response?
 
-A. \$22.50 B. \$24.30 C. \$26.55 D. \$51.30
+A. Agree, because the most capable model should do all the work. B. Refuse, because Fable 5.1 cannot read cached documents. C. First try a higher effort level on Opus 5.5 for the difficult cases. D. Move everything to Claude Haiku 5.5 and use the saving for manual corrections.
 
 ------------------------------------------------------------------------
 
@@ -172,11 +172,11 @@ A. Haiku 5.5, because starting from the cheapest model and escalating is always 
 
 ------------------------------------------------------------------------
 
-**E11.21.** Polaris Scholar routes 10,000 analysis requests. 30% of them carry 160,000 input tokens; the other 70% carry 40,000. Every request produces 2,000 output tokens. On Haiku 5.5 (\$0.10 / \$0.50 per MTok) a request whose input exceeds 100,000 tokens is billed at 5× the input rates for that request; output rates are unaffected.
+**E11.21.** Polaris Scholar runs a mixed workload on Claude Haiku 5.5. About a third of the requests have prompts far above 100,000 tokens, and the others are short. The team wants to cut the bill.
 
-What does running the whole workload on Haiku 5.5 cost?
+Where should it look first?
 
-A. \$86.00 B. \$278.00 C. \$290.00 D. \$390.00
+A. At the short requests, because there are more of them. B. At the long requests, which have more tokens and a higher rate. C. At the output limit of all requests, because it sets the price tier. D. At the time of day, because long prompts are cheaper at night.
 
 ------------------------------------------------------------------------
 
@@ -194,11 +194,11 @@ A. Effort is configured through `output_config.effort`, with values `low`, `medi
 
 ------------------------------------------------------------------------
 
-**E11.24.** Polaris Scholar runs an effort sweep over a fixed 500,000-token cached prefix on Sonnet 5.5: three effort levels on each of two model configurations, 120 requests per combination (720 requests in total). Within a combination the prefix is written once and read thereafter; changing model or effort restarts the cache. Sonnet 5.5 input is \$2 per MTok, 5-minute cache writes 1.25×, cache reads 0.05×.
+**E11.24.** An effort test on Claude Sonnet 5.5 shows that quality improves clearly from `low` to `medium`, but not measurably from `medium` to `high` or `max`. Cost and response time rise at every step.
 
-What do the prefix tokens cost across the whole sweep?
+Which level should the team choose?
 
-A. \$37.20 B. \$43.20 C. \$78.90 D. \$900.00
+A. `max`, because it can never be worse. B. `medium`, because higher levels brought no gain. C. `low`, because it is the cheapest. D. `high`, because it is the model’s default.
 
 ------------------------------------------------------------------------
 
@@ -210,11 +210,11 @@ A. The model’s training is continuously refreshed, so the wiki will be absorbe
 
 ------------------------------------------------------------------------
 
-**E11.26.** Polaris Scholar will read a 400,000-token cached prefix 1,000 times during a synthesis campaign and is choosing between Fable 5.1 (\$10 per MTok input, cache reads 0.025×), Opus 5.5 (\$4, 0.05×), and Sonnet 5.5 (\$2, 0.05×).
+**E11.26.** Polaris Scholar will read a large cached corpus many times. Claude Opus 5.5 and Claude Sonnet 5.5 have the same cache-read multiplier, and both pass the quality tests for this task.
 
-Which model has the lowest absolute cache-read cost for the campaign, and what is it?
+Which model has the cheaper cache reads, and why?
 
-A. Fable 5.1, \$10.00 B. Opus 5.5, \$80.00 C. Sonnet 5.5, \$40.00 D. Sonnet 5.5, \$20.00
+A. Opus 5.5, because larger models read faster. B. Neither, because the same multiplier means the same price. C. Sonnet 5.5, because the multiplier applies to a lower input price. D. Opus 5.5, because its cache entries last longer.
 
 ------------------------------------------------------------------------
 
@@ -236,11 +236,11 @@ A. `max_turns` applies per subagent, and the parent’s turns are not counted. B
 
 ------------------------------------------------------------------------
 
-**E11.29.** A Polaris Scholar agent is launched with `max_budget_usd` set to \$2.00. In this run every assistant response costs \$0.35, and the budget is checked after each response arrives.
+**E11.29.** A Polaris Scholar agent with `max_budget_usd` set is just below its limit when it sends the next request. The response is expensive and takes the spend over the limit.
 
-What is the greatest amount the run can spend, and what `ResultMessage.subtype` will it report?
+What happens?
 
-A. \$1.75, with subtype `error_max_budget_usd` B. \$2.10, with subtype `error_max_budget_usd` C. \$2.00, with subtype `success` D. \$2.10, with subtype `error_during_execution`
+A. The response is thrown away and not billed, and the run ends with `success`. B. The response is completed and billed, and the run then ends with `error_max_budget_usd`. C. The run continues until the task is finished, because it was already in progress. D. The run ends with `error_during_execution`, because the budget calculation failed.
 
 ------------------------------------------------------------------------
 
@@ -266,11 +266,11 @@ A. Score the trajectory as well as the answer — assert on which tools were cal
 
 ------------------------------------------------------------------------
 
-**E11.33.** A Polaris Scholar orchestrator fans out 90 independent extraction subagents. Each takes approximately 40 seconds, and the SDK’s concurrency default is unchanged.
+**E11.33.** A Polaris Scholar orchestrator needs to process 90 independent extractions with subagents. The concurrency setting is unchanged.
 
-What is the minimum wall-clock time for the fan-out?
+How will the work proceed?
 
-A. 180 seconds B. 200 seconds C. 120 seconds D. 3,600 seconds
+A. All 90 at once, because independent tasks have no limit. B. At most 20 at a time, so the work takes several rounds. C. One at a time, because the main agent waits for each result. D. In two groups of 45, because the limit is half of the tasks.
 
 ------------------------------------------------------------------------
 
@@ -308,11 +308,11 @@ A. Only one clearing strategy may be active per request; combining them returns 
 
 ------------------------------------------------------------------------
 
-**E11.38.** A Polaris Scholar crawler agent has accumulated 18 tool results, each approximately 8,000 tokens, and context editing with `clear_tool_uses_20250919` fires at its default trigger with its default keep setting.
+**E11.38.** A crawler agent uses `clear_tool_uses_20250919`. The results of its `get_criteria` tool contain the inclusion rules for the whole review, and they must never be cleared. Other results may be.
 
-How many tool results are cleared, and roughly how many tokens does that reclaim?
+Which setting achieves this?
 
-A. 15 results, about 120,000 tokens B. 18 results, about 144,000 tokens C. 3 results, about 24,000 tokens D. 12 results, about 96,000 tokens
+A. List `get_criteria` in the `exclude_tools` option. B. Set `keep` to 0, so that only important results remain. C. Call `get_criteria` last, because the last tool is never cleared. D. Turn on prompt caching, because cached results cannot be cleared.
 
 ------------------------------------------------------------------------
 
@@ -360,11 +360,11 @@ A. Sampling B. Logging C. Tool definitions D. Resource listing E. Prompt templat
 
 ------------------------------------------------------------------------
 
-**E11.45.** Polaris Scholar is budgeting token overhead for a 50,000-request extraction run on Sonnet 5.5 (\$2 per MTok input). The design document says: “Each request carries tool definitions; with `tool_choice` set to `any` the tool-use system prompt overhead is 406 tokens, so we budget 406 × 50,000 tokens.” The team’s tool definitions are otherwise unchanged.
+**E11.45.** A Polaris Scholar agent has two tools, `search_papers` and `find_articles`. They query the same index with slightly different options, and the agent often picks the wrong one.
 
-What is the correct budget, and what did the design miss?
+What is the best solution?
 
-A. \$28.60 — forced `tool_choice` values (`any` or `tool`) return 400 on current models, so the 406-token path is unavailable and the applicable overhead is 286 tokens per request. B. \$40.60 — the 406-token figure is correct; the design’s only error is omitting the cost calculation. C. \$28.60 — the 286-token figure applies because `any` is cheaper than `auto`, not because forced choice is rejected. D. \$0.00 — the tool-use system prompt is always cached and therefore free.
+A. Merge them into one tool with a clear description and a parameter for the option. B. Give both tools the same description, so that the choice does not matter. C. Add a third tool that decides which of the two to use. D. Remove the descriptions, so that the agent decides by name.
 
 ------------------------------------------------------------------------
 

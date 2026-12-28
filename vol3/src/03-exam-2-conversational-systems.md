@@ -19,12 +19,12 @@ Every scenario in this exam is set inside **Trellishelp**, a customer-support pl
 -   C. Set `tool_choice` to `any` so the model resolves faster.
 -   D. Enable citations on the transcript so the model re-reads less of it.
 
-**E2.2** A Claude Sonnet 5.5 chat assistant has a 12,000-token system prompt that is cached. Each user turn adds 350 tokens to the transcript and each assistant turn adds 450. Over a conversation of 20 user turns and 20 assistant replies, and with only the system prompt cached, how many input tokens across the whole conversation are billed at the uncached rate?
+**E2.2** An engineer builds a chat feature that sends only the newest user message to the Messages API on each turn. The assistant answers the first question well, then seems to forget everything. What is the cause?
 
--   A. 7,000
--   B. 16,000
--   C. 152,000
--   D. 159,000
+-   A. The conversation was not given a session ID in `metadata`.
+-   B. The model deletes its memory when `max_tokens` is reached.
+-   C. The conversation is stored by the API only when prompt caching is enabled.
+-   D. The Messages API is stateless, so earlier turns must be sent again each time.
 
 **E2.3** Ticket triage must return an object with `category`, `priority` and `needs_human`, with the shape guaranteed rather than merely requested. What is the supported way to do that on current models?
 
@@ -55,19 +55,19 @@ Every scenario in this exam is set inside **Trellishelp**, a customer-support pl
 -   C. Structured outputs cannot be combined with citations.
 -   D. Cache reads are billed at 0.05x the base input price on Sonnet 5.5.
 
-**E2.7** Trellishelp triages 4,000,000 tickets a month on Claude Haiku 5.5. Each classification sends 1,400 input tokens and produces 180 output tokens, with no caching. What is the monthly model cost?
+**E2.7** Trellishelp classifies millions of tickets a month on Claude Haiku 5.5. Each response contains a category and a two-sentence rationale. The rationale is stored but never read. Which change saves the most without touching classification quality?
 
--   A. \$920
--   B. \$560
--   C. \$4,600
--   D. \$2,360
+-   A. Return only the category, because unread output is pure cost.
+-   B. Raise `max_tokens`, so that responses finish sooner.
+-   C. Move the ticket text from the user message to the system prompt.
+-   D. Send each ticket twice and keep the shorter response.
 
-**E2.8** Customers attach screenshots to chats. A typical screenshot is 1,456 × 896 pixels. How many visual tokens does one consume?
+**E2.8** Customers attach full-resolution screenshots to support chats. The assistant mostly needs to read a short error message. Image tokens are now the largest item on the bill. What is the best first step?
 
--   A. 1,296
--   B. 1,456
--   C. 2,912
--   D. 1,664
+-   A. Convert the screenshots to a different file format at the same size.
+-   B. Ask customers to describe their screens in words.
+-   C. Send every screenshot twice, so the model can compare the copies.
+-   D. Resize or crop the screenshots, keeping the error text readable.
 
 **E2.9** Fifteen turns into a troubleshooting conversation the customer has attached 23 screenshots, each 2,560 × 1,440 pixels, and the next request fails. Which statement identifies the binding rule?
 
@@ -99,12 +99,12 @@ Every scenario in this exam is set inside **Trellishelp**, a customer-support pl
 -   C. Prompt cache write tokens count toward the input-tokens-per-minute limit.
 -   D. A forced tool call produces no `thinking` block.
 
-**E2.13** Trellishelp runs 50,000 conversations a day on Claude Opus 5.5. Each conversation has a 9,000-token system prompt cached with a 5-minute TTL and averages 6 turns, all inside five minutes, so the first turn writes the entry and the other five read it. What is the daily cost of the system prompt alone?
+**E2.13** Some of Trellishelp’s longer replies stop in the middle of a sentence. The requests return HTTP 200 and nothing is logged as an error. What should the application check?
 
--   A. \$450
--   B. \$2,250
--   C. \$10,800
--   D. \$2,700
+-   A. The `request-id` header, which is missing on incomplete replies.
+-   B. The cache hit rate, because cached prompts shorten the reply.
+-   C. The model ID, because incomplete replies mean the model was retired.
+-   D. The `stop_reason` field, which shows whether the output limit was reached.
 
 **E2.14** A legacy triage path prefills the assistant turn with `{"category": "` on Claude Sonnet 5.5 and now receives a 400. Which statement explains the failure and gives the correct remedy?
 
@@ -146,12 +146,12 @@ Every scenario in this exam is set inside **Trellishelp**, a customer-support pl
 
 ## Section 2 — Model Selection and Optimization
 
-**E2.19** Trellishelp handles 1,000,000 conversations a month. 85% are resolved by Claude Haiku 5.5 at 2,000 input and 250 output tokens each, all under the long-context threshold. The other 15% escalate to Claude Opus 5.5 at 6,000 input and 900 output tokens each. What is the monthly model cost?
+**E2.19** Trellishelp resolves most conversations on Claude Haiku 5.5 and escalates a small share to Claude Opus 5.5. The monthly report shows that the escalated conversations account for nearly all of the spend. What does this tell the team?
 
--   A. \$3,876.25
--   B. \$6,300.00
--   C. \$6,576.25
--   D. \$7,920.00
+-   A. The router is broken, because spend should match the share of traffic.
+-   B. The Haiku prompt should be shortened first, because it handles the most conversations.
+-   C. Reducing unnecessary escalations matters far more than tuning the Haiku side.
+-   D. All conversations should go to Opus 5.5, because it is already paid for.
 
 **E2.20** A team assumes every current model defaults to `high` effort. Which statement corrects them?
 
@@ -168,12 +168,12 @@ Every scenario in this exam is set inside **Trellishelp**, a customer-support pl
 -   D. `thinking` with `budget_tokens` is the supported way to raise effort on Claude 4.7 and later.
 -   E. Effort can be set only once per session and never per subagent.
 
-**E2.22** A memory-heavy assistant on Claude Haiku 5.5 sends, on each turn, an 88,000-token conversation summary read from the prompt cache plus 19,000 tokens of recent transcript, and produces 600 output tokens. What does one turn cost?
+**E2.22** A memory-heavy assistant on Claude Haiku 5.5 reads a long cached summary on every turn and adds the recent transcript. Late in long sessions, the cost per turn suddenly jumps several times, although the replies are no longer than before. What is the best fix?
 
--   A. \$0.0154
--   B. \$0.0031
--   C. \$0.0119
--   D. \$0.0770
+-   A. Trim the summary or the transcript so that the whole prompt, cached part included, stays under 100,000 tokens.
+-   B. Cache the recent transcript as well, because cached tokens do not count toward the prompt length.
+-   C. Lower `max_tokens`, because the jump comes from reserved output.
+-   D. Change the TTL to one hour, because longer sessions pay a session surcharge.
 
 **E2.23** All four million monthly triage classifications are routed to Claude Fable 5.1 “because accuracy matters.” Which statement identifies the problem?
 
@@ -182,12 +182,12 @@ Every scenario in this exam is set inside **Trellishelp**, a customer-support pl
 -   C. Fable 5.1 defaults to `high` effort.
 -   D. Fable 5.1’s input price is a hundred times Haiku 5.5’s base rate; a short, well-specified classification should be measured on Haiku 5.5 first and escalated only where evals show a real gap.
 
-**E2.24** On Claude Sonnet 5.5 a router sets `output_config.effort` to `low` for greetings and `high` for technical questions, alternating turn by turn inside live sessions that share a 30,000-token cached prefix, over 10,000 turns a day. Had effort been held constant, the same traffic would have run as 100 sessions of 100 turns, each session paying one write and 99 reads. How much more does the alternating router cost per day?
+**E2.24** Trellishelp wants to choose an effort level for its technical-support assistant on Claude Sonnet 5.5. Which method is the most sound?
 
--   A. \$37.20
--   B. \$750.00
--   C. \$712.80
--   D. \$29.70
+-   A. Use `max`, because more reasoning is always better for customers.
+-   B. Use `low`, because support answers are short.
+-   C. Test several levels on real questions and pick the lowest that meets the targets.
+-   D. Let each support agent choose a level by feel and keep the most popular one.
 
 **E2.25 (Select TWO)** Which TWO changes cut cost on a high-volume support assistant without lowering answer quality?
 
@@ -332,12 +332,12 @@ Every scenario in this exam is set inside **Trellishelp**, a customer-support pl
 -   C. A forced tool call emits no `thinking` block.
 -   D. A change to `tool_choice` invalidates the messages cache.
 
-**E2.43** Trellishelp serves 12,000,000 requests a month on Claude Haiku 5.5 with tools and `tool_choice: auto`, every request well under 100,000 input tokens. What does the tool-use system prompt overhead alone cost per month?
+**E2.43** The assistant’s `check_order_status` tool sometimes times out. The application then returns an empty `tool_result`, and the assistant tells customers that their order does not exist. What should the application return instead?
 
--   A. \$34.32
--   B. \$487.20
--   C. \$1,716.00
--   D. \$343.20
+-   A. Nothing at all, so that the model repeats the call by itself.
+-   B. A made-up order status, so that the conversation can continue.
+-   C. The same empty result, with a higher effort level on the next request.
+-   D. A `tool_result` with `is_error: true` and a short note about the timeout.
 
 **E2.44 (Select TWO)** Which TWO statements describe the stateless MCP revision dated 2026-07-28?
 
@@ -354,12 +354,12 @@ Every scenario in this exam is set inside **Trellishelp**, a customer-support pl
 -   C. Tool search defers MCP tool schemas and loads them on demand, and the server’s exposed surface should in any case be scoped to the tools this assistant actually needs.
 -   D. Sampling and logging are deprecated in the current MCP revision.
 
-**E2.46** Suppose tool search is unavailable on the deployment, so all 180 MCP tool schemas load upfront on every request. They average 140 tokens each, and the tool-use system prompt adds 286 tokens with `tool_choice: auto`. At 2,000,000 requests a month on Claude Sonnet 5.5 with no caching of the tool block, what do the tool definitions and overhead cost per month?
+**E2.46** In one turn, the assistant returns two `tool_use` blocks: one for the customer’s order and one for their subscription. The application runs both but sends back only the first result. The next request fails with a 400. What is the correct handling?
 
--   A. \$50,972
--   B. \$101,944
--   C. \$1,144
--   D. \$203,888
+-   A. Send the two results in two separate requests, one after the other.
+-   B. Send one `tool_result` per `tool_use` block, together in the next user message.
+-   C. Put both results into one text block without IDs.
+-   D. Remove the second `tool_use` block from the history before sending the result.
 
 ------------------------------------------------------------------------
 

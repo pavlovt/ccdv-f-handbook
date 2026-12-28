@@ -2,7 +2,7 @@
 
 **53 questions · 120 minutes · closed book.**
 
-Every scenario in this exam is drawn from engineering tooling built on Claude: repository analysis services, automated refactoring agents, CI integrations and code review assistants. Forty-four questions have four options and exactly one correct answer. Nine are multiple-response and are marked **(Select TWO)** or **(Select THREE)**; a multiple-response question scores only when every required option is chosen and no other. Several questions require arithmetic from figures given in the stem — bring a calculator or work on paper, and round money to the cent. No partial credit. Answers and worked explanations are in the answer key at the back of the volume; do not consult it until you have finished.
+Every scenario in this exam is drawn from engineering tooling built on Claude: repository analysis services, automated refactoring agents, CI integrations and code review assistants. Forty-four questions have four options and exactly one correct answer. Nine are multiple-response and are marked **(Select TWO)** or **(Select THREE)**; a multiple-response question scores only when every required option is chosen and no other. No partial credit. Answers and worked explanations are in the answer key at the back of the volume; do not consult it until you have finished.
 
 Assume the Claude API on the current model generation unless a question names a specific model or version.
 
@@ -10,14 +10,14 @@ Assume the Claude API on the current model generation unless a question names a 
 
 ## Section 1 — Applications and Integration
 
-**E4.1** A code review service posts a review on every pull request. Each review sends a 180,000-token repository digest that is identical for all PRs in a repository and is cached with a 1-hour breakpoint, plus 12,000 tokens of diff, and produces 3,000 output tokens. The service runs synchronously on Claude Opus 5.5 and handles 2,400 PRs a month at a measured 92% cache hit rate on the digest.
+**E4.1** A code review service caches a digest of the repository and reads it on every review. The digest is regenerated after each merge, and the script lists the files in a different order every time. The hit rate is poor on busy days.
 
-What is the closest monthly cost?
+Which change helps most?
 
--   A. \$345.60
--   B. \$511.49
--   C. \$615.17
--   D. \$1,987.20
+-   A. Put the diff before the digest, so that the diff is cached too.
+-   B. Send the digest as a tool result instead of a cached block.
+-   C. Generate the digest in a fixed order and refresh it on a schedule instead of after every merge.
+-   D. Add a merge counter to the top of the digest, so the cache can recognise the version.
 
 **E4.2** A review assistant returns findings as JSON through `output_config.format`, and the team also enables citations so each finding can point at the source text it came from. Every request now returns 400.
 
@@ -37,14 +37,14 @@ What happens, and what is the correct design?
 -   C. `max_tokens` above the cap is silently clamped, so the file comes back truncated with no error.
 -   D. The extended-output beta raises the synchronous cap to 300,000 tokens, so the caller should add that header.
 
-**E4.4** A repository analysis service wants to load as much of a monorepo as possible into a single request on a current model. It reserves 128,000 tokens for output and measures its system prompt and tool definitions at 14,000 tokens.
+**E4.4** A repository analysis service wants to load as much source code as possible into one request on a model with a 1M-token context window.
 
-How many tokens of source code can it include?
+What must be taken into account when deciding how much code fits?
 
--   A. 858,000
--   B. 872,000
--   C. 986,000
--   D. 1,000,000
+-   A. The system prompt, the tool definitions and the output use the same window.
+-   B. Only the code counts, because output has a separate window of its own.
+-   C. Only the code and the output count, because system prompts are free.
+-   D. The window applies to each file separately, so the total does not matter.
 
 **E4.5** Which TWO statements about structured outputs in a review pipeline are correct? **(Select TWO)**
 
@@ -72,14 +72,14 @@ What is the correct configuration?
 -   C. Remove `budget_tokens`: `thinking` with a token budget returns 400 from the 4.7 generation onward, and reasoning depth is set with `output_config.effort`, not inside `thinking`.
 -   D. Move the `thinking` block into a batch request, where token budgets are still accepted.
 
-**E4.8** A visual-regression step attaches rendered screenshots to a review request. Each screenshot is 1,540 × 868 pixels.
+**E4.8** A visual-regression step sends full-page screenshots at high resolution to check whether one button is still aligned. Hundreds of pages are checked on every run.
 
-How many input tokens does one screenshot contribute?
+What is the most effective way to reduce image tokens?
 
--   A. 1,705
--   B. 1,540
--   C. 3,410
--   D. 1,372
+-   A. Crop each screenshot to the area around the button.
+-   B. Send the screenshots as base64 instead of by URL.
+-   C. Convert the screenshots from PNG to JPEG at the same dimensions.
+-   D. Ask for a shorter answer.
 
 **E4.9** A UI review agent attaches 34 screenshots at 2,560 × 1,440 pixels to a single request.
 
@@ -108,14 +108,14 @@ What is wrong?
 -   C. Each tenant should be given its own breakpoint, up to the limit of four.
 -   D. Putting a per-tenant block ahead of the shared instructions makes every tenant’s prefix unique from the first token; the shared instructions must come first, with the tenant digest after them.
 
-**E4.12** A repository agent on Claude Sonnet 5.5 sends a 90,000-token repository prefix. The relevant rates are \$2.00 per MTok of uncached input, \$2.50 per MTok for a 5-minute cache write, and \$0.10 per MTok for a cache read.
+**E4.12** A repository agent sends the same long prefix on several requests within a few minutes.
 
-From which request onward does caching the prefix cost less than not caching it?
+How much reuse does a 5-minute cache entry need before it pays for itself?
 
--   A. From the second request onward.
--   B. From the twelfth request onward.
--   C. From the twenty-fifth request onward.
--   D. Never, unless the 1-hour TTL is used instead.
+-   A. A single later read is enough, because reads are far cheaper than normal input.
+-   B. At least ten later reads, because a write costs ten times the normal input price.
+-   C. At least one read per minute, or the write is billed again.
+-   D. It never pays for itself; caching only improves latency.
 
 **E4.13** A cost dashboard for a code assistant sums `input_tokens` from every response. The figure it reports is a small fraction of the input volume on the invoice.
 
@@ -144,14 +144,14 @@ How should the service make its Claude calls safe to retry?
 -   C. Enable the tool runner beta, which deduplicates retried tool loops.
 -   D. The Messages API has no idempotency key, so the service must deduplicate on its own side — keyed on the webhook delivery ID — before it calls the API at all.
 
-**E4.16** A nightly job explains every outstanding lint finding in a monorepo: 48,000 findings, 1,400 input tokens and 220 output tokens each, on Claude Haiku 5.5 through the Batches API, with prompts well under the long-context threshold and no caching.
+**E4.16** A nightly job writes a one-paragraph explanation for every open lint finding in a monorepo. The findings are simple, there are tens of thousands of them, and developers read the results the next morning.
 
-What does one night cost?
+Which setup is the best starting point?
 
--   A. \$6.00
--   B. \$12.00
--   C. \$3.36
--   D. \$30.00
+-   A. Claude Haiku 5.5 through the Message Batches API.
+-   B. Claude Fable 5.1 at `max` effort, one request at a time.
+-   C. Claude Opus 5.5 in fast mode, so that the job finishes by midnight.
+-   D. One subagent for each finding, started all at once.
 
 **E4.17** Which TWO of the following cause a request on Claude Opus 5.5 to fail? **(Select TWO)**
 
@@ -184,14 +184,14 @@ What is the strongest objection?
 -   C. Fable 5.1 does not support tool use, so none of these agents can call tools.
 -   D. Fable 5.1’s context window is too small to hold a repository digest.
 
-**E4.20** A code review service handles 9,000 reviews a month. Each review sends 24,000 input tokens and produces 4,000 output tokens, synchronously, with no caching.
+**E4.20** A code review service on Claude Opus 5.5 writes long reviews that repeat the diff, praise good code and finish with a summary. Developers read only the findings.
 
-What does a month cost on Claude Opus 5.5?
+Which change reduces cost and improves the reviews at the same time?
 
--   A. \$1,584
--   B. \$1,224
--   C. \$792
--   D. \$1,152
+-   A. Ask for findings only, because output costs several times more than input.
+-   B. Cut the diff in half, because input tokens cost more than output tokens.
+-   C. Lower `max_tokens` until the summary no longer fits.
+-   D. Ask for the full review twice and keep the better one.
 
 **E4.21** A team sets `output_config.effort` to `"max"` on every request their CI tooling makes, including a step that rewrites a lint message into a single plain sentence. Latency per build rises sharply and costs roughly triple.
 
@@ -210,14 +210,14 @@ What is the right correction?
 -   D. Setting effort explicitly to the model’s own default invalidates the prompt cache.
 -   E. Effort is a hard cap on the number of output tokens.
 
-**E4.23** A repository analysis request on Claude Haiku 5.5 reports `cache_read_input_tokens: 71,200`, `cache_creation_input_tokens: 24,900` and `input_tokens: 6,400`.
+**E4.23** A repository analysis on Claude Haiku 5.5 uses a large cached digest and a small uncached question. The team expected base rates, because the uncached part is tiny. The bill shows the higher long-prompt rates.
 
-What is the total input, and how is the request priced?
+Why?
 
--   A. 102,500 tokens, billed at the standard rate because only `input_tokens` counts toward the threshold.
--   B. 102,500 tokens, with the whole request billed at the long-context rate.
--   C. 6,400 tokens, billed at the standard rate.
--   D. 96,100 tokens, billed at the standard rate.
+-   A. The question was billed as output, because it came after the cached part.
+-   B. Prompt length includes cached tokens, so the request is over the threshold.
+-   C. The higher rates apply to every request that uses caching on Haiku 5.5.
+-   D. The digest was read from another model’s cache, which costs extra.
 
 **E4.24** A team pins `claude-sonnet-5-5` in their CI configuration and asks what warning they will get before that identifier stops working.
 
@@ -237,14 +237,14 @@ Is the assumption correct?
 -   C. No — no model counts cache reads toward ITPM.
 -   D. No — cache reads do not count toward ITPM on Haiku 5.5; Haiku 3.5 is the documented exception. Cache writes and uncached input do count.
 
-**E4.26** A CI integration on Claude Haiku 5.5 runs at the Build tier, with 5,000,000 input tokens per minute and 5,000 requests per minute. Each review reads 120,000 cached tokens, writes 6,000 new cached tokens and sends 2,000 uncached tokens.
+**E4.26** A CI integration on Claude Haiku 5.5 sends one very small request for each changed line. It hits rate limits at busy times, although it uses only a small part of its token limits.
 
-How many reviews per minute can the integration sustain?
+What is happening, and what helps?
 
--   A. 625
--   B. 5,000
--   C. 39
--   D. 2,500
+-   A. The requests-per-minute limit is reached; put several lines into one request.
+-   B. The input-token limit is the one being reached; shorten the prompts further.
+-   C. The output-token limit is the one being reached; lower `max_tokens`.
+-   D. No limit is being reached; the errors come from the CI system.
 
 **E4.27** A team is deciding between synchronous and batch processing for two code-tooling workloads. Which TWO statements are correct? **(Select TWO)**
 
@@ -342,14 +342,14 @@ What explains it, and what should they change?
 -   C. The trigger must be expressed in `tool_uses` rather than `input_tokens`, which is the only supported form.
 -   D. `keep` must be raised above 3, because below that the agent loses the ability to call tools.
 
-**E4.37** A repository agent’s conversation consists of one system block, one user block, and then nine assistant turns, each made up of a run of three `tool_use` blocks followed by a run of three `tool_result` blocks. A cache breakpoint sits on the final `tool_result` run. Remember that a consecutive run of `tool_use` blocks counts as one lookback position, and so does a consecutive run of `tool_result` blocks.
+**E4.37** A repository agent runs many tool calls in parallel, so its history contains long runs of `tool_use` blocks followed by long runs of `tool_result` blocks. An engineer fears that these blocks will quickly exhaust the 20-position cache lookback.
 
-How many lookback positions back must the breakpoint reach to include the system block, counting the breakpoint itself?
+What does the documentation say?
 
--   A. 10
--   B. 19
--   C. 20
--   D. 56
+-   A. Tool blocks are ignored, so only text blocks use the lookback.
+-   B. Every block uses one position, so the fear is justified.
+-   C. A consecutive run of the same kind of tool block counts as one position.
+-   D. Tool blocks cannot be cached, so the lookback stops at the first one.
 
 **E4.38** A code tooling service runs across several model tiers and enables `clear_thinking_20251015` without setting `keep`. Behaviour differs between tiers.
 
@@ -406,14 +406,14 @@ What changed?
 -   C. `StatelessServer`
 -   D. `MCPApp`
 
-**E4.44** A code agent connects nine MCP servers exposing 238 tools, whose definitions total 61,000 tokens. With the tool search tool enabled, a typical turn loads the search tool (180 tokens) plus four discovered tools averaging 260 tokens each.
+**E4.44** A code agent’s `read_file` tool always returns the complete file. The agent usually needs a few functions, and its context fills up with source code it never uses.
 
-What is in the prefix, and what reduction does that represent?
+What is the best change to the tool?
 
--   A. 1,220 tokens, about a 98% reduction.
--   B. 1,220 tokens, about an 80% reduction.
--   C. 1,040 tokens, about a 98% reduction.
--   D. 61,000 tokens and no reduction, because all definitions are still sent on every request.
+-   A. Let the tool take a line range and return only that part of the file.
+-   B. Return the file as an image, because images use no context.
+-   C. Remove the tool and paste the whole repository into the system prompt.
+-   D. Return the file twice, so that the agent can find the right part more easily.
 
 **E4.45** Which TWO statements about forced tool use in a code agent are correct? **(Select TWO)**
 

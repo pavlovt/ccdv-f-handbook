@@ -17,7 +17,7 @@ This volume assumes you have read Volume I and does not repeat it. Where Volume 
 
 ## How the difficulty is pitched
 
-The questions here are harder than the real exam, deliberately. Many require a calculation from figures in the stem. Many present a design that looks reasonable and ask what is wrong with it. In several, every option is a true statement and only one addresses the actual problem.
+The questions here are harder than the real exam, deliberately. Many of the chapter questions require a calculation from figures in the stem; the mock exam does not. Many present a design that looks reasonable and ask what is wrong with it. In several, every option is a true statement and only one addresses the actual problem.
 
 That is the point. An exam you have over-prepared for feels calm; one you have exactly prepared for does not.
 

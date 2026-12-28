@@ -12,12 +12,12 @@ Every scenario in this exam is set inside **Lumenclause**, a multi-tenant B2B Sa
 
 ## Section 1 — Applications and Integration
 
-**E1.1** Lumenclause caches a 40,000-token shared review playbook as the system prompt of its contract-review endpoint, on Claude Sonnet 5.5, with a 5-minute TTL. On a given day the playbook is written to the cache once and read by the remaining 1,199 requests. What is the daily cost of the playbook portion of the prompt alone?
+**E1.1** Lumenclause caches its shared review playbook as the system prompt of the contract-review endpoint. The playbook text has not changed for weeks, and requests arrive every few seconds. Even so, almost every response reports cache writes and almost none reports cache reads. What should the team check first?
 
--   A. \$4.90
--   B. \$4.96
--   C. \$9.69
--   D. \$96.00
+-   A. Whether a value that changes on every request sits in the cached block.
+-   B. Whether the playbook is too long to be cached.
+-   C. Whether the endpoint should use a 1-hour TTL instead of a 5-minute one.
+-   D. Whether `max_tokens` is high enough for the cached content.
 
 **E1.2** Lumenclause serves 300 tenants from one contract-review endpoint. The prompt is laid out as: tool definitions, then a system block holding the 38,000-token shared review playbook, then a first user block holding the tenant’s 2,000-token house style guide, then the contract itself. A single `cache_control` breakpoint sits at the end of the house style guide. Cross-tenant cache hit rates are effectively zero. Which statement identifies the defect?
 
@@ -26,12 +26,12 @@ Every scenario in this exam is set inside **Lumenclause**, a multi-tenant B2B Sa
 -   C. With the only breakpoint placed after the per-tenant style guide, the cached prefix includes tenant-specific content, so no entry can ever be shared between tenants; a second breakpoint is needed immediately after the shared playbook.
 -   D. Changing the tool definitions invalidates the system and message caches in addition to the tool cache.
 
-**E1.3** Lumenclause rasterises scanned invoices at 1,120 × 1,540 pixels per page and sends each page as its own image block. A typical invoice is 8 pages. How many visual tokens does one invoice consume?
+**E1.3** Lumenclause rasterises scanned invoices at a high resolution. An engineer proposes halving both the width and the height of every page image. What is the most accurate description of the effect?
 
--   A. 8,800
--   B. 17,600
--   C. 19,200
--   D. 492,800
+-   A. Image tokens fall by about half, and quality is unaffected.
+-   B. Image tokens fall to about a quarter, but small print may become unreadable.
+-   C. Image tokens stay the same, because every page image has a fixed cost.
+-   D. Image tokens fall only if the file format changes as well.
 
 **E1.4** A nightly compliance-summarisation job submits 60,000 documents as one Message Batches request. The worker that writes results back pairs the *n*-th result line with the *n*-th row of the source manifest. Tenants report summaries attached to the wrong documents. Which statement explains the fault?
 
@@ -63,12 +63,12 @@ Every scenario in this exam is set inside **Lumenclause**, a multi-tenant B2B Sa
 -   C. Downscale every page so that neither dimension exceeds 2,000 pixels.
 -   D. Set `output_config.effort` to `low`.
 
-**E1.8** A document-classification step runs on Claude Haiku 5.5. Each request reads a 94,000-token cached taxonomy from the prompt cache and adds 11,000 tokens of fresh document text, producing 400 output tokens. What does one request cost?
+**E1.8** Lumenclause’s cost report adds up the `input_tokens` field of every response. The total is far below what the invoice shows for input. The endpoint uses prompt caching heavily. What is wrong with the report?
 
--   A. \$0.0022
--   B. \$0.0112
--   C. \$0.0074
--   D. \$0.0560
+-   A. `input_tokens` is an estimate, and the true value is available only in the Console.
+-   B. `input_tokens` leaves out cache reads and cache writes, which have their own fields.
+-   C. `input_tokens` excludes the system prompt, which is billed once per day.
+-   D. `input_tokens` is reported in thousands and must be scaled.
 
 **E1.9** Lumenclause’s API gateway retries on HTTP 500 and 529. Finance finds that some invoices were extracted twice and billed twice to the tenant. An engineer proposes sending an idempotency key with each request. Which statement is the correct response?
 
@@ -106,12 +106,12 @@ Every scenario in this exam is set inside **Lumenclause**, a multi-tenant B2B Sa
 -   C. Assistant-message prefill returns a 400 on Claude 4.6 and later models; the shape constraint belongs in `output_config.format` instead.
 -   D. `temperature` must be set to 0 so that the JSON is deterministic.
 
-**E1.14** Lumenclause runs 20,000 compliance summaries each night through the Message Batches API on Claude Opus 5.5. Each request reads a 30,000-token shared regulation corpus from the prompt cache, adds 4,000 unique tokens, and produces 1,200 output tokens. Exactly one request per night writes the corpus to the cache with a 5-minute TTL; the other 19,999 read it. What is the approximate nightly cost?
+**E1.14** Lumenclause runs its nightly compliance summaries through the Message Batches API, and every request reads a shared regulation corpus from the prompt cache. How do the batch discount and prompt caching combine?
 
--   A. \$520
--   B. \$920
--   C. \$1,600
--   D. \$460
+-   A. Only the larger of the two discounts is applied to each request.
+-   B. The batch discount covers output only, because cached input is already discounted.
+-   C. Caching is ignored inside a batch, so the corpus is billed as fresh input.
+-   D. The batch discount applies to cache reads and writes too, so both savings are kept.
 
 **E1.15** To “keep the model consistent,” Lumenclause stores every extraction a tenant has ever had and replays the full history as conversation turns ahead of each new document. Latency and cost climb steadily and accuracy does not improve. Which statement identifies the defect?
 
@@ -147,12 +147,12 @@ Every scenario in this exam is set inside **Lumenclause**, a multi-tenant B2B Sa
 
 ## Section 2 — Model Selection and Optimization
 
-**E1.19** Lumenclause’s clause-summarisation endpoint consumes 2,400,000 input tokens and produces 300,000 output tokens per day. How much more does a day cost on Claude Opus 5.5 than on Claude Sonnet 5.5?
+**E1.19** Lumenclause wants to move its clause-summarisation endpoint from Claude Opus 5.5 to Claude Sonnet 5.5, because Sonnet’s token prices are lower. What should happen before the switch?
 
--   A. \$4.80
--   B. \$6.00
--   C. \$15.60
--   D. \$7.80
+-   A. Nothing: models of the same generation give the same quality.
+-   B. The prompt should be cut in half, because Sonnet 5.5 has a smaller context window.
+-   C. The team should wait for a dated model ID, because dateless IDs change without notice.
+-   D. Both models should be tested on Lumenclause’s own documents, with effort set explicitly.
 
 **E1.20** Reviewers find that ambiguous indemnity clauses are summarised too shallowly on Claude Opus 5.5. The team wants the model to reason harder on those documents. Which change does that?
 
@@ -161,12 +161,12 @@ Every scenario in this exam is set inside **Lumenclause**, a multi-tenant B2B Sa
 -   C. Raise `temperature` to 1.0.
 -   D. Set `output_config.effort` to `low` and raise `max_tokens`.
 
-**E1.21** A triage classifier on Claude Haiku 5.5 reads a 72,000-token cached taxonomy on every request. The team wants to stay on Haiku 5.5’s base rates. What is the largest amount of additional document text a request can carry and still be billed at base rates?
+**E1.21** A triage classifier on Claude Haiku 5.5 reads a large cached taxonomy on every request and adds the document text. The taxonomy grows each quarter. Suddenly some requests cost several times more than others of similar length. What is the most likely cause?
 
--   A. 26,000 tokens
--   B. 28,000 tokens
--   C. 72,000 tokens
--   D. 100,000 tokens
+-   A. The taxonomy has become too large to cache, so it is billed as output.
+-   B. Some prompts now exceed 100,000 tokens in total, cached tokens included.
+-   C. Haiku 5.5 charges more for each document after a daily quota.
+-   D. The model raises its own effort level for longer taxonomies.
 
 **E1.22 (Select TWO)** Lumenclause is evaluating Claude Fable 5.1 against Claude Opus 5.5 for its hardest contract-interpretation work. Which TWO statements are correct?
 
@@ -183,12 +183,12 @@ Every scenario in this exam is set inside **Lumenclause**, a multi-tenant B2B Sa
 -   C. Routing all traffic to the most expensive model in order to serve a 3% minority pays roughly 100 times Haiku 5.5’s input rate on the other 97%; a cheap first pass that escalates on low confidence reaches the same outcome for far less.
 -   D. Fable 5.1’s default effort is `high`.
 
-**E1.24** A pipeline on Claude Sonnet 5.5 alternates `output_config.effort` between `medium` for standard invoices and `high` for flagged ones, request by request, while sharing a 50,000-token cached prefix. It handles 600 requests an hour, strictly alternating, with a 5-minute TTL. What does the prefix cost per hour?
+**E1.24** A pipeline on Claude Sonnet 5.5 sends standard invoices at `medium` effort and flagged ones at `high`, in the order they arrive. All requests share a large cached prefix, but the cache is hardly ever read. Which change fixes this without losing the two effort levels?
 
--   A. \$3.12
--   B. \$6.00
--   C. \$37.50
--   D. \$75.00
+-   A. Move the breakpoint to the end of the invoice text.
+-   B. Raise the TTL to one hour and keep the current order.
+-   C. Send the effort level as text in the system prompt as well.
+-   D. Process the invoices in two groups, one for each effort level.
 
 **E1.25** An engineer sets `temperature: 0.2` on Claude Sonnet 5.5 to make extraction more deterministic. The request returns a 400. Which statement explains it?
 
@@ -205,12 +205,12 @@ Every scenario in this exam is set inside **Lumenclause**, a multi-tenant B2B Sa
 -   D. Set `max_tokens` to 128,000 so that responses are never truncated.
 -   E. Add a second cache breakpoint inside each document’s unique text.
 
-**E1.27** A 60,000-token prefix on Claude Opus 5.5 is used in bursts: 48 bursts a day, 9 requests per burst, the bursts 30 minutes apart. Compare the daily cost of the prefix under a 5-minute TTL, where the entry has expired between bursts, against a 1-hour TTL, where reads keep refreshing a single entry all day. Which is cheaper, and by roughly how much?
+**E1.27** A large prefix on Claude Opus 5.5 is used in short bursts of requests. The bursts start about 30 minutes apart, all day long. Which cache TTL is the better choice, and why?
 
--   A. The 5-minute TTL, by about \$13.36.
--   B. The 1-hour TTL, by about \$13.36.
--   C. The 1-hour TTL, by about \$0.18.
--   D. Neither; the two cost the same.
+-   A. Five minutes, because the write is cheaper and the entry survives until the next burst.
+-   B. One hour, because the entry outlives the gap between bursts, and each burst’s reads refresh it.
+-   C. Five minutes, because a 1-hour entry cannot be read more than once.
+-   D. It makes no difference, because reads cost the same under both.
 
 ------------------------------------------------------------------------
 
@@ -223,12 +223,12 @@ Every scenario in this exam is set inside **Lumenclause**, a multi-tenant B2B Sa
 -   C. Four tool-use turns; the final text-only response is not counted against the limit.
 -   D. Four subagent invocations.
 
-**E1.29** A data-room review agent runs with `max_budget_usd = 2.00`. After turn 7 the client-side estimate stands at \$1.84. Turn 8’s response costs \$0.47, and two background subagents each spend a further \$0.12 before they are stopped. What total and result subtype does the query end with?
+**E1.29** A data-room review agent runs with `max_budget_usd` set. A single long response pushes the spend past the limit while two background subagents are still working. What does the run do?
 
--   A. \$2.00, `error_max_budget_usd`
--   B. \$2.31, `error_max_turns`
--   C. \$1.84, `success`
--   D. \$2.55, `error_max_budget_usd`
+-   A. It cancels the response before it is billed and returns `success`.
+-   B. It continues until `max_turns` is reached, because the budget is only advisory.
+-   C. It stops at exactly the budget, and the extra tokens are not billed.
+-   D. It ends with `error_max_budget_usd`, having spent somewhat more than the limit.
 
 **E1.30** An orchestrator agent spawns a subagent with the prompt “read the contract at the path we discussed and list its termination triggers.” The subagent reports that it cannot find the file. Which statement explains why?
 
@@ -326,19 +326,19 @@ Every scenario in this exam is set inside **Lumenclause**, a multi-tenant B2B Sa
 
 ## Section 5 — Tools and MCPs
 
-**E1.42** Lumenclause changes `tool_choice` from `auto` to `any` on a Claude Sonnet 5.5 endpoint that supplies tools. How does the tool-use system prompt overhead change?
+**E1.42** Lumenclause’s review agent has two tools: `search_clauses`, which looks inside the current contract, and `search_precedents`, which looks through past contracts. Each is described only as “Searches documents.” The agent often calls the wrong one. What should the team change first?
 
--   A. From 286 tokens to 354 tokens.
--   B. From 286 tokens to 406 tokens.
--   C. From 406 tokens to 286 tokens.
--   D. It does not change.
+-   A. The effort level, so that the agent thinks longer before each call.
+-   B. The descriptions, so that each says what the tool searches and when to use it.
+-   C. The order of the tools, because the first one in the list is preferred.
+-   D. The model, because tool choice depends only on model size.
 
-**E1.43** A Claude Sonnet 5.5 endpoint serves 900,000 requests a month, each supplying tools with `tool_choice: auto`. What does the tool-use system prompt overhead alone cost per month?
+**E1.43** Lumenclause attaches the same set of tool definitions to every request, including a high-volume summary endpoint that never calls a tool. What is the consequence for the summary endpoint?
 
--   A. \$257.40
--   B. \$51.48
--   C. \$514.80
--   D. \$730.80
+-   A. None, because tool definitions are billed only when a tool is called.
+-   B. The requests are rejected, because unused tools are not allowed.
+-   C. It pays for the definitions on every request, so they should be removed.
+-   D. It pays for the definitions once per day, when they are first registered.
 
 **E1.44** To guarantee that the extraction tool is always called, an engineer sets `tool_choice: {"type": "tool", "name": "extract_invoice"}` on Claude Opus 5.5. The request returns a 400. Which statement explains it and gives the supported alternative?
 

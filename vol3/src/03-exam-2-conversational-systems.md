@@ -42,8 +42,8 @@ Every scenario in this exam is set inside **Trellishelp**, a customer-support pl
 
 **E2.5 (Select TWO)** Which TWO changes reduce per-turn input cost in a long support conversation without losing the facts the assistant needs?
 
--   A. Summarise turns older than a threshold into a compact state block and drop the raw history those turns occupied.
--   B. Cache the stable prefix — system prompt, tool definitions and the customer’s account profile — with a 1-hour TTL.
+-   A. Summarise older turns into a compact state block and drop the originals.
+-   B. Cache the stable prefix, account profile included, with a 1-hour TTL.
 -   C. Send `max_tokens: 0` on every turn to pre-warm the cache.
 -   D. Move the account profile to the end of the prompt, after the transcript.
 -   E. Raise `output_config.effort` to `xhigh`.
@@ -122,8 +122,8 @@ Every scenario in this exam is set inside **Trellishelp**, a customer-support pl
 
 **E2.16 (Select TWO)** Which TWO statements about the minimum cacheable prefix are correct?
 
--   A. On Opus 5.5, Sonnet 5.5 and Haiku 5.5 the minimum cacheable prefix is 512 tokens.
--   B. A prefix below the minimum is simply processed without caching, and no error is returned.
+-   A. On Opus, Sonnet and Haiku 5.5 the minimum is 512 tokens.
+-   B. A prefix below the minimum is processed without caching and without an error.
 -   C. Claude Opus 4.6 shares the same 512-token minimum.
 -   D. The minimum applies to each breakpoint’s own block rather than to the prefix up to it.
 -   E. A prefix below the minimum returns a 400.
@@ -191,8 +191,8 @@ Every scenario in this exam is set inside **Trellishelp**, a customer-support pl
 
 **E2.25 (Select TWO)** Which TWO changes cut cost on a high-volume support assistant without lowering answer quality?
 
--   A. Hold `output_config.effort` constant for the life of each cached conversation.
--   B. Run the nightly conversation-quality scoring job through the Message Batches API.
+-   A. Hold `output_config.effort` constant within each cached conversation.
+-   B. Run the nightly quality scoring through the Batches API.
 -   C. Raise a prefix that is read once a day from a 5-minute to a 1-hour TTL.
 -   D. Add a cache breakpoint inside each user message.
 -   E. Set `tool_choice` to `any` so the model always calls a tool.
@@ -231,8 +231,8 @@ Every scenario in this exam is set inside **Trellishelp**, a customer-support pl
 
 **E2.30 (Select TWO)** Which TWO does a non-fork subagent receive in its starting context?
 
--   A. Its own system prompt and the Agent tool’s prompt string.
--   B. The main session’s extended thinking configuration.
+-   A. Its own system prompt and the Agent tool’s prompt.
+-   B. The main session’s extended thinking settings.
 -   C. The parent’s conversation history and tool results.
 -   D. The parent’s system prompt.
 -   E. All of the parent’s preloaded skill content.
@@ -253,8 +253,8 @@ Every scenario in this exam is set inside **Trellishelp**, a customer-support pl
 
 **E2.33 (Select TWO)** Which TWO statements about combining context-editing strategies are correct?
 
--   A. `clear_thinking_20251015` must be listed first in the `edits` array.
--   B. `clear_tool_uses_20250919` defaults to keeping the 3 most recent tool uses.
+-   A. `clear_thinking_20251015` must be listed first in `edits`.
+-   B. `clear_tool_uses_20250919` keeps the 3 most recent tool uses.
 -   C. The two strategies cannot be combined in one request.
 -   D. The default trigger for tool-use clearing is 50,000 input tokens.
 -   E. Clearing thinking blocks also clears the tool definitions.
@@ -293,9 +293,9 @@ Every scenario in this exam is set inside **Trellishelp**, a customer-support pl
 
 **E2.38 (Select THREE)** Which THREE statements about caching a conversational prompt are correct?
 
--   A. Invalidation runs in the hierarchy tools → system → messages.
--   B. Changing `tool_choice` invalidates the messages cache only.
--   C. A 5-minute entry’s TTL refreshes each time the entry is read.
+-   A. Invalidation runs tools → system → messages.
+-   B. Changing `tool_choice` invalidates only the messages cache.
+-   C. Each read refreshes the 5-minute TTL.
 -   D. Adding an image to a turn invalidates the tools cache.
 -   E. Cache reads are free on all current models.
 -   F. The 1-hour TTL write multiplier is 1.25x.

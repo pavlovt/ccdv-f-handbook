@@ -39,9 +39,9 @@
 **E9.5** A knowledge assistant layers its prompt as (1) tool definitions, (2) a 40,000-token policy handbook, (3) a 90,000-token runbook corpus, (4) rotating per-user retrieval. Which **TWO** statements correctly constrain how prompt-cache breakpoints can be used here? **(Select TWO)**
 
 -   A. Breakpoints may be placed only in the system prompt, not on tool definitions or on message content.
--   B. At most four cache breakpoints may be set on a request, so layers 1 through 3 can each carry one with one to spare.
+-   B. At most four cache breakpoints may be set on one request, which covers layers 1 to 3.
 -   C. Changing the tool definitions invalidates only the tools segment, leaving the handbook and corpus caches intact.
--   D. Cache lookup walks back at most 20 content blocks from a breakpoint, so a prefix split into many small blocks may not be matched.
+-   D. Cache lookup walks back at most 20 content blocks from a breakpoint.
 -   E. Each cache breakpoint must cover at least 5,000 tokens on current models.
 
 **E9.6** A knowledge assistant runs long sessions. Its system prompt, tools and cached corpus never change in size, yet after many turns the requests no longer fit in the context window. Which part should the design control?
@@ -174,9 +174,9 @@
 
 -   A. Lower `temperature` so the model generates shorter answers.
 -   B. Set `max_tokens: 0` on requests that only need a retrieval lookup.
--   C. Move the stable corpus behind a cache breakpoint and keep the per-user retrieval after it.
+-   C. Cache the stable corpus and put the per-user retrieval after it.
 -   D. Prefill the assistant turn with the expected answer prefix so generation is shorter.
--   E. Route everything that does not need an interactive answer through the Message Batches API, whose 50% discount stacks with caching.
+-   E. Send the non-interactive work through the Message Batches API.
 
 **E9.24** A team compares models for reading a large cached corpus. It ranks them by their cache-read multiplier and chooses the model with the lowest one. Why can this ranking mislead?
 
@@ -241,9 +241,9 @@
 **E9.32** Which **TWO** statements about context management on a long-running knowledge agent are correct? **(Select TWO)**
 
 -   A. Context editing rewrites the cached prefix in place, so the prompt cache survives the edit intact.
--   B. When `clear_thinking_20251015` and `clear_tool_uses_20250919` are both enabled, thinking blocks are cleared first.
+-   B. When both clearing strategies are enabled, thinking blocks are cleared first.
 -   C. `clear_tool_uses_20250919` clears tool *definitions* as well as tool results.
--   D. The memory tool (`memory_20250818`) lets the agent write durable notes outside the context window, so conclusions survive the clearing of the tool results they were drawn from.
+-   D. The memory tool keeps notes outside the context, so they survive clearing.
 -   E. Context editing cannot be combined with prompt caching.
 
 **E9.33** A workflow starts one subagent for each of 140 wiki sections and leaves the concurrency setting at its default. An engineer expects the whole job to take as long as one section. What should the engineer expect instead?
@@ -255,10 +255,10 @@
 
 **E9.34** An agent answers a multi-part onboarding question by issuing a fresh retrieval call for each sub-question, frequently pulling back the same three runbooks. Over 11 turns the context reaches 400,000 tokens and answers begin to contradict earlier ones. Which **TWO** changes address the actual problem? **(Select TWO)**
 
--   A. Deduplicate inside the retrieval tool, returning only sections not already present in the conversation.
+-   A. Make the retrieval tool skip sections already present in the conversation.
 -   B. Raise `max_turns` so the agent has room to reconcile the contradictions itself.
 -   C. Set `tool_choice: "any"` so the agent is forced to re-retrieve before every sub-answer.
--   D. Enable `clear_tool_uses_20250919` so older tool results are cleared past the trigger, and give the agent the memory tool so its conclusions survive that clearing.
+-   D. Clear older tool results, and keep the conclusions with the memory tool.
 -   E. Move to Haiku 5.5 so that carrying a 400,000-token context is cheaper.
 
 **E9.35** The onboarding assistant should remember across sessions which runbooks a given new hire has already been walked through. What is the right mechanism?
@@ -296,10 +296,10 @@
 **E9.39** Which **TWO** measures most directly reduce ungrounded answers in a wiki assistant? **(Select TWO)**
 
 -   A. Instruct the model to be concise.
--   B. Instruct the model to answer only from the supplied documents and to state explicitly when the documents do not contain the answer.
+-   B. Tell the model to answer only from the documents, or to say they lack it.
 -   C. Raise `max_tokens` so answers are never truncated part-way through a citation.
 -   D. Add “do not hallucinate” to the system prompt.
--   E. Enable citations on the document blocks so each claim is tied to a span the application can verify.
+-   E. Enable citations on the document blocks.
 
 **E9.40** A team adds a line reading `Today is {date}` to the system prompt and expects the model to start flagging stale runbooks. It does not. What is the correct diagnosis?
 
@@ -349,9 +349,9 @@
 
 **E9.46** Which **TWO** statements about prompt caching and tool definitions are correct for a wiki assistant? **(Select TWO)**
 
--   A. Tool definitions sit at the top of the invalidation hierarchy: changing them invalidates the system-prompt and message caches below them.
+-   A. Changing the tool definitions also invalidates the system and message caches.
 -   B. Reordering the entries in the `tools` array has no effect on the cache.
--   C. Adding a tool to support a new wiki space re-writes the entire cached prefix, which is a reason to batch tool changes into scheduled releases rather than shipping them continuously.
+-   C. Adding one tool re-writes the entire cached prefix.
 -   D. Tool definitions cannot carry a cache breakpoint.
 -   E. Tool results are excluded from the cached prefix by design.
 
@@ -376,9 +376,9 @@
 **E9.49** Which **TWO** belong in an access-scoped retrieval design? **(Select TWO)**
 
 -   A. Pass the user’s entitlement list into the system prompt so the model can apply it while reading.
--   B. Resolve the caller’s entitlements server-side from an authenticated session and pass them into the retrieval query as a filter, never accepting a scope asserted by the client.
+-   B. Resolve entitlements on the server from the session, and filter the retrieval query by them.
 -   C. Log every retrieved chunk so that unauthorised disclosures can be identified afterwards.
--   D. Keep tenant or clearance partitions in separate Files API workspaces, since files are workspace-scoped and any key with workspace access can read any file in that workspace.
+-   D. Keep partitions in separate Files API workspaces, because files are workspace-scoped.
 -   E. Hash document identifiers so that an identifier the user is not entitled to cannot be guessed.
 
 **E9.50** A knowledge platform keeps every department’s uploaded exports in a single Files API workspace. What is the correct isolation design?

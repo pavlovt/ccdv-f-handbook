@@ -54,9 +54,9 @@
 
 -   A. A `.docx` file may be referenced directly from a `document` block by its `file_id`.
 -   B. An image `file_id` placed in a `document` block is accepted and converted automatically.
--   C. A PDF `file_id` belongs in a `document` block, while a PNG `file_id` belongs in an `image` block.
+-   C. A PDF belongs in a `document` block, and a PNG belongs in an `image` block.
 -   D. A `.csv` must be converted to PDF before it can be referenced at all.
--   E. A `.txt` or `.md` file uploaded with MIME type `text/plain` can be referenced from a `document` block.
+-   E. A `.txt` file uploaded as `text/plain` can be used in a `document` block.
 
 **E10.8** A request contains page images as base64. The image files together are just under the 32 MB request limit, yet the request is rejected as too large. Why, and what is the best fix?
 
@@ -102,12 +102,12 @@
 
 **E10.14** Which **THREE** statements are true of the Message Batches API as used for a scanned-archive job? **(Select THREE)**
 
--   A. Results are returned in arbitrary order, and `custom_id` is the only reliable key for joining a result back to its page.
+-   A. Results arrive in arbitrary order and must be joined by `custom_id`.
 -   B. `speed` may be set on individual requests to prioritise urgent pages within a batch.
--   C. A base64-encoded PDF `document` block may be sent inside a batch request.
+-   C. A base64-encoded PDF may be sent inside a batch request.
 -   D. A batch does not expire while its results remain unread.
 -   E. The batch discount applies to text tokens but not to visual tokens.
--   F. The 50% discount stacks with prompt caching on a shared cached preamble.
+-   F. The 50% discount stacks with prompt caching.
 
 **E10.15** A policy manual is sent as a PDF at the start of every request, followed by a different scanned form each time. The manual rarely changes. How can the team avoid paying the full price for the manual on every request?
 
@@ -135,7 +135,7 @@
 -   A. Maximum file size is 100 MB; a larger file returns 413.
 -   B. Maximum file size is 500 MB; a larger file returns 413.
 -   C. Total storage is 100 GB per organisation.
--   D. Total storage is 1 TB per organisation, and an upload that would exceed it returns 400.
+-   D. Total storage is 1 TB per organisation.
 -   E. There is no rate limit on file operations.
 
 ------------------------------------------------------------------------
@@ -172,10 +172,10 @@
 
 **E10.23** Which **TWO** changes genuinely reduce the cost of a high-volume page-image pipeline? **(Select TWO)**
 
--   A. Downsample page images to the smallest resolution at which the extraction evals still pass, since visual tokens scale with pixel area.
+-   A. Downsample the page images as far as the extraction evals still allow.
 -   B. Send images as base64 rather than by `file_id`, because inline content is not billed as input.
 -   C. Set `"oversized_image": "error"` so that oversized images are rejected rather than billed.
--   D. Put the shared instruction preamble and any fixed reference pages behind a cache breakpoint, and route the overnight volume through the Batches API.
+-   D. Cache the shared preamble, and send the overnight volume through the Batches API.
 -   E. Convert multi-page PDFs to animated GIFs so that only the first frame is billed.
 
 **E10.24** Two models score almost the same average accuracy on a set of scanned pages. Only a small part of the set is handwritten, but handwritten pages cause most of the complaints. What should the team do before choosing a model?
@@ -242,9 +242,9 @@
 
 -   A. `clear_tool_uses_20250919` clears tool definitions along with tool results.
 -   B. Context editing and prompt caching cannot be used together.
--   C. When `clear_thinking_20251015` is also enabled, thinking blocks are cleared before tool results.
+-   C. When both clearing strategies are enabled, thinking blocks go first.
 -   D. Image blocks that have been cleared still count toward the more-than-20-images dimension rule.
--   E. The memory tool (`memory_20250818`) gives the agent a store outside the context window, so extracted field values survive the clearing of the page images they were read from.
+-   E. The memory tool keeps extracted values after their page images are cleared.
 
 **E10.33** An archive pipeline spawns an orchestrator, which spawns a per-volume agent, which spawns a per-page agent, which spawns a per-table agent, which spawns a per-cell agent. The per-cell agent never runs. Why?
 
@@ -256,9 +256,9 @@
 **E10.34** A design spawns one subagent per page across a 900-page archive. Each subagent uploads its page to the Files API and returns a JSON object of extracted fields. Which **TWO** are real problems with this design? **(Select TWO)**
 
 -   A. The Files API cannot hold 900 files.
--   B. Nothing joins the results: subagent outputs arrive in completion order and no per-page identifier is carried through, so an extraction cannot be matched back to the page it came from.
+-   B. Results cannot be matched to pages, because no identifier is carried through.
 -   C. Subagents are not permitted to call the Files API.
--   D. 900 uploads against a roughly 500-request-per-minute file-operation limit, driven at the default concurrency of 20, will throttle — and the fan-out is the wrong shape regardless: a uniform, asynchronous, high-volume workload is exactly what the Batches API exists for, at half the price.
+-   D. The uploads will hit the file-operation rate limit; the Batches API suits this work better.
 -   E. Page images must be kept under 2,000 px because the archive as a whole exceeds 20 images.
 
 **E10.35** A multi-session cataloguing project needs the agent to remember which archive volumes it has already processed and the field schema it settled on. What is the right mechanism?
@@ -350,10 +350,10 @@
 **E10.46** Which **TWO** statements about oversized images are correct? **(Select TWO)**
 
 -   A. Oversized images returned in a `tool_result` are silently downscaled like any other image.
--   B. Screenshots and zoom images returned to the computer-use and browser-use tools are not downscaled, and the API rejects an oversized `tool_result` image with a validation error — so the application must resize before returning it.
+-   B. An oversized computer-use screenshot in a `tool_result` is rejected, not downscaled.
 -   C. The `transformations` field is used to request a higher resolution tier for an image.
 -   D. Images above 8,000 px on a side are downscaled to fit, like any other oversized image.
--   E. Setting `"oversized_image": "error"` makes the API reject an oversized image rather than downscale it, which is useful when silent downscaling would make small print illegible without anyone noticing.
+-   E. Setting `"oversized_image": "error"` makes the API reject the image instead of downscaling it.
 
 ------------------------------------------------------------------------
 
@@ -377,8 +377,8 @@
 
 -   A. Instruct the model not to transcribe personal data, which is sufficient to keep it out of the extraction output.
 -   B. Ask the model to identify the people appearing in scanned photographs so the records can be indexed by name.
--   C. Treat a transcription as an estimate rather than a record: the documentation states that counting is approximate and that low-quality, rotated or very small images produce errors, so high-stakes fields need verification or human review.
--   D. Redact or exclude sensitive regions before upload rather than after extraction, and remove uploaded scans with an explicit `DELETE` rather than relying on `expires_in_seconds`, which is not a guaranteed-deletion control.
+-   C. Treat a transcription as an estimate, and have a person verify high-stakes fields, because poor scans cause errors.
+-   D. Redact sensitive regions before upload, and remove uploaded scans with an explicit `DELETE`.
 -   E. Use the model to decide whether a scan is an AI-generated forgery before accepting it into the archive.
 
 **E10.50** Which statement correctly reflects the documented limitations of image understanding?

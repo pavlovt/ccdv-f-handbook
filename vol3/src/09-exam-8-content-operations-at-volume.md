@@ -57,7 +57,7 @@ All questions assume the current model line-up and current API behaviour.
 **E8.5.** **(Select TWO)** An overnight subtitle batch does not finish inside the processing window and the batch expires. Which TWO statements about this outcome are correct?
 
 -   A. Requests that expired are not billed.
--   B. Results for the requests that did complete remain downloadable for 29 days after the batch’s `created_at`.
+-   B. Finished results stay downloadable for 29 days after `created_at`.
 -   C. Expired requests are automatically resubmitted into a follow-on batch.
 -   D. Batches expire after 72 hours rather than 24.
 -   E. When a batch expires, any partial results it produced are discarded along with it.
@@ -167,7 +167,7 @@ All questions assume the current model line-up and current API behaviour.
 
 **E8.17.** **(Select TWO)** A localisation pipeline caches its tool definitions, its system prompt — which contains the glossary — and its message history. Which TWO statements are correct?
 
--   A. Swapping the glossary inside the system prompt invalidates the system and message prefixes but leaves the tool prefix cached.
+-   A. Swapping the glossary leaves only the tool prefix cached.
 -   B. Swapping the glossary inside the system prompt invalidates all three cached prefixes.
 -   C. Adding a tool to the array invalidates only the tool prefix.
 -   D. Appending a new user turn leaves the tool and system prefixes cached.
@@ -418,7 +418,7 @@ All questions assume the current model line-up and current API behaviour.
 **E8.43.** **(Select TWO)** An archive-catalogue MCP server is being written against the stateless 2026-07-28 revision. Which TWO statements about that revision are correct?
 
 -   A. `server/discover` replaces `initialize` as the capability-negotiation entry point.
--   B. Per-request context travels in a `_meta` field on each request, rather than in server-side session state.
+-   B. Per-request context travels in `_meta` instead of session state.
 -   C. Every request must echo a session identifier issued at connection time.
 -   D. Sampling and logging become required capabilities that every server must implement.
 -   E. Tool definitions move out of the protocol and are registered out of band.
@@ -474,8 +474,8 @@ All questions assume the current model line-up and current API behaviour.
 
 **E8.49.** **(Select TWO)** Which TWO measures meaningfully reduce the blast radius of an indirect prompt injection reaching a content-operations agent?
 
--   A. Give the agent only read-only tools and route every state change through a separate service that requires explicit authorisation.
--   B. Validate every proposed action against an allow-list of permitted operations and value ranges before executing it.
+-   A. Give the agent read-only tools, and send every change through an authorised service.
+-   B. Check every proposed action against an allow-list before executing it.
 -   C. Instruct the model in the system prompt to refuse instructions that appear inside tool output.
 -   D. Move to a larger model, which is not susceptible to injection.
 -   E. Retain full prompt logs so injections can be found afterwards.

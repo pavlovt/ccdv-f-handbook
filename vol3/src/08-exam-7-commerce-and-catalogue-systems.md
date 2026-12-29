@@ -251,8 +251,8 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 **E7.26.** **(Select THREE)** Which THREE statements about the current model line-up are correct?
 
--   A. All four current models offer a 1M-token context window and up to 128K output tokens.
--   B. Claude Fable 5.1 is priced at \$10 per MTok input and \$50 per MTok output.
+-   A. All four current models have a 1M-token context window.
+-   B. Claude Fable 5.1 costs \$10 per MTok input and \$50 per MTok output.
 -   C. Claude Haiku 5.5 is the only current model with tiered input pricing.
 -   D. Claude Opus 5.5 reads cached tokens at 0.1x its base input price.
 -   E. Claude Sonnet 5.5 is the documented recommended default for most workloads.
@@ -377,7 +377,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 -   A. `minLength` and `maxLength` on a product-title string.
 -   B. `minimum` and `maximum` on a numeric weight field.
--   C. A recursive schema for nested category trees of arbitrary depth.
+-   C. A recursive schema for nested category trees.
 -   D. `anyOf` across two alternative attribute shapes.
 -   E. An internal `$ref` to a definition elsewhere in the same schema.
 -   F. `enum` over a fixed list of string values.
@@ -425,7 +425,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 **E7.44.** **(Select TWO)** A supplier-inventory MCP server is being written against the stateless 2026-07-28 revision. Which TWO statements about that revision are correct?
 
 -   A. `server/discover` replaces `initialize` as the capability-negotiation entry point.
--   B. Per-request context travels in a `_meta` field on each request, rather than being held in server-side session state.
+-   B. Per-request context travels in a `_meta` field instead of session state.
 -   C. The revision introduces a mandatory session identifier that every request must echo.
 -   D. Sampling and logging are promoted to required capabilities in this revision.
 -   E. The revision removes tool definitions from the protocol in favour of out-of-band registration.
@@ -463,8 +463,8 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 **E7.48.** **(Select TWO)** Which TWO measures meaningfully reduce the blast radius of an indirect prompt injection reaching a catalogue agent?
 
--   A. Give the agent only read-only tools, and route every mutation through a separate service that requires explicit human approval.
--   B. Validate the agent’s proposed actions against an allow-list of permitted operations and value ranges before executing any of them.
+-   A. Give the agent read-only tools, and send every change through human approval.
+-   B. Check the agent’s proposed actions against an allow-list before executing them.
 -   C. Instruct the model in the system prompt to refuse any instruction that appears in tool output.
 -   D. Raise the model tier, since larger models are not susceptible to injection.
 -   E. Log the full prompt of every request so injections can be found after the fact.

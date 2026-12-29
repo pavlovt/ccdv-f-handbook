@@ -37,8 +37,8 @@ Which change lowers the cost without changing the model?
 
 **E5.4.** (Select TWO) A payments team is building an Agent SDK workflow in which any transfer above a threshold must be approved by a named reviewer before it executes. Which two statements about implementing that gate are correct?
 
--   **A.** A `canUseTool` callback that returns `permissionDecision: "defer"` ends the turn with `stop_reason: "tool_deferred"`, so the application can hold the pending call, obtain the reviewer’s decision out of band, and resume.
--   **B.** A tool approved by a bare `allowedTools` entry, or by `bypassPermissions` mode, never reaches `canUseTool`, so a gate that lives only in the callback is silently bypassed for those tools; a `PreToolUse` hook runs before every other step and is the right place for a check that must always run.
+-   **A.** A `canUseTool` callback that returns `permissionDecision: "defer"` ends the turn, so the call can wait for the reviewer.
+-   **B.** A bare `allowedTools` entry or `bypassPermissions` skips `canUseTool`, so a check that must always run belongs in a `PreToolUse` hook.
 -   **C.** Setting `permissionMode: "dontAsk"` defers calls that would otherwise prompt, which is the recommended way to queue them for review.
 -   **D.** A `PreToolUse` hook that returns `allow` short-circuits the deny and ask rules, so the reviewer’s approval can be expressed as a hook allow.
 -   **E.** `max_turns` bounds the number of tool calls an agent can make, so setting it to 1 is equivalent to requiring approval for each call.
@@ -99,9 +99,9 @@ What is wrong?
 
 **E5.11.** (Select THREE) A team is investigating why a long-lived cached prefix on a prior-authorisation service misses intermittently. Which three statements are correct?
 
--   **A.** Sending `diagnostics.previous_message_id` on a request asks the API to compare it with that earlier message and report `diagnostics.cache_miss_reason`.
--   **B.** `cache_miss_reason` takes values including `model_changed`, `system_changed`, `tools_changed`, `messages_changed`, `previous_message_not_found` and `unavailable`.
--   **C.** The invalidation hierarchy runs tools → system → messages, so a change to the tool definitions invalidates the system and message caches as well.
+-   **A.** Sending `diagnostics.previous_message_id` asks the API to compare the request with that earlier message.
+-   **B.** `cache_miss_reason` can name the level that changed, for example `tools_changed` or `system_changed`.
+-   **C.** A change to the tool definitions invalidates the system and message caches as well.
 -   **D.** `cache_read_input_tokens` of 0 establishes that the prefix was shorter than the model’s minimum cacheable length.
 -   **E.** The diagnostics response reports the index of the first content block at which the two prefixes diverged.
 -   **F.** A `cache_miss_reason` of `unavailable` means the entry’s TTL elapsed before the request arrived.
@@ -153,8 +153,8 @@ Which Usage and Cost API grouping dimension answers the question?
 
 **E5.17.** (Select TWO) A validated clinical-decision-support workflow must not change model behaviour without a revalidation cycle. The configuration pins `model: "claude-opus-5-5"`. Which two statements are correct?
 
--   **A.** Dateless model IDs on 4.6 and later are fixed snapshots rather than moving aliases, so this configuration already pins a single, stable set of weights.
--   **B.** Anthropic commits to a minimum of 60 days’ notice before a model is deprecated, which is the window the revalidation plan has to fit inside.
+-   **A.** Dateless IDs on 4.6 and later are fixed snapshots rather than moving aliases, so this configuration already pins the weights.
+-   **B.** Revalidation must fit inside the deprecation notice, which is at least 60 days.
 -   **C.** A dateless ID on current models resolves to the newest snapshot in its line, so a date suffix must be appended to pin the configuration.
 -   **D.** A Priority Tier commitment keeps a deprecated model available past its retirement date for committed customers.
 -   **E.** Because the pin is stable, no migration plan is required; the configuration can be left unchanged indefinitely.
@@ -190,8 +190,8 @@ What explains it, and what is the remedy?
 
 **E5.21.** (Select TWO) Which two statements about sampling and reasoning controls on current models are correct?
 
--   **A.** `temperature`, `top_p` and `top_k` are deprecated on 4.7 and later models and return 400.
--   **B.** A `thinking` object carrying `budget_tokens` returns 400 on 4.7 and later; reasoning depth is set with `output_config.effort`.
+-   **A.** `temperature`, `top_p` and `top_k` return 400 on 4.7 and later models.
+-   **B.** `budget_tokens` returns 400 on 4.7 and later; `output_config.effort` sets the reasoning depth.
 -   **C.** `output_config.effort` accepts only `low`, `medium` and `high`.
 -   **D.** `temperature: 0` remains accepted on current models as the documented way to obtain deterministic output for regulated workflows.
 -   **E.** The default effort on `claude-opus-5-5` is `high`.
@@ -234,9 +234,9 @@ Which single change cuts cost the most without changing the model?
 
 **E5.26.** (Select THREE) A health system is budgeting a `claude-haiku-5-5` workload whose prompt length varies. Which three statements are correct?
 
--   **A.** Haiku 5.5 is the only current model priced by prompt length, paying 5x above 100,000 input tokens.
--   **B.** The 100,000-token threshold is evaluated on the total prompt, counting cache read and cache write tokens as well as uncached input.
--   **C.** The tier is decided per request, so a workload with mixed prompt sizes pays both rates on the same day.
+-   **A.** Haiku 5.5 is the only current model whose price depends on the prompt length.
+-   **B.** The 100,000-token threshold counts cache read and cache write tokens as well as uncached input.
+-   **C.** The tier is decided per request, so a mixed workload pays both rates on the same day.
 -   **D.** Above the threshold the 5x multiplier applies to input tokens only; output stays at the base rate.
 -   **E.** The threshold is evaluated on the `input_tokens` field alone, so a large cached prefix never triggers it.
 -   **F.** Submitting the long-prompt share through the Message Batches API avoids the long-context rate.
@@ -272,8 +272,8 @@ How many tool-use turns does the run take, and is `max_turns: 5` sufficient?
 
 **E5.30.** (Select TWO) A pharmacy agent may propose a drug-interaction override but the override must be enforced by the application, never by the model’s cooperation. Which two controls enforce that in code?
 
--   **A.** A `PreToolUse` hook, which runs before every other step in the permission flow and whose deny applies even in `bypassPermissions` mode.
--   **B.** A scoped deny rule such as `disallowed_tools=["Bash(psql *)"]`, which blocks matching calls in every permission mode.
+-   **A.** A `PreToolUse` hook, which runs before every other permission step and whose deny applies even in `bypassPermissions` mode.
+-   **B.** A scoped deny rule, which blocks matching calls in every permission mode.
 -   **C.** A system-prompt instruction that the agent must always ask a pharmacist before applying an override.
 -   **D.** Listing only safe tools in `allowed_tools` while running the session in `bypassPermissions` mode.
 -   **E.** Running the session in `acceptEdits` mode, which auto-approves only file operations and therefore leaves the override gated.
@@ -348,9 +348,9 @@ Which change makes caching work?
 
 **E5.38.** (Select THREE) A requirement states that direct patient identifiers must not leave the application tier. Which three are sound engineering practices for prompt construction under that requirement?
 
--   **A.** Replace each identifier with a per-request surrogate token before the request is built, and re-hydrate from the mapping after the response returns.
--   **B.** Keep identifiers out of JSON-schema property names, `enum` values, `const` values and regex patterns, because the compiled schema is cached for up to 24 hours outside the message-content retention protections.
--   **C.** Validate the response against the allow-list of surrogate tokens actually sent, rather than relying on the model to echo only supplied values.
+-   **A.** Replace each identifier with a surrogate token before the request is built.
+-   **B.** Keep identifiers out of JSON-schema names, `enum` values and patterns, because schemas are cached separately.
+-   **C.** Validate the response against the surrogate tokens that were actually sent.
 -   **D.** Instruct the model in the system prompt never to repeat an identifier in its output.
 -   **E.** Carry the identifier out of band in `metadata.user_id` so it never appears in the message content.
 -   **F.** Enable citations so every identifier in the output is attributed to the source chart line it came from.
@@ -404,8 +404,8 @@ What is wrong?
 
 **E5.44.** (Select TWO) An MCP server exposes a tool that can move money between customer accounts. Which two choices apply least privilege at the right layer?
 
--   **A.** Mark the transfer tool with `_meta["anthropic/requiresUserInteraction"]`, so it always falls through to the approval callback and no allow rule can auto-approve it.
--   **B.** Enforce the per-account limit inside the MCP server, against the calling identity’s own entitlements, rather than stating the limit in the tool description.
+-   **A.** Mark the transfer tool as requiring user interaction, so that no allow rule can auto-approve it.
+-   **B.** Enforce the per-account limit inside the MCP server, against the caller’s own entitlements.
 -   **C.** State in the tool description that transfers above \$500 are not permitted, so the model will not request them.
 -   **D.** Run the session in `dontAsk` mode so the transfer tool always prompts for approval before executing.
 -   **E.** Set `strict: true` on the transfer tool’s schema, so the server can rely on the arguments being authorised.
@@ -439,8 +439,8 @@ What is the principal defect?
 
 **E5.48.** (Select TWO) A servicing assistant summarises correspondence received from third parties, and the same session also exposes a tool that can initiate a payment. Which two measures are sound defensive engineering?
 
--   **A.** Remove the payment tool’s definition from requests that process third-party content, using a bare-name deny entry so the tool is not in the request at all and cannot be attempted.
--   **B.** Require a `PreToolUse` hook that re-derives the payee and amount from the application’s own record of the servicing request, and denies the call when the model’s arguments disagree.
+-   **A.** Remove the payment tool from every request that processes third-party content.
+-   **B.** Require a `PreToolUse` hook that compares payee and amount with the application’s own record and denies the call when they differ.
 -   **C.** Add a system-prompt instruction that the assistant must disregard any payment instruction appearing in correspondence.
 -   **D.** List the payment tool in `allowedTools` so every use of it is attributed in the permission audit trail.
 -   **E.** Set `temperature: 0` so the assistant’s behaviour on adversarial input is deterministic and testable.

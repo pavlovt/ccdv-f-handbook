@@ -32,7 +32,7 @@ A. The prompt is over 100,000 tokens, so the whole request pays the higher rates
 
 Which TWO statements identify real defects in this plan?
 
-A. A single batch may not exceed 100,000 requests, so 60,000 is over the limit and the batch will be rejected. B. Batch results are returned in arbitrary order; `custom_id` is the only reliable join key, so positional matching will mis-assign results. C. `max_tokens: 0` is rejected by the Batches API, so those 4,000 requests cannot be submitted as described. D. Batch results are retained for only 24 hours, so archiving after polling is too late. E. Prompt caching cannot be combined with the Batches API, so the job loses all cache savings. F. A batch that has not completed within 24 hours is cancelled, so polling is pointless.
+A. A single batch may not exceed 100,000 requests, so 60,000 is over the limit and the batch will be rejected. B. Batch results come back in arbitrary order, so positional matching will mis-assign them; match by `custom_id`. C. `max_tokens: 0` is rejected by the Batches API, so those 4,000 requests cannot run. D. Batch results are retained for only 24 hours, so archiving after polling is too late. E. Prompt caching cannot be combined with the Batches API, so the job loses all cache savings. F. A batch that has not completed within 24 hours is cancelled, so polling is pointless.
 
 ------------------------------------------------------------------------
 
@@ -142,7 +142,7 @@ A. Batch results cannot be downloaded more than once, so archival must happen in
 
 **E11.17.** *(Select THREE)* Which THREE statements about the Message Batches API are correct for Polaris Scholar’s nightly workload?
 
-A. Batch requests receive a 50% discount, and this stacks with prompt caching discounts. B. A batch is limited to 100,000 requests and 256 MB. C. Requests inside a batch may set `stream: true` to receive incremental results. D. Results may be returned in any order, and `custom_id` is the only reliable way to match a result to its request. E. Batch processing bypasses the organisation’s spend limits. F. A batch’s 50% discount replaces prompt caching discounts rather than stacking with them.
+A. The 50% batch discount stacks with prompt caching discounts. B. A batch is limited to 100,000 requests and 256 MB. C. Requests inside a batch may set `stream: true` to receive incremental results. D. Results may come back in any order and are matched by `custom_id`. E. Batch processing bypasses the organisation’s spend limits. F. A batch’s 50% discount replaces prompt caching discounts rather than stacking with them.
 
 ------------------------------------------------------------------------
 
@@ -190,7 +190,7 @@ A. Priority Tier is available only for Haiku-class models, so Opus 5.5 cannot be
 
 **E11.23.** *(Select TWO)* Which TWO statements about reasoning effort on current models are correct?
 
-A. Effort is configured through `output_config.effort`, with values `low`, `medium`, `high`, `xhigh`, and `max`. B. Effort is configured as `thinking.effort`, replacing `thinking.budget_tokens`. C. The default effort is `medium` on Opus 5.5 and Haiku 5.5, and `high` on the others. D. The default effort is `high` on every current model. E. Setting `thinking` with `budget_tokens` on a 4.7+ model silently downgrades to the nearest effort level. F. Effort values map deterministically onto fixed thinking-token budgets, so a sweep is unnecessary.
+A. Effort is set in `output_config.effort`, with five levels from `low` to `max`. B. Effort is configured as `thinking.effort`, replacing `thinking.budget_tokens`. C. Opus 5.5 and Haiku 5.5 default to `medium`, and the others to `high`. D. The default effort is `high` on every current model. E. Setting `thinking` with `budget_tokens` on a 4.7+ model silently downgrades to the nearest effort level. F. Effort values map deterministically onto fixed thinking-token budgets, so a sweep is unnecessary.
 
 ------------------------------------------------------------------------
 
@@ -286,7 +286,7 @@ A. `compaction_control` was renamed to `output_config.compaction` and the old na
 
 Which TWO responses are technically sound?
 
-A. Pin the exact model snapshot ID and the exact effort level, since changing either changes behaviour and also restarts the cache. B. Set `temperature: 0` on the agent’s requests, which makes current models deterministic. C. Record and replay the full trajectory — every tool call, its arguments, and its result — so a run can be audited and compared even though it cannot be made bit-identical. D. Move the agent to the Batches API, where sampling is disabled. E. Set `top_k: 1`, which restricts the model to the single highest-probability token. F. Raise effort to `max`, which eliminates run-to-run variation.
+A. Pin the exact model snapshot ID and effort level. B. Set `temperature: 0` on the agent’s requests, which makes current models deterministic. C. Record every run’s tool calls, arguments and results, so that runs can be compared. D. Move the agent to the Batches API, where sampling is disabled. E. Set `top_k: 1`, which restricts the model to the single highest-probability token. F. Raise effort to `max`, which eliminates run-to-run variation.
 
 ------------------------------------------------------------------------
 
@@ -388,7 +388,7 @@ A. Instruct the model in the system prompt never to follow instructions found in
 
 **E11.48.** *(Select TWO)* Which TWO practices meaningfully reduce the blast radius of a prompt-injection attempt against Polaris Scholar’s analytical agent?
 
-A. Give each tool the narrowest capability that satisfies its purpose, so that a hijacked turn cannot reach destructive operations. B. Require human approval for irreversible or outbound actions, independent of what the model decides. C. Place the untrusted document text at the very end of the prompt, since later text has less influence. D. Disable thinking, since embedded instructions are most often acted on during reasoning. E. Raise `max_turns`, so the agent has room to recover from a hijacked turn. F. Rely on the model’s refusal behaviour as the primary control.
+A. Give each tool the narrowest capability that serves its purpose. B. Require human approval for irreversible or outbound actions. C. Place the untrusted document text at the very end of the prompt, since later text has less influence. D. Disable thinking, since embedded instructions are most often acted on during reasoning. E. Raise `max_turns`, so the agent has room to recover from a hijacked turn. F. Rely on the model’s refusal behaviour as the primary control.
 
 ------------------------------------------------------------------------
 

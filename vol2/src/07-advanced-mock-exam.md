@@ -49,9 +49,9 @@ All questions assume the current model line-up and current API behaviour.
 **A3.** **(Select TWO)** A team aggregates five MCP servers into one agent: 320 tools, about 48,000 tokens of definitions. They include the regex tool search tool, set `defer_loading: true` on all 320 catalogue tools, and place a `cache_control` breakpoint on the last of the deferred tools to hold the catalogue in cache. Every request returns HTTP 400. Which TWO changes are required?
 
 -   A. Reduce the catalogue below the ceiling on deferred tools per request.
--   B. Move the `cache_control` breakpoint onto a non-deferred tool, since a deferred tool cannot carry one.
+-   B. Move the `cache_control` breakpoint onto a tool that is not deferred.
 -   C. Set `defer_loading: true` on the tool search tool as well, so it does not occupy context.
--   D. Leave at least one tool non-deferred, since a request in which every tool is deferred is rejected.
+-   D. Leave at least one tool non-deferred, because deferring all of them is rejected.
 -   E. Raise the search `limit` above its default so that all five servers are represented in each result set.
 
 ------------------------------------------------------------------------
@@ -96,9 +96,9 @@ All questions assume the current model line-up and current API behaviour.
 
 -   A. The tool definitions in the `tools` array.
 -   B. The value of `max_tokens`.
--   C. The tool-use system prompt overhead that is added when `tools` is present.
+-   C. The system prompt overhead that `tools` adds.
 -   D. Thinking tokens produced in the response being billed.
--   E. The content of `tool_result` blocks sent back to the model.
+-   E. The `tool_result` blocks sent back to the model.
 -   F. The `cache_control` breakpoint markers themselves.
 
 ------------------------------------------------------------------------
@@ -246,9 +246,9 @@ All questions assume the current model line-up and current API behaviour.
 
 -   A. A batch that has not finished within 1 hour expires.
 -   B. Requests that end as `expired` or `canceled` are billed at the batch rate.
--   C. Results become available when every request has finished, or after 24 hours, whichever comes first.
+-   C. Results appear when every request has finished, or after 24 hours.
 -   D. A single batch may contain at most 10,000 Message requests.
--   E. Results remain downloadable for 29 days counted from the batch’s creation time.
+-   E. Results can be downloaded for 29 days after the batch’s creation.
 
 ------------------------------------------------------------------------
 
@@ -293,11 +293,11 @@ All questions assume the current model line-up and current API behaviour.
 **A29.** **(Select THREE)** Which THREE statements about `output_config.effort` are correct?
 
 -   A. Effort raises `max_tokens` when the task needs more room to finish.
--   B. Effort applies to all output tokens, including tool calls and their arguments, and thinking when it is active.
+-   B. Effort applies to all output tokens, including tool calls and thinking.
 -   C. `adaptive` is a valid effort value for long-horizon agentic work.
 -   D. Both `max` and `xhigh` are available on Claude Opus 5.5.
 -   E. Lower effort levels make more tool calls, to compensate for shallower reasoning per call.
--   F. Setting effort explicitly to the model’s own default does not invalidate the prompt cache.
+-   F. Setting effort explicitly to the model’s default keeps the prompt cache valid.
 
 ------------------------------------------------------------------------
 
@@ -330,10 +330,10 @@ All questions assume the current model line-up and current API behaviour.
 
 **A33.** **(Select TWO)** Which TWO statements about Claude Haiku 5.5’s tiered pricing are correct?
 
--   A. The threshold is 100,000 prompt tokens, and prompt length counts cache reads and cache writes along with uncached input.
+-   A. The threshold is 100,000 prompt tokens, including cache reads and writes.
 -   B. Haiku 5.5 bills its full 1M-token window at one flat rate, as the other current models do.
 -   C. The tier affects input prices only; output stays at the lower rate.
--   D. The tier is decided per request, so a request above the threshold pays the higher rate even on the part of its input that was a cache hit.
+-   D. A request above the threshold pays the higher rate even on its cache hits.
 -   E. Output tokens count toward the 100,000-token threshold.
 
 ------------------------------------------------------------------------
@@ -492,11 +492,11 @@ All questions assume the current model line-up and current API behaviour.
 
 **A50.** **(Select TWO)** Which TWO statements about capping subagent growth are correct?
 
--   A. The default spawn depth is 3 layers of subagents below the main agent, and setting it to 1 stops your subagents from spawning any of their own.
+-   A. The default spawn depth is 3 layers of subagents below the main agent.
 -   B. `max_budget_usd` counts only the main agent’s own requests, which is why subagent fan-out escapes it.
 -   C. Depth and concurrency are set as `query()` options, in the same way as `max_budget_usd`.
 -   D. The default concurrency limit is 3 subagents running at once.
--   E. At the concurrency limit, Claude receives a `tool_result` carrying `Concurrent subagent limit reached`, and can spawn again once the running count drops.
+-   E. At the concurrency limit, Claude receives a `tool_result` saying so and can spawn again later.
 
 ------------------------------------------------------------------------
 
@@ -531,8 +531,8 @@ All questions assume the current model line-up and current API behaviour.
 
 -   A. `model: "inherit"` is not a valid value; a subagent must name a concrete model alias or model ID.
 -   B. Project CLAUDE.md is never loaded into a subagent’s context, so the agent cannot follow the project’s documentation conventions.
--   C. Omitting `tools` gives the subagent every tool available to subagents, so the no-modification rule rests on prompting alone; scope it to read-only tools instead.
--   D. With no `maxTurns`, the subagent runs until it decides it is finished, so an open-ended audit can run long; set a limit and resume the agent if its output comes back marked partial.
+-   C. Omitting `tools` gives the subagent every available tool, so only the prompt stops it from changing files.
+-   D. With no `maxTurns`, an open-ended audit can run for a very long time.
 -   E. A programmatic subagent cannot be given a `prompt`; only filesystem-defined agents can.
 -   F. Subagents always run in the foreground, so a long audit blocks the parent agent.
 

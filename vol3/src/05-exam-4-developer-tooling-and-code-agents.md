@@ -51,7 +51,7 @@ What must be taken into account when deciding how much code fits?
 -   A. Prefilling the assistant turn with `{` is the supported way to force a JSON body.
 -   B. `output_config.format` requires no beta header on current models.
 -   C. Structured outputs guarantee a schema-conformant body even when the model refuses the request.
--   D. The older `output_format` parameter is deprecated and now requires the `structured-outputs-2025-11-13` beta header.
+-   D. The older `output_format` parameter is deprecated and now requires a beta header.
 -   E. Strict tool use and structured outputs cannot appear in the same request.
 
 **E4.6** To reduce variance between runs of an automated refactoring agent, an engineer sets `temperature: 0.2` on every Claude Opus 5.5 request. Every request now returns 400.
@@ -204,9 +204,9 @@ What is the right correction?
 
 **E4.22** Which TWO statements about `output_config.effort` are correct? **(Select TWO)**
 
--   A. The available levels are `low`, `medium`, `high`, `xhigh` and `max`.
+-   A. The levels are `low`, `medium`, `high`, `xhigh` and `max`.
 -   B. Effort is configured inside the `thinking` object.
--   C. Opus 5.5 and Haiku 5.5 default to `medium`; the other current models default to `high`.
+-   C. Opus 5.5 and Haiku 5.5 default to `medium`, not `high`.
 -   D. Setting effort explicitly to the model’s own default invalidates the prompt cache.
 -   E. Effort is a hard cap on the number of output tokens.
 
@@ -249,9 +249,9 @@ What is happening, and what helps?
 **E4.27** A team is deciding between synchronous and batch processing for two code-tooling workloads. Which TWO statements are correct? **(Select TWO)**
 
 -   A. Batch requests are validated synchronously at submission, so shape errors surface immediately.
--   B. Batch results may take up to 24 hours, so batch cannot back a blocking pull request check.
+-   B. Batch may take up to 24 hours, so it cannot back a blocking check.
 -   C. Batch supports `stream: true` so that a CI log can show progressive output.
--   D. The 50% batch discount stacks with prompt caching, which suits a nightly repository-wide pass.
+-   D. The batch discount stacks with prompt caching, which suits a nightly repository pass.
 -   E. A batch holds at most 1,000 requests.
 
 ------------------------------------------------------------------------
@@ -362,10 +362,10 @@ Why?
 
 **E4.39** Which TWO measures help keep a monorepo prefix cached across a long agent run? **(Select TWO)**
 
--   A. Use `"ttl": "1h"` on the prefix breakpoint, and place longer-TTL entries before shorter-TTL ones.
+-   A. Use `"ttl": "1h"` on the prefix breakpoint, before any shorter TTLs.
 -   B. Put the current git SHA at the top of the system prompt so every request is traceable.
 -   C. Set `cache_control` on a deferred tool so it is pinned into the prefix.
--   D. Keep top-level `output_config.effort` constant for the whole session.
+-   D. Keep `output_config.effort` constant for the whole session.
 -   E. Use five breakpoints so that the whole prefix is covered.
 
 **E4.40** A code agent appends the full text of each file it reads to its system prompt, “so Claude never forgets what it has seen”. After twenty files, cost per turn has grown far faster than the context has.
@@ -418,7 +418,7 @@ What is the best change to the tool?
 **E4.45** Which TWO statements about forced tool use in a code agent are correct? **(Select TWO)**
 
 -   A. `tool_choice: "none"` returns 400 on current models.
--   B. `tool_choice: {"type": "any"}` returns 400 on Claude Opus 5.5 and Claude Sonnet 5.5.
+-   B. `tool_choice: {"type": "any"}` returns 400 on Claude Opus 5.5.
 -   C. The tool-use system prompt overhead is identical for `auto` and `any`.
 -   D. Changing `tool_choice` between requests leaves cached message blocks intact.
 -   E. Forced tool use cannot be combined with manual extended thinking.

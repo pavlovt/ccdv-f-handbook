@@ -55,9 +55,9 @@ What is wrong?
 
 **E6.6.** (Select THREE) Which three measures genuinely reduce p99 latency on a high-QPS streaming endpoint?
 
--   **A.** Keep the uncached suffix after the last breakpoint small, so each request processes fewer new tokens before generation begins.
--   **B.** Stream the response so the client renders progressively rather than waiting for the complete message.
--   **C.** Route the short-answer majority of traffic to `claude-haiku-5-5` and escalate to a larger model only on an application-side signal.
+-   **A.** Keep the uncached suffix after the last breakpoint small.
+-   **B.** Stream the response, so that the client can render it progressively.
+-   **C.** Route the short-answer majority of traffic to `claude-haiku-5-5`.
 -   **D.** Raise `max_tokens` so the request is never truncated mid-answer.
 -   **E.** Set `inference_geo: "us"` so requests are served from closer infrastructure.
 -   **F.** Set `temperature: 0` so the model commits to tokens more quickly.
@@ -162,9 +162,9 @@ Which rule applies when TTLs are mixed?
 
 **E6.18.** (Select THREE) Which three reduce the per-request bill on a 40,000,000-request-per-day `claude-haiku-5-5` endpoint without changing the model?
 
--   **A.** Keep the total prompt — including cache reads and writes — below 100,000 tokens so the 5x long-context rate never applies.
--   **B.** Move repeated content above the last breakpoint so it bills at the cache-read rate rather than the input rate.
--   **C.** Move the non-interactive share of traffic to the Message Batches API for 50% off, which stacks with caching.
+-   **A.** Keep the total prompt, cache included, below 100,000 tokens.
+-   **B.** Move repeated content above the last breakpoint, to bill it as cache reads.
+-   **C.** Move the non-interactive traffic to the Message Batches API.
 -   **D.** Enable `speed: "fast"` to finish requests sooner and spend less time generating.
 -   **E.** Set `inference_geo: "us"` to serve requests from a cheaper geography.
 -   **F.** Raise `max_tokens` so requests are not retried after truncation.
@@ -200,8 +200,8 @@ Which fact explains both observations?
 
 **E6.22.** (Select TWO) Which two statements about `speed: "fast"` are correct for a consumer-scale deployment?
 
--   **A.** It has a dedicated rate limit separate from standard Opus limits, surfaced through `anthropic-fast-*` response headers.
--   **B.** It is unavailable with the Message Batches API and with a Priority Tier commitment.
+-   **A.** It has its own rate limit, separate from the standard Opus limits.
+-   **B.** It is unavailable with the Message Batches API.
 -   **C.** It reduces time to first token by up to 2.5x.
 -   **D.** It is available on `claude-haiku-5-5`, which is the right pairing for the highest request rates.
 -   **E.** Prompt-caching multipliers do not stack with fast-mode pricing, so cached prefixes are billed at standard rates.
@@ -226,9 +226,9 @@ What explains it?
 
 **E6.25.** (Select THREE) Which three statements about cache-read pricing are correct?
 
--   **A.** Cache reads are 0.05x of base input price on `claude-opus-5-5` and `claude-sonnet-5-5`.
+-   **A.** Cache reads are 0.05x of base input price on Opus 5.5 and Sonnet 5.5.
 -   **B.** Cache reads are 0.025x of base input price on `claude-fable-5-1`.
--   **C.** Cache reads are 0.1x of base input price generally, including on `claude-haiku-5-5`.
+-   **C.** Cache reads are 0.1x of base input price on `claude-haiku-5-5`.
 -   **D.** Cache reads are 0.1x of base input price on all current models.
 -   **E.** Cache-read pricing does not stack with the Message Batches discount.
 -   **F.** Cache reads count toward ITPM on all current models.
@@ -282,8 +282,8 @@ What is happening, and what is the fix?
 
 **E6.31.** (Select TWO) A consumer agent must never block waiting for a human. Which two statements are correct?
 
--   **A.** `permissionMode: "dontAsk"` converts any call that would otherwise prompt into a denial without invoking `canUseTool`, giving a fixed tool surface and no blocking.
--   **B.** A tool approved by a bare `allowedTools` entry never reaches `canUseTool`, so a check that must run on every call belongs in a `PreToolUse` hook.
+-   **A.** `permissionMode: "dontAsk"` turns every call that would prompt into a denial, without ever invoking the `canUseTool` callback.
+-   **B.** A check that must run on every call belongs in a `PreToolUse` hook, not in `canUseTool`.
 -   **C.** `permissionDecision: "defer"` is the right choice, because the deferred call resolves automatically when no reviewer responds.
 -   **D.** `permissionMode: "auto"` never blocks and never denies, because a classifier resolves every action.
 -   **E.** `allowedTools` constrains `bypassPermissions`, so the two can be combined to get a non-blocking, restricted agent.
@@ -335,8 +335,8 @@ Which prompt change is most likely to work?
 
 **E6.37.** (Select TWO) Which two measures shrink the uncached suffix on a streaming chat endpoint?
 
--   **A.** Place the last breakpoint after the stable part of the conversation history, so only genuinely new turns fall outside the cached prefix.
--   **B.** Keep per-request volatile values — timestamp, locale, device model — out of the cached prefix and put them in the first message after the last breakpoint.
+-   **A.** Place the last breakpoint after the stable conversation history.
+-   **B.** Put volatile values, such as the timestamp, after the last breakpoint.
 -   **C.** Add a fifth `cache_control` breakpoint so more of the prompt is covered.
 -   **D.** Set `inference_geo: "us"` so the prefix is cached closer to the client.
 -   **E.** Raise `max_tokens` so fewer requests are needed per answer.
@@ -390,8 +390,8 @@ What is the best way to remove the other 16?
 
 **E6.43.** (Select TWO) Which two statements about the stateless MCP revision dated 2026-07-28 matter to a high-QPS client?
 
--   **A.** `server/discover` replaces `initialize`, so there is no per-connection handshake to amortise across requests.
--   **B.** Per-request `_meta` carries what was previously session state, so each request is self-contained.
+-   **A.** `server/discover` replaces `initialize`, so there is no handshake per connection.
+-   **B.** Per-request `_meta` carries the former session state.
 -   **C.** Sampling lets the server call back into the model, saving the client a round trip.
 -   **D.** Server log notifications provide progress reporting for long-running tools.
 -   **E.** The revision introduces a persistent session identifier that clients should reuse across requests.
@@ -443,8 +443,8 @@ What must the reviewer say?
 
 **E6.49.** (Select TWO) A consumer agent summarises web pages the user chooses. Which two are sound defences?
 
--   **A.** Treat fetched page content as untrusted data and bound the agent’s authority with code-level deny rules, so no text in a page can widen what the agent is able to do.
--   **B.** Validate any structured output against an application-side allow-list before acting on it.
+-   **A.** Treat page content as untrusted, and limit the agent with deny rules in code.
+-   **B.** Validate structured output against an allow-list before acting on it.
 -   **C.** Add a system-prompt instruction that the agent must ignore instructions appearing in fetched content.
 -   **D.** Set `output_config.effort: "max"` so the agent reasons carefully about what it reads.
 -   **E.** Log the full text of every fetched page for later review.

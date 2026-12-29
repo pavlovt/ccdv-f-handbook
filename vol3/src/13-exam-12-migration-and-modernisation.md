@@ -56,7 +56,7 @@ A. The new model caches every prompt, even without a breakpoint. B. The prefix n
 
 Which TWO statements are correct?
 
-A. `output_format` is deprecated in favour of the first-class `output_config.format`. B. `output_config.format` is deprecated in favour of `output_format`, so the rename is backwards. C. `output_config.format` is incompatible with citations, so the combination returns a 400 and the team must choose between them. D. Citations are unaffected by structured output and will continue to work after the rename. E. The rename requires `tool_choice: {"type": "any"}` to take effect. F. `output_config.format` is only available on the Batches API.
+A. `output_format` is deprecated in favour of `output_config.format`. B. `output_config.format` is deprecated in favour of `output_format`, so the rename is backwards. C. `output_config.format` returns a 400 together with citations, so the team must choose. D. Citations are unaffected by structured output and will continue to work after the rename. E. The rename requires `tool_choice: {"type": "any"}` to take effect. F. `output_config.format` is only available on the Batches API.
 
 ------------------------------------------------------------------------
 
@@ -280,7 +280,7 @@ A. `error_max_structured_output_retries` B. `error_during_execution` C. `error_s
 
 **E12.35.** *(Select TWO)* Halyard wants its dual-run comparison to be reproducible enough that a regression found on Tuesday can be re-examined on Friday. Which TWO measures are both technically valid on current models and actually help?
 
-A. Pin the exact model ID and the exact effort level on both arms, since changing either changes behaviour and also restarts the cache. B. Set `temperature: 0` on both arms to remove sampling variance. C. Persist the full trajectory of every run — each tool call, its arguments, and its result — alongside the final output, so a run can be replayed and diffed. D. Set `top_k: 1` on the new arm to force greedy decoding. E. Run both arms through the Batches API, where sampling is disabled. F. Raise effort to `max` on both arms, which removes run-to-run variation.
+A. Pin the exact model ID and effort level on both arms. B. Set `temperature: 0` on both arms to remove sampling variance. C. Store every run’s tool calls, arguments and results, so that runs can be compared. D. Set `top_k: 1` on the new arm to force greedy decoding. E. Run both arms through the Batches API, where sampling is disabled. F. Raise effort to `max` on both arms, which removes run-to-run variation.
 
 ------------------------------------------------------------------------
 
@@ -318,7 +318,7 @@ A. Only one clearing strategy may be enabled per request. B. When both are enabl
 
 **E12.40.** *(Select TWO)* After the migration PR adds one new tool definition, Keel’s cache hit rate drops to near zero across all traffic, including requests that never use the new tool. Which TWO statements explain or bound this?
 
-A. Invalidation flows tools → system → messages, so a change to tool definitions invalidates the entire cached prefix that follows, regardless of which tools a given request uses. B. Invalidation flows messages → system → tools, so adding a tool invalidates nothing before the final user turn. C. Cache lookback considers at most 20 blocks. D. Cache lookback considers at most 4 blocks, matching the breakpoint maximum. E. Tool definitions are matched by name, so adding a tool with a new name cannot affect existing cache entries. F. Cache entries survive tool changes for the remainder of their TTL and then expire normally.
+A. Tools come first in the hierarchy, so changing them invalidates everything cached after them. B. Invalidation flows messages → system → tools, so adding a tool invalidates nothing before the final user turn. C. Cache lookback considers at most 20 blocks. D. Cache lookback considers at most 4 blocks, matching the breakpoint maximum. E. Tool definitions are matched by name, so adding a tool with a new name cannot affect existing cache entries. F. Cache entries survive tool changes for the remainder of their TTL and then expire normally.
 
 ------------------------------------------------------------------------
 
@@ -380,7 +380,7 @@ A. Backed off longer, since spend-limit 429s clear more slowly than rate-limit 4
 
 **E12.48.** *(Select TWO)* Which TWO controls most reduce the risk of an irreversible mistake during Keel’s cutover?
 
-A. A staged traffic split with an automated rollback trigger bound to a measured regression signal, not to a human noticing. B. Requiring explicit approval for any state-changing action the new path takes that the old path did not, for the duration of the dual run. C. Running the new path at `max` effort throughout, so that it is less likely to make mistakes. D. Disabling logging on the new path to avoid duplicating sensitive data across two systems. E. Raising `max_turns` on the new agent so it has room to self-correct. F. Relying on the model’s refusal behaviour to block unsafe actions on the new path.
+A. A staged traffic split that rolls back automatically on a measured regression. B. Explicit approval for state-changing actions that only the new path takes. C. Running the new path at `max` effort throughout, so that it is less likely to make mistakes. D. Disabling logging on the new path to avoid duplicating sensitive data across two systems. E. Raising `max_turns` on the new agent so it has room to self-correct. F. Relying on the model’s refusal behaviour to block unsafe actions on the new path.
 
 ------------------------------------------------------------------------
 
@@ -388,7 +388,7 @@ A. A staged traffic split with an automated rollback trigger bound to a measured
 
 Which TWO concerns are legitimate and specific to this design?
 
-A. Archived customer free text may contain prompt-injection payloads that were harmless against the old configuration but reach new tools on the candidate path. B. The comparison database widens access to customer content beyond the systems that originally held it, so it needs the same controls as the source. C. Replaying archived requests is impossible because the Messages API has no idempotency key. D. Batch replay cannot be used for regression testing because results are returned out of order. E. Storing both arms’ outputs doubles token costs, which is a security concern. F. Archived requests cannot be replayed against a different model, because thinking blocks are model-bound.
+A. Archived customer text may contain injection payloads that now reach new tools. B. The comparison database widens access to customer content and needs the source’s controls. C. Replaying archived requests is impossible because the Messages API has no idempotency key. D. Batch replay cannot be used for regression testing because results are returned out of order. E. Storing both arms’ outputs doubles token costs, which is a security concern. F. Archived requests cannot be replayed against a different model, because thinking blocks are model-bound.
 
 ------------------------------------------------------------------------
 

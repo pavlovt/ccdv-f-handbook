@@ -170,8 +170,8 @@ Every scenario in this exam is set inside **Lumenclause**, a multi-tenant B2B Sa
 
 **E1.22 (Select TWO)** Lumenclause is evaluating Claude Fable 5.1 against Claude Opus 5.5 for its hardest contract-interpretation work. Which TWO statements are correct?
 
--   A. Fable 5.1 is priced at \$10/\$50 per MTok against Opus 5.5’s \$4/\$20.
--   B. Fable 5.1 reads cached tokens at 0.025x the base input price, the lowest read multiplier of any current model.
+-   A. Fable 5.1 costs \$10/\$50 per MTok, and Opus 5.5 costs \$4/\$20.
+-   B. Fable 5.1 has the lowest cache read multiplier of any current model.
 -   C. Fable 5.1 has a larger context window than Opus 5.5.
 -   D. Fable 5.1’s default effort is `medium` while Opus 5.5’s is `high`.
 -   E. Fable 5.1 supports forced `tool_choice: {"type": "any"}` where Opus 5.5 does not.
@@ -199,8 +199,8 @@ Every scenario in this exam is set inside **Lumenclause**, a multi-tenant B2B Sa
 
 **E1.26 (Select TWO)** Lumenclause must cut spend without changing which model serves which request. Which TWO changes do that?
 
--   A. Move the 40,000-token shared playbook above all per-document content and cache it with a 1-hour TTL.
--   B. Submit the overnight re-processing queue through the Message Batches API.
+-   A. Move the shared playbook above the per-document content and cache it.
+-   B. Send the overnight re-processing through the Batches API.
 -   C. Raise `output_config.effort` from `medium` to `xhigh`.
 -   D. Set `max_tokens` to 128,000 so that responses are never truncated.
 -   E. Add a second cache breakpoint inside each document’s unique text.
@@ -262,7 +262,7 @@ Every scenario in this exam is set inside **Lumenclause**, a multi-tenant B2B Sa
 
 **E1.34 (Select TWO)** Which TWO statements about context editing are correct?
 
--   A. When it is combined with tool-use clearing, `clear_thinking_20251015` must be listed first in the `edits` array.
+-   A. With tool-use clearing, `clear_thinking_20251015` must be listed first.
 -   B. The memory tool’s type string is `memory_20250818`.
 -   C. Context editing strategies remove the need for prompt caching.
 -   D. `clear_tool_uses_20250919` defaults to keeping the 10 most recent tool uses.
@@ -309,7 +309,7 @@ Every scenario in this exam is set inside **Lumenclause**, a multi-tenant B2B Sa
 
 **E1.40 (Select TWO)** A prefix that used to hit the cache reliably now misses on about a third of requests, and nobody can say where the prompts diverge. Which TWO steps surface the reason?
 
--   A. Send `diagnostics.previous_message_id` on the request, referencing the preceding request’s message ID.
+-   A. Send `diagnostics.previous_message_id` on the request.
 -   B. Read `diagnostics.cache_miss_reason` on the response.
 -   C. Inspect `usage.cache_invalidation_reason` on the response.
 -   D. Set `output_config.effort` to `max` so that the model reports the divergence.
@@ -349,8 +349,8 @@ Every scenario in this exam is set inside **Lumenclause**, a multi-tenant B2B Sa
 
 **E1.45 (Select TWO)** Which TWO statements describe the stateless MCP revision dated 2026-07-28?
 
--   A. `server/discover` replaces the `initialize` handshake.
--   B. Per-request `_meta` carries what the handshake previously established once per connection.
+-   A. `server/discover` replaces `initialize`.
+-   B. Per-request `_meta` replaces per-connection state.
 -   C. The revision introduces a stateful session cookie.
 -   D. Sampling becomes mandatory for all servers.
 -   E. Tool results must be returned as images.

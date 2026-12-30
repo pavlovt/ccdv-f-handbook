@@ -2,7 +2,7 @@
 
 ## Chapter 6 — Choosing and Optimizing a Model
 
-**Q6.1 — D.** Claude Haiku 5.5 is the only model in the current lineup with tiered pricing, and the threshold is 100,000 prompt tokens. Crossing it moves the entire request to the higher rate — roughly a 5x jump on both input and output — which matches the observed cost change far better than the 40% length increase would suggest. A fails because 140K is well inside the 1M context window and no automatic model substitution exists. C is wrong because long prompts do not disable caching; caching still applies, and cache reads even count toward the threshold.
+**Q6.1 — D.** Claude Haiku 5.5 is the only model in the current lineup with tiered pricing, and the threshold is 100,000 prompt tokens. Crossing it moves the entire request to the higher rate — a 5x jump on both input and output. Multiplied by documents that are 1.4 times as long, that gives the observed 7x; the extra length alone would explain only 1.4x. A fails because 140K is well inside the 1M context window and no automatic model substitution exists. C is wrong because long prompts do not disable caching; caching still applies, and cache reads even count toward the threshold.
 
 **Q6.2 — A.** For pre-4.6 models on the Claude API, the bare string is an alias pointing at the most recent dated snapshot, so it can move when a new snapshot ships. B is the tempting answer because it is *almost* true now: dateless IDs from 4.6 onward genuinely are pinned snapshots, not aliases. But Sonnet 4.5 predates that change, so the alias semantics still apply and the dated form is the pinned form.
 

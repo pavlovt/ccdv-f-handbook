@@ -317,7 +317,7 @@ The teams that find deprecations painless are the ones for whom a model change i
 
 ## Practice Questions
 
-**Q6.1** Your team runs a document-extraction pipeline on Claude Haiku 5.5. It has been inexpensive for months. After onboarding a client whose contracts average 140,000 tokens, your Haiku spend per document increases by roughly 5x even though the documents are only about 40% longer than the previous average. What is the most likely cause?
+**Q6.1** Your team runs a document-extraction pipeline on Claude Haiku 5.5. It has been inexpensive for months. After onboarding a client whose contracts average 140,000 tokens, your Haiku spend per document increases by roughly 7x even though the documents are only about 40% longer than the previous average. What is the most likely cause?
 
 A. Haiku 5.5’s context window is exceeded, so requests are being automatically retried on a larger model B. Output tokens scale with input length, so longer documents produce proportionally more expensive output C. Long prompts disable prompt caching, so you are paying full input price on every request D. The prompts now exceed Haiku 5.5’s 100,000-token pricing threshold, so each request is billed at the higher long-prompt rate across its entire prompt
 

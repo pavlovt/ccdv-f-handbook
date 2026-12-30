@@ -204,6 +204,37 @@ A decision matrix for common production shapes:
 
 Two anti-patterns to name explicitly. **Choosing a model by benchmark instead of by workload** produces Opus deployments on classification tasks where Haiku was indistinguishable at a fortieth of the price. **Choosing by price alone** produces Haiku deployments on multi-step reasoning tasks where the retry rate, the human review burden, and the downstream error cost dwarf the token savings. The resolution to both is the same: a small evaluation set drawn from real traffic, scored by whatever your application actually cares about, run across candidate model-and-effort combinations.
 
+## When you cannot tell whether the result is good enough
+
+An evaluation set suits an application that performs the same task many times. A new library or a large feature is a one-off: Opus has written five thousand lines, the tests pass, it looks right, and there is too much of it to judge by reading. The rule “move to Fable when Opus falls short” gives no answer if you cannot tell whether Opus fell short.
+
+Rerunning the work on Fable does not settle it. You get another five thousand lines that look right, the same doubt, and twice the price per token. Make the result judgeable first, then decide about the model. This section is practical advice, not documented Anthropic guidance, so do not expect it on the exam.
+
+1.  **Define “good enough” before the code exists.** Write five to ten acceptance criteria covering normal behavior, edge cases, failure handling, and limits. For a library, also write a sample of the code that would call it. If that code is awkward, the design is wrong, however clean the implementation.
+2.  **Reduce the volume.** Judge one interface, then one module with its tests. Spend your own attention on what is expensive to reverse: the public API, the data model, security, and concurrency. Let tests and tools cover most of the rest.
+3.  **Collect evidence that does not depend on your impression.** Have a fresh session write tests from the specification without seeing the implementation. Build something small and real with the result. Ask another fresh session to break it: “find an input where this fails and show the failing test” produces evidence, while “is this good?” produces an opinion.
+
+The kind of failure you find then tells you what to change:
+
+  ----------------------------------------------------------------------------------------------------------------------
+  What you find                                              What to do
+  ---------------------------------------------------------- -----------------------------------------------------------
+  Few problems, all minor                                    Stop; it is good enough
+
+  It does the wrong thing, neatly                            Fix the specification; a stronger model will not repair it
+
+  Separate, ordinary bugs                                    Fix them on the current model and keep the tests
+
+  Subtle reasoning errors, or repairs that break other       Raise the effort on Opus, then try Fable
+  things, although the specification is clear
+
+  Still unclear, and a mistake would be expensive            Use Fable on the risky part only
+  ----------------------------------------------------------------------------------------------------------------------
+
+In the last case, have Fable examine the design or review Opus’s work instead of rebuilding everything; a review usually needs far fewer tokens. Serious problems that you can reproduce justify escalating. If it finds only trivia, that is evidence that Opus was enough, though not proof.
+
+Starting with Fable is sometimes reasonable, when a wrong design would cost weeks and the price difference is small beside that. This is not the “important task” reflex: you are paying for one specific hard decision, and you can name it.
+
 ## Routing: let a cheap model handle most traffic
 
 The highest-leverage cost optimization in most Claude applications is not picking a cheaper model for everything. It is recognizing that your traffic is not homogeneous and routing accordingly.

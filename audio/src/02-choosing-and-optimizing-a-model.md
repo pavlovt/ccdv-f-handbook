@@ -44,6 +44,26 @@ So Fable is an escalation, not a default. If somebody asks you why a system runs
 
 Here is a way to feel the difference between the models without thinking about prestige. Ask how long a plan the model must hold in its head. Sorting a support ticket takes one glance. It is a Haiku task even if the ticket comes from your biggest customer. Restructuring an unfamiliar code base takes forty steps, and step thirty five has to remember why step four was done. That is an Opus or Fable task, even though every single edit along the way looks trivial. The importance of the work does not decide. The length and depth of the thinking does.
 
+## When you cannot tell whether it is good enough
+
+There is a hole in the advice I have just given you. It says, measure, and move up if the result falls short. But what if you cannot tell whether it falls short?
+
+Say you are building a new library. Opus has written five thousand lines. The code is tidy, the tests are green, and it all looks right. You have a feeling that it may not be, and far too much to read before you could be sure. What now?
+
+The tempting move is to run the whole thing again on Fable. But think about what you would have afterwards. Another five thousand lines that look right, the same doubt, and twice the price per token. When you cannot judge the result, a stronger model does not remove the doubt. So the first step is not to change the model. It is to make the result something you can judge. What follows is practical advice rather than documented guidance, so do not expect it in the exam.
+
+Begin before the code exists. Write down five to ten things that must be true when the work is finished. What it does in the normal case, what it does with strange input, how it fails, and how fast it has to be. If it is a library, also write a short piece of the code that somebody would write to use it. If that code is awkward, the design is wrong, however clean the inside may be.
+
+Next, make the volume smaller. Nobody can judge five thousand lines at once, but you can judge one interface, and then one module with its tests. Give your own attention to the parts that are expensive to change later: the public interface, the shape of the data, security, and anything that runs at the same time as something else. Let tests and tools carry most of the rest.
+
+Then collect evidence that does not depend on your impression. Ask a fresh session, one that has seen the specification but not the code, to write tests. Build something small and real with the library. And ask another fresh session to break it. Do not ask, "Is this good?" You will get a polite opinion. Ask, "Find an input where this fails, and show me the failing test." A failing test is not an opinion.
+
+Now you have something to decide with, and the kind of failure tells you what to change. If you find only a few small things, stop. It is good enough. If it does the wrong thing very neatly, the specification was unclear, and a stronger model will not repair that. If you find separate, ordinary bugs, fix them where you are and keep the tests. But if the specification is clear, and the reasoning still goes wrong in subtle ways, or every repair breaks something else, then you have found the limit. Turn up the effort on Opus, and if that is not enough, move to Fable.
+
+One case is left. You have done all this, you still cannot tell, and a mistake would be expensive. Then use Fable, but on the risky part and not on everything. Let it examine the design, or review the work that Opus has done. A review usually needs far fewer tokens than writing the whole thing again. If Fable finds serious problems that you can reproduce, you have your reason to escalate. If it finds only trifles, that is not proof, but it is evidence that Opus was enough.
+
+And sometimes it is sensible to start with Fable, when a wrong design would cost you weeks. Next to those weeks, the difference in price is small. That is not the same as choosing it because the work is important. You are paying for one hard decision, and you can say which one it is.
+
 ## Names that do not move
 
 Every request you send names a model, and that name is a small string of text. It looks like a boring detail. It has caused real outages, so let us get it right.
@@ -295,6 +315,8 @@ The teams for whom this is painless have made it boring on purpose. A model chan
 Let us gather the important things.
 
 Four models. Haiku 5.5 for speed and volume. Sonnet 5.6 for balance. Opus 5.6 as the recommended place to start. Fable 5.2 as the escalation, when Opus at higher effort has been measured and is not enough.
+
+If you cannot tell whether a result is good enough, make it possible to judge before you change the model. Write down what must be true, look at small pieces, and ask for failing tests instead of opinions.
 
 Prices for a million tokens of input: ten cents, two dollars, four dollars, eight dollars. Output is always five times the input, and thinking is billed as output.
 

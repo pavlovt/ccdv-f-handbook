@@ -1,4 +1,4 @@
-<img src=".github/banner.png" alt="CCDV-F Study Handbook: three volumes, 1,007 questions" width="100%">
+<img src=".github/banner.png" alt="CCDV-F Study Handbook: three volumes, 1,016 questions" width="100%">
 
 Markdown sources for the three-volume study handbook for the **Claude Certified Developer – Foundations (CCDV-F)** exam, plus a listening edition, and the scripts that build them into EPUB.
 
@@ -9,7 +9,7 @@ Markdown sources for the three-volume study handbook for the **Claude Certified 
 | `vol3/` | *Volume III — Twelve Advanced Mock Exams* | 12 full-length exams of 53 questions each, answer keys, results guide |
 | `audio/` | *The Listening Edition* | Volume I from model choice to evaluation, retold as about five hours of narration for a phone's read-aloud voice: no tables, code or questions, and a spoken recap after each part |
 
-1,007 questions in total, every one checked against its answer key by `preflight.py`.
+1,016 questions in total, every one checked against its answer key by `preflight.py`.
 
 Study compilation built from public documentation. Not affiliated with or endorsed by Anthropic.
 

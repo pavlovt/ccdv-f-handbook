@@ -1,12 +1,13 @@
 <img src=".github/banner.png" alt="CCDV-F Study Handbook: three volumes, 1,007 questions" width="100%">
 
-Markdown sources for the three-volume study handbook for the **Claude Certified Developer – Foundations (CCDV-F)** exam, and the scripts that build them into EPUB.
+Markdown sources for the three-volume study handbook for the **Claude Certified Developer – Foundations (CCDV-F)** exam, plus a listening edition, and the scripts that build them into EPUB.
 
 | Folder | Book | Contents |
 |---|---|---|
 | `vol1/` | *A Study Handbook for the CCDV-F Exam* | 12 chapters across the eight exam domains, chapter questions, a 53-question mock exam, answer keys, glossary, resources |
 | `vol2/` | *Volume II — Depth in the Heavy Domains* | 5 advanced chapters, a 60-question advanced mock exam, answer keys |
 | `vol3/` | *Volume III — Twelve Advanced Mock Exams* | 12 full-length exams of 53 questions each, answer keys, results guide |
+| `audio/` | *The Listening Edition* | Volume I from model choice to evaluation, retold as about five hours of narration for a phone's read-aloud voice: no tables, code or questions, and a spoken recap after each part |
 
 1,007 questions in total, every one checked against its answer key by `preflight.py`.
 
@@ -15,12 +16,13 @@ Study compilation built from public documentation. Not affiliated with or endors
 ## Layout
 
 ```
-style.css            shared stylesheet for all three books
+style.css            shared stylesheet for all the books
 build.py             builds the EPUBs into dist/
-preflight.py         checks questions against answer keys
+preflight.py         checks questions against answer keys, and that the listening edition can be read aloud
 volN/meta.yaml       title page, EPUB metadata, output file name
 volN/cover.png       cover image (optional)
 volN/src/NN-*.md     one file per chapter, exam or answer key
+audio/               the listening edition, same structure
 dist/                build output (not committed)
 ```
 
@@ -31,8 +33,9 @@ The two-digit prefix sets a file's position in the book; it is the build order, 
 Requires [pandoc](https://pandoc.org/installing.html) 2.9 or later and Python 3.
 
 ```
-python build.py              # all three volumes
+python build.py              # all four books
 python build.py vol2         # one volume
+python build.py audio        # the listening edition
 python build.py --check      # run preflight first; stop if it finds defects
 ```
 
@@ -65,6 +68,8 @@ python preflight.py          # exit code 0 = no defects
 
 It reports questions without a key entry (and the reverse), duplicate IDs, keyed letters that aren't among the options, answer counts that don't match the **(Select TWO/THREE)** marker, domain labels that differ from the question's `## Section N — Domain` heading, and explanations that call a keyed-correct option wrong. It warns when the correct letters in one file are unbalanced.
 
+In `audio/` it reports anything a read-aloud voice cannot say well: tables, lists, code, markup, web addresses and symbols. It also prints the word count and the listening time.
+
 ## Editing conventions
 
 - After reordering options, remap every by-letter reference in the explanation ("B is wrong because…"). This was the most common defect while the books were written.
@@ -73,4 +78,5 @@ It reports questions without a key entry (and the reverse), duplicate IDs, keyed
 - Recompute every calculation question independently after changing any figure it depends on.
 - Keep calculation questions in the chapters. The mock exams have none: they ask for the decision and the reason.
 - Keep the correct option about as long as the wrong ones, and put the extra detail in the explanation. Otherwise the length gives the answer away.
+- When a fact changes in Volume I chapters 6 to 12, change it in `audio/` too. There, write headings and plain paragraphs only, spell out prices and identifiers as words, and never refer to something the listener would have to see.
 - Don't edit the same file from two places at once; commit after each set of changes.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check every question in the CCDV-F handbook against its answer key.
 
-Usage:  python preflight.py [vol1 vol2 vol3]      (default: all volumes)
+Usage:  python preflight.py [vol1 vol2 vol3 audio]      (default: all books)
 Exit code 0 = no defects, 1 = defects found. Warnings never fail the run.
 
 Defects:
@@ -13,6 +13,8 @@ Defects:
   - a domain label in the key that differs from the section the question
     sits in (only where exams are split into "Section N — Domain" headings)
   - an explanation that calls a keyed-correct option wrong
+  - in the listening edition (audio): anything a read-aloud voice cannot say
+    well, such as tables, lists, code, markup, web addresses and symbols
 Warnings:
   - correct-letter balance skew within one question file
 """
@@ -21,6 +23,7 @@ from collections import Counter, defaultdict
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 VOLUMES = ["vol1", "vol2", "vol3"]
+AUDIO = "audio"
 QID = r"[A-Z]+\d+(?:\.\d+)?"
 Q_RE = re.compile(r"^\*\*(" + QID + r")\.?(?: \((Select (?:TWO|THREE|FOUR))\))?\.?\*\*(.*)$")
 K_RE = re.compile(r"^\*\*(" + QID + r")\.? — ([A-H](?:(?:, and |, | and )[A-H])*)\.\*\*\s*(?:\*\(([^)]*)\)\*)?(.*)$")
@@ -144,6 +147,36 @@ def check(vol):
     return len(defects)
 
 
+UNSPEAKABLE = [
+    (re.compile(r"^\s*(?:[-*+]|\d+\.)\s"), "list item"),
+    (re.compile(r"^(?: {4}|\t|```|~~~)"), "code block"),
+    (re.compile(r"^\s*-{3,}|\|"), "table or rule"),
+    (re.compile(r"https?:|www\."), "web address"),
+    (re.compile(r"[`*_{}<>\[\]()$%/\\=&#@~^+\u2013\u2014\u2026\u2192]"), "symbol or markup"),
+    (re.compile(r"\b\w+\.(?:md|json|py|yaml|js|ts)\b"), "file name"),
+    (re.compile(r"\b(?:table|code|figure|list) (?:above|below)\b", re.I), "refers to something on the page"),
+]
+
+
+def check_audio():
+    """The listening edition is only headings and plain paragraphs."""
+    defects, words = [], 0
+    for path in sorted(glob.glob(os.path.join(ROOT, AUDIO, "src", "*.md"))):
+        name = os.path.basename(path)
+        for n, line in enumerate(open(path, encoding="utf-8"), 1):
+            line = line.rstrip("\r\n")
+            words += len(line.split())
+            text = re.sub(r"^#{1,2} ", "", line)
+            for rx, what in UNSPEAKABLE:
+                m = rx.search(text)
+                if m:
+                    defects.append(f"{name}:{n}: {what}: {text[max(0, m.start() - 25):m.end() + 25]!r}")
+    print(f"{AUDIO}: {words} words, about {words / 150 / 60:.1f} hours at 150 words a minute, {len(defects)} defects")
+    for d in defects:
+        print("  DEFECT  " + d)
+    return len(defects)
+
+
 if __name__ == "__main__":
-    vols = [a for a in sys.argv[1:] if a in VOLUMES] or VOLUMES
-    sys.exit(1 if sum(check(v) for v in vols) else 0)
+    vols = [a for a in sys.argv[1:] if a in VOLUMES + [AUDIO]] or VOLUMES + [AUDIO]
+    sys.exit(1 if sum(check_audio() if v == AUDIO else check(v) for v in vols) else 0)

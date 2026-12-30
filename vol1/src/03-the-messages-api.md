@@ -14,7 +14,7 @@ curl https://api.anthropic.com/v1/messages \
   --header "anthropic-version: 2023-06-01" \
   --header "content-type: application/json" \
   --data '{
-    "model": "claude-sonnet-5-5",
+    "model": "claude-sonnet-5-6",
     "max_tokens": 1024,
     "messages": [{"role": "user", "content": "Summarize the CAP theorem."}]
   }'
@@ -41,7 +41,7 @@ A successful call returns HTTP 200 and a `Message` object. The shape is stable a
   "id": "msg_01XFDUDYJgAACzvnptvVoYEL",
   "type": "message",
   "role": "assistant",
-  "model": "claude-sonnet-5-5",
+  "model": "claude-sonnet-5-6",
   "content": [
     { "type": "text", "text": "The CAP theorem states that..." }
   ],
@@ -98,7 +98,7 @@ In the Messages API, the system prompt is a **top-level request parameter**, not
 
 ``` {.sourceCode .python}
 response = client.messages.create(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     max_tokens=1024,
     system="You are a terse code reviewer. Reply in bullet points only.",
     messages=[{"role": "user", "content": diff_text}],
@@ -194,9 +194,10 @@ A thinking block has exactly three fields:
   --------------------- ---------------------------------------------- -------------------------------------
   `"summarized"`        The reasoning summary.                         Opus 4.6, Sonnet 4.6, and earlier.
 
-  `"omitted"`           An empty string. `signature` is still          The current generation: Opus 5.5,
-                        present and complete.                          Sonnet 5.5, Haiku 5.5, Fable 5.1,
-                                                                       Mythos 5.1, the Claude 5 models,
+  `"omitted"`           An empty string. `signature` is still          The current generation: Opus 5.6,
+                        present and complete.                          Sonnet 5.6, Haiku 5.5, Fable 5.2,
+                                                                       Mythos 5.2, the 5.5, 5.1 and 5.0
+                                                                       models before them,
                                                                        Opus 4.8, and Opus 4.7.
 
   `"updates"` (beta)    Empty for reasoning blocks; text only in the   Never; needs the beta header
@@ -265,6 +266,8 @@ Every terminal response carries a `stop_reason`. Treat it as the primary branch 
 
   `refusal`                         The model declined on safety grounds.             Surface a user-facing message. Inspect `stop_details` for category and explanation. Still billed.
 
+  `schema_enforcement_failed`       The output did not match your schema.            Newer models only (Opus 5.6, Sonnet 5.6). Discard the response, run none of its tools, then retry.
+
   `model_context_window_exceeded`   The context window filled.                        Trim or summarize history; retry with less input.
   ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -329,7 +332,7 @@ history = []
 def ask(question: str) -> str:
     history.append({"role": "user", "content": question})
     response = client.messages.create(
-        model="claude-sonnet-5-5",
+        model="claude-sonnet-5-6",
         max_tokens=2048,
         system=SYSTEM_PROMPT,
         messages=history,
@@ -348,7 +351,7 @@ The statelessness also pairs with prompt caching to make long conversations affo
 
 ``` {.sourceCode .python}
 count = client.messages.count_tokens(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     system=SYSTEM_PROMPT,
     tools=TOOLS,
     messages=history,
@@ -464,7 +467,7 @@ import anthropic
 
 client = anthropic.Anthropic(max_retries=3)
 
-def complete(history, system, model="claude-sonnet-5-5", max_tokens=4096):
+def complete(history, system, model="claude-sonnet-5-6", max_tokens=4096):
     response = client.messages.create(
         model=model,
         max_tokens=max_tokens,

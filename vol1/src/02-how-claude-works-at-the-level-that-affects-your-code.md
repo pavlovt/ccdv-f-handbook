@@ -201,7 +201,7 @@ What replaces the parameters:
 -   **For varied, creative output,** ask for it in the prompt (“give five very different options”), or run the request several times.
 -   **For how hard the model works,** use effort, described next. It is a different dial: it controls how deeply the model reasons, not how random its word choice is.
 
-Reasoning depth is steered instead through `output_config.effort`, with levels `low`, `medium`, `high`, `xhigh`, and `max` — note that effort lives at `output_config.effort`, not inside a `thinking` object. Defaults differ by model: `medium` on Opus 5.5 and Haiku 5.5, `high` on the others.
+Reasoning depth is steered instead through `output_config.effort`, with levels `low`, `medium`, `high`, `xhigh`, and `max` — note that effort lives at `output_config.effort`, not inside a `thinking` object. Defaults differ by model: `medium` on Opus 5.6, Opus 5.5, Sonnet 5.6, and Haiku 5.5, `high` on the others.
 
 Be careful how you carry this into the exam. CCDV-F Exam Guide v1.0 dates to July 2026, so exam questions may still treat `temperature` as a live parameter and may still expect `thinking` with an explicit `budget_tokens`. Learn both: know what the parameters *mean*, because that is what a conceptual question tests, and know that they are deprecated on current models, because that is what production code requires. The underlying principle survives every version change: temperature governs the randomness of token selection, not correctness or reasoning quality, and reaching for it to fix an underspecified prompt is the wrong instinct.
 

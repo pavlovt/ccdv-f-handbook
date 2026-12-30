@@ -14,7 +14,7 @@ The API supports schema-constrained JSON via `output_config.format`. Rather than
 
 ``` {.sourceCode .python}
 response = client.messages.create(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     max_tokens=1024,
     messages=[{"role": "user", "content": email_body}],
     output_config={
@@ -51,7 +51,7 @@ class ContactInfo(BaseModel):
     demo_requested: bool
 
 response = client.messages.parse(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     max_tokens=1024,
     messages=[{"role": "user", "content": email_body}],
     output_format=ContactInfo,
@@ -133,13 +133,15 @@ Constrained decoding guarantees syntactic validity, not that you get a result.
   Enum casing             None — completes normally                    The model may alter capitalization of enum or const values. Compare case-insensitively; never define enum values that differ only by case.
   -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
+Newer models add one more case. On Opus 5.6 and Sonnet 5.6, a rare response that does not match your schema ends with `stop_reason: "schema_enforcement_failed"` (Amazon Bedrock returns an error instead). Discard it and retry. The same models reject schema keywords that are not part of JSON Schema, such as `nullable`, with a 400.
+
 One specific trap: asking for the model’s step-by-step reasoning inside a constrained schema can trigger a reasoning-extraction refusal. Request a short explanation field instead of a reasoning trace.
 
 For HIPAA-regulated work, structured outputs are HIPAA eligible, but the schema itself is cached for up to 24 hours, so **PHI must never appear in property names, enum values, const values, or regex patterns** — only in message content.
 
 ## Tool Use as a Structured Output Mechanism
 
-Before constrained output existed, the standard technique for reliable JSON was to define a tool whose `input_schema` was your target shape, force the model to call it, and read the arguments without ever executing anything. It remains relevant: it works on older models that lack constrained output, it is how you get structured *tool arguments* rather than a structured final answer, and a large amount of existing code does it. One version caveat: forcing a tool (`tool_choice` of `any` or `tool`) returns a 400 on Fable 5.2, Mythos 5.2, Opus 5.5, Sonnet 5.5, Fable 5.1, and Mythos 5.1, so the example below targets Haiku 5.5. On those six models, use `output_config.format`, or keep `tool_choice` at `auto` with a `strict: true` tool and tell the model in the prompt to call it.
+Before constrained output existed, the standard technique for reliable JSON was to define a tool whose `input_schema` was your target shape, force the model to call it, and read the arguments without ever executing anything. It remains relevant: it works on older models that lack constrained output, it is how you get structured *tool arguments* rather than a structured final answer, and a large amount of existing code does it. One version caveat: forcing a tool (`tool_choice` of `any` or `tool`) returns a 400 on Fable 5.2, Mythos 5.2, Opus 5.6, Sonnet 5.6, Opus 5.5, Sonnet 5.5, Fable 5.1, and Mythos 5.1, so the example below targets Haiku 5.5. On those eight models, use `output_config.format`, or keep `tool_choice` at `auto` with a `strict: true` tool and tell the model in the prompt to call it.
 
 ``` {.sourceCode .python}
 tools = [{
@@ -159,7 +161,7 @@ tools = [{
 }]
 
 response = client.messages.create(
-    model="claude-haiku-5-5",         # forced tool_choice is rejected on Sonnet 5.5
+    model="claude-haiku-5-5",         # forced tool_choice is rejected on Sonnet 5.6
     max_tokens=1024,
     tools=tools,
     tool_choice={"type": "tool", "name": "record_ticket"},
@@ -355,7 +357,7 @@ Enable them with `citations: {"enabled": true}` on the document block:
 
 ``` {.sourceCode .python}
 response = client.messages.create(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     max_tokens=1024,
     messages=[{"role": "user", "content": [
         {"type": "document",

@@ -35,7 +35,7 @@ The canonical order:
 An abbreviated real stream:
 
     event: message_start
-    data: {"type":"message_start","message":{"id":"msg_01...","type":"message","role":"assistant","content":[],"model":"claude-sonnet-5-5","stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":25,"output_tokens":1}}}
+    data: {"type":"message_start","message":{"id":"msg_01...","type":"message","role":"assistant","content":[],"model":"claude-sonnet-5-6","stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":25,"output_tokens":1}}}
 
     event: content_block_start
     data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}
@@ -155,7 +155,7 @@ In practice, use the SDK:
 
 ``` {.sourceCode .python}
 with client.messages.stream(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     max_tokens=16000,
     messages=messages,
 ) as stream:
@@ -217,7 +217,7 @@ The explicit mechanism is a `cache_control` field on a content block:
 
 ``` {.sourceCode .python}
 response = client.messages.create(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     max_tokens=2048,
     system=[
         {"type": "text", "text": LEGAL_CORPUS,
@@ -249,7 +249,7 @@ There is also an automatic mode: a top-level `cache_control` on the request, whi
 
 ``` {.sourceCode .python}
 response = client.messages.create(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     max_tokens=2048,
     cache_control={"type": "ephemeral"},   # automatic breakpoint
     system=SYSTEM_PROMPT,
@@ -428,7 +428,7 @@ You can also pre-warm deliberately with `max_tokens: 0`:
 
 ``` {.sourceCode .python}
 client.messages.create(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     max_tokens=0,
     system=[{"type": "text", "text": BIG_PREFIX,
              "cache_control": {"type": "ephemeral", "ttl": "1h"}}],
@@ -466,7 +466,7 @@ batch = client.messages.batches.create(requests=[
     Request(
         custom_id=f"doc-{doc.id}",
         params=MessageCreateParamsNonStreaming(
-            model="claude-sonnet-5-5",
+            model="claude-sonnet-5-6",
             max_tokens=1024,
             system=CLASSIFIER_PROMPT,
             messages=[{"role": "user", "content": doc.text}],

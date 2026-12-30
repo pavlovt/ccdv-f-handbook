@@ -159,7 +159,7 @@ import json
 import anthropic
 
 client = anthropic.Anthropic()          # reads ANTHROPIC_API_KEY
-MODEL = "claude-sonnet-5-5"             # substitute the model you deploy
+MODEL = "claude-sonnet-5-6"             # substitute the model you deploy
 
 tools = [{
     "name": "lookup_order",
@@ -256,7 +256,7 @@ Details worth knowing for the exam and for production:
 
 -   With `any` or `tool`, the API starts the assistant turn for the model so that it opens directly with the tool call (the turn is prefilled). The model therefore emits no explanatory text before the `tool_use`. If you want prose alongside the call, use `auto` and instruct it in the prompt.
 -   Forcing a tool is incompatible with manual extended thinking (`thinking: {type: "enabled"}`); that combination returns an error. Adaptive thinking is allowed, but a forced call skips the thinking step.
--   On the newest models, forcing is not available at all: Fable 5.2, Mythos 5.2, Opus 5.5, Sonnet 5.5, Fable 5.1, and Mythos 5.1 reject `any` and `tool` with a 400. Check the support matrix for the model you deploy. The portable alternative is `auto` with `strict: true` tools, or structured outputs when you only need a fixed JSON shape.
+-   On the newest models, forcing is not available at all: Fable 5.2, Mythos 5.2, Opus 5.6, Sonnet 5.6, Opus 5.5, Sonnet 5.5, Fable 5.1, and Mythos 5.1 reject `any` and `tool` with a 400. Check the support matrix for the model you deploy. The portable alternative is `auto` with `strict: true` tools, or structured outputs when you only need a fixed JSON shape.
 -   Changing `tool_choice` between requests invalidates cached message blocks under prompt caching; tool definitions and the system prompt stay cached.
 
 ## Parallel Tool Calls
@@ -319,7 +319,7 @@ tools = [{
 
 Now the only shape the call can take is `{"order_id": "...", "amount_cents": 1999, "reason": "damaged"}`: an integer amount, one of the three reasons, nothing missing and nothing extra. This removes the validate-and-retry code you would otherwise write for structural errors. Note where `strict` goes: at the top level of the tool definition, not inside `input_schema` and not on `tool_choice`. The schema is also limited to the subset described in Chapter 5, so `minimum`, `maximum`, `minLength` and `maxLength` are not allowed; a rule such as “no more than 50000 cents” has to be checked in your handler.
 
-Strict mode does not make the values correct. A schema-valid date can still be the wrong date, a valid enum member can still be the wrong member, and a well-formed order ID can still belong to a different customer. It also does not guarantee that the model calls a tool at all. On models that reject forced `tool_choice`, the usual pattern is `auto` plus a strict tool, with the prompt telling the model which tool to use. Two exceptions remain: a response that stops with `stop_reason` `refusal` or `max_tokens` can leave the arguments incomplete, so check `stop_reason` before running anything.
+Strict mode does not make the values correct. A schema-valid date can still be the wrong date, a valid enum member can still be the wrong member, and a well-formed order ID can still belong to a different customer. It also does not guarantee that the model calls a tool at all. On models that reject forced `tool_choice`, the usual pattern is `auto` plus a strict tool, with the prompt telling the model which tool to use. Some exceptions remain: a response that stops with `stop_reason` `refusal` or `max_tokens` can leave the arguments incomplete, and on Opus 5.6 and Sonnet 5.6 a rare mismatch ends with `schema_enforcement_failed`, so check `stop_reason` before running anything.
 
 **Validation in your handler.** Treat tool input as untrusted user input, because it is derived from untrusted text. Validate types and ranges, check authorization for the acting user (never trust a `user_id` the model supplies), and verify that referenced entities exist. A hallucinated ID will usually fail the existence check; return an error that tells the model where valid IDs come from.
 

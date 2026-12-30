@@ -162,7 +162,7 @@ Claude Code exposes the API’s effort setting (Chapter 6) as a menu, opened wit
   ----------------- ----------------- ------------------------------------------------------------------------------------------------------------
   Low               `low`             Least thinking. Fastest and cheapest; right for lookups, classification and small edits
 
-  Medium            `medium`          Marked *Recommended*. Moderate thinking that may be skipped on simple requests; the default on Opus 5.5
+  Medium            `medium`          Marked *Recommended*. Moderate thinking that may be skipped on simple requests; the default on current models
 
   High              `high`            Thinks on most requests that benefit from it
 

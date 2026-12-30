@@ -109,7 +109,7 @@ def run_agent(
     max_turns: int = 20,
     max_tokens_total: int = 400_000,
     deadline_seconds: float = 120.0,
-    model: str = "claude-sonnet-5-5",
+    model: str = "claude-sonnet-5-6",
 ):
     messages = [{"role": "user", "content": user_request}]
     turns = 0
@@ -305,7 +305,7 @@ Context accumulates monotonically within a session: system prompt, tool definiti
 
 Three server-side mechanisms address this, and they are complementary rather than alternatives.
 
-**Compaction** is the recommended default for long-running work. When the conversation crosses a token threshold (default 100,000 tokens), Claude writes a structured summary of it, and that summary replaces the earlier history. The default summary covers task overview, current state, important discoveries, next steps, and context to preserve. On the API, server-side compaction is enabled by passing the `compact_20260112` edit in `context_management`. The older client-side mechanism, the SDK’s `compaction_control` parameter, checked usage after each response and injected the summary prompt itself; it is deprecated in TypeScript and Ruby and removed from the Python SDK in v1.0.
+**Compaction** is the recommended default for long-running work. When the conversation crosses a token threshold (default 150,000 tokens, minimum 50,000), Claude writes a structured summary of it, and that summary replaces the earlier history. The default summary covers task overview, current state, important discoveries, next steps, and context to preserve. On the API, this automatic form is enabled by passing the `compact_20260112` edit in `context_management`. A newer form, compaction on demand, lets your application request the summary at a moment it chooses; it can keep the most recent turns word for word and can run in the background, and the documentation recommends it wherever it is available. The older client-side mechanism, the SDK’s `compaction_control` parameter, checked usage after each response and injected the summary prompt itself; it is deprecated in TypeScript and Ruby and removed from the Python SDK in v1.0.
 
 Compaction’s limitation is inherent: it is lossy, so it is a poor fit for tasks requiring exact recall of early details. Instructions placed only in the initial prompt may not survive. The fix is to put persistent rules somewhere re-injected on every request — a `CLAUDE.md` in the SDK — rather than in the opening message.
 
@@ -313,7 +313,7 @@ Compaction’s limitation is inherent: it is lossy, so it is a poor fit for task
 
 ``` {.sourceCode .python}
 response = client.beta.messages.create(
-    model="claude-opus-5-5",
+    model="claude-opus-5-6",
     max_tokens=8192,
     tools=TOOLS,
     messages=messages,
@@ -334,11 +334,11 @@ The defaults are a 100,000-input-token trigger and 3 recent tool uses kept. `cle
 
 A valuable property of context editing: your client keeps the full unmodified history. The editing happens server-side before the prompt reaches the model, so there is nothing to sync.
 
-**The memory tool** (`memory_20250818`) lets Claude write information to persistent files. Paired with either mechanism, it closes the loss problem: Claude receives an automatic warning as the clearing threshold approaches and can save what matters before it is removed, then read it back on demand. This is the right answer when a run must preserve specific findings across compaction.
+**The memory tool** (`memory_20250818`) lets Claude write information to persistent files. Paired with either mechanism, it closes the loss problem: Claude receives an automatic warning as the clearing threshold approaches and can save what matters before it is removed, then read it back on demand. (Opus 5.6 is an exception: it gets no warning, so instruct it to save important findings as it works.) This is the right answer when a run must preserve specific findings across compaction.
 
-What happens when the window fills mid-loop depends on whether you configured these mechanisms. With none of them, an over-long prompt is simply rejected with a 400 “prompt is too long” (Chapter 2), and the loop has no clean way to recover. With them, the window should never fill: context editing clears before the model sees an oversized prompt, compaction summarizes once the threshold is crossed, and the memory tool warns Claude in advance. If compaction triggers while a tool use is pending, that tool use block is removed before summarizing, and Claude re-issues the call after resuming if it still needs it. Your job is to configure these mechanisms with thresholds that leave headroom, rather than to write a recovery handler for a window-full error.
+What happens when the window fills mid-loop depends on whether you configured these mechanisms. With none of them, an over-long prompt is simply rejected with a 400 “prompt is too long” (Chapter 2), and the loop has no clean way to recover. With them, the window should never fill: context editing clears before the model sees an oversized prompt, compaction summarizes once the threshold is crossed, and the memory tool warns Claude in advance. Your job is to configure these mechanisms with thresholds that leave headroom, rather than to write a recovery handler for a window-full error.
 
-One caveat with server tools: `cache_read_input_tokens` can include reads from internal calls, so the SDK may overcount and compact earlier than necessary. Use the token counting endpoint when you need an accurate context length.
+Do not write your own clean-up by editing old messages in place. On recent models, thinking blocks are tied to the conversation that produced them: when you send one back, the API checks that the system prompt, tools, and messages before it have not changed. On Opus 5.6, Sonnet 5.6, and Fable 5.2, a request that fails this check returns a 400 by default. Treat the history as append-only, return assistant turns exactly as you received them, and leave trimming to the server-side mechanisms above.
 
 ## State and memory between turns
 

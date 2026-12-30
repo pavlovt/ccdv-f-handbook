@@ -18,7 +18,7 @@ All questions assume the current model line-up and current API behaviour.
 
 ## Section 1 — Applications and Integration
 
-**E8.1.** A metadata-generation service on Claude Sonnet 5.5 must return a parseable JSON record for every archive asset. The team prefills the assistant turn with an opening brace and sets a stop sequence on the matching closing brace. Every request now returns HTTP 400. What fixes the design?
+**E8.1.** A metadata-generation service on Claude Sonnet 5.6 must return a parseable JSON record for every archive asset. The team prefills the assistant turn with an opening brace and sets a stop sequence on the matching closing brace. Every request now returns HTTP 400. What fixes the design?
 
 -   A. Remove the assistant prefill and constrain the response with `output_config.format` using a `json_schema`.
 -   B. Keep the prefill and add the structured-outputs beta header, which permits prefill on current models.
@@ -187,9 +187,9 @@ All questions assume the current model line-up and current API behaviour.
 
 ## Section 2 — Model Selection and Optimization
 
-**E8.19.** A pipeline summarises articles on Claude Haiku 5.5. An automatic quality gate sends weak summaries to Claude Opus 5.5. Costs look excellent, but editors complain about poor summaries. What should the team check first?
+**E8.19.** A pipeline summarises articles on Claude Haiku 5.5. An automatic quality gate sends weak summaries to Claude Opus 5.6. Costs look excellent, but editors complain about poor summaries. What should the team check first?
 
--   A. Whether Opus 5.5 should also handle the summaries that passed the gate.
+-   A. Whether Opus 5.6 should also handle the summaries that passed the gate.
 -   B. Whether the articles should be sent in a different order.
 -   C. How many of the accepted summaries are poor, by reading a sample.
 -   D. Whether the batch discount was applied.
@@ -199,9 +199,9 @@ All questions assume the current model line-up and current API behaviour.
 **E8.20.** A team starting a new archive-enrichment project asks which model to build on and when to escalate. Which answer matches the documented guidance?
 
 -   A. Start on Claude Haiku 5.5, which the documentation names the default, and escalate only when latency budgets allow.
--   B. Start on Claude Sonnet 5.5, which the documentation names the recommended default, and escalate to Opus 5.5 when evals plateau.
--   C. Start on Claude Fable 5.1 to fix a quality ceiling, then step down one model at a time until evals break.
--   D. Start on Claude Opus 5.5, the recommended default, and escalate to Fable 5.1 only if your evals still fall short.
+-   B. Start on Claude Sonnet 5.6, which the documentation names the recommended default, and escalate to Opus 5.6 when evals plateau.
+-   C. Start on Claude Fable 5.2 to fix a quality ceiling, then step down one model at a time until evals break.
+-   D. Start on Claude Opus 5.6, the recommended default, and escalate to Fable 5.2 only if your evals still fall short.
 
 ------------------------------------------------------------------------
 
@@ -210,7 +210,7 @@ All questions assume the current model line-up and current API behaviour.
 -   A. Effort is set through `output_config.effort` and takes one of `low`, `medium`, `high`, `xhigh` or `max`.
 -   B. Effort belongs inside the `thinking` object, where it replaces `budget_tokens`.
 -   C. Changing effort between two otherwise identical requests restarts the prompt cache.
--   D. Claude Sonnet 5.5 and Claude Fable 5.1 both default to `medium` effort.
+-   D. Claude Sonnet 5.6 and Claude Fable 5.2 both default to `medium` effort.
 -   E. Setting `thinking` with a `budget_tokens` value is the supported way to cap reasoning depth on Claude 4.7 and later.
 
 ------------------------------------------------------------------------
@@ -233,7 +233,7 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**E8.24.** A team pins `claude-opus-5-5` in configuration on the understanding that the ID floats forward to whatever the newest Opus is, so upgrades arrive automatically. What is wrong with this understanding?
+**E8.24.** A team pins `claude-opus-5-6` in configuration on the understanding that the ID floats forward to whatever the newest Opus is, so upgrades arrive automatically. What is wrong with this understanding?
 
 -   A. Nothing, but a floating ID invalidates the prompt cache whenever the underlying snapshot changes.
 -   B. A dateless ID is a fixed snapshot from Claude 4.6 onward; a newer Opus will have a new ID.
@@ -245,10 +245,10 @@ All questions assume the current model line-up and current API behaviour.
 **E8.25.** **(Select THREE)** Which THREE statements about the current model line-up are correct?
 
 -   A. Claude Haiku 5.5 is the only current model whose input pricing is tiered by request size.
--   B. Claude Sonnet 5.5 reads cached tokens at 0.05x its base input price.
--   C. All four current models have a reliable knowledge cutoff of June 2026.
--   D. Claude Fable 5.1 reads cached tokens at 0.05x its base input price.
--   E. Claude Opus 5.5 is priced at \$2 per MTok input and \$10 per MTok output.
+-   B. Claude Sonnet 5.6 reads cached tokens at 0.05x its base input price.
+-   C. All four current models can return up to 128K output tokens.
+-   D. Claude Fable 5.2 reads cached tokens at 0.05x its base input price.
+-   E. Claude Opus 5.6 is priced at \$2 per MTok input and \$10 per MTok output.
 -   F. Claude Haiku 5.5 has a smaller context window than the rest of the line-up, which is what makes it cheap.
 
 ------------------------------------------------------------------------
@@ -262,12 +262,12 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**E8.27.** A team proposes running Claude Fable 5.1 across the whole 9-million-item subtitle archive to normalise timecode strings into a single format. Evals put Haiku 5.5 at 99.6% and Fable 5.1 at 99.8% on the task. What is the strongest objection?
+**E8.27.** A team proposes running Claude Fable 5.2 across the whole 9-million-item subtitle archive to normalise timecode strings into a single format. Evals put Haiku 5.5 at 99.6% and Fable 5.2 at 99.8% on the task. What is the strongest objection?
 
 -   A. The task is mechanical and enormous in volume, so the cheapest model that passes should do it.
--   B. Fable 5.1 is unavailable through the Batches API, so a 9-million-item job could not take the batch discount.
--   C. Fable 5.1 does not support `output_config.format`, so the timecode format could not be constrained.
--   D. Fable 5.1’s maximum output is too low to return a normalised timecode for every item in a request.
+-   B. Fable 5.2 is unavailable through the Batches API, so a 9-million-item job could not take the batch discount.
+-   C. Fable 5.2 does not support `output_config.format`, so the timecode format could not be constrained.
+-   D. Fable 5.2’s maximum output is too low to return a normalised timecode for every item in a request.
 
 ------------------------------------------------------------------------
 
@@ -368,7 +368,7 @@ All questions assume the current model line-up and current API behaviour.
 
 **E8.38.** **(Select THREE)** A metadata schema is being written for `output_config.format`. Which THREE of the following will return 400 because the feature is unsupported?
 
--   A. `minLength` and `maxLength` on a headline string.
+-   A. `not`, used to exclude a placeholder headline.
 -   B. `minimum` and `maximum` on a numeric duration field.
 -   C. A recursive schema for arbitrarily nested chapter structures.
 -   D. `anyOf` across two alternative asset shapes.

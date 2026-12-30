@@ -25,7 +25,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 ------------------------------------------------------------------------
 
-**E7.2.** An attribute-extraction service on Claude Sonnet 5.5 must return parseable JSON for every product. To guarantee this, the team prefills the assistant turn with an opening brace and sets a stop sequence on the closing brace. Every request now returns HTTP 400. Which single change fixes the design?
+**E7.2.** An attribute-extraction service on Claude Sonnet 5.6 must return parseable JSON for every product. To guarantee this, the team prefills the assistant turn with an opening brace and sets a stop sequence on the closing brace. Every request now returns HTTP 400. Which single change fixes the design?
 
 -   A. Remove the prefill and constrain the response with `output_config.format`.
 -   B. Keep the prefill but move it into the system prompt, where prefill restrictions do not apply.
@@ -89,7 +89,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 ------------------------------------------------------------------------
 
-**E7.9.** **(Select THREE)** On a catalogue-extraction request to Claude Sonnet 5.5 that carries tool definitions, which THREE of the following are billed as **input** tokens?
+**E7.9.** **(Select THREE)** On a catalogue-extraction request to Claude Sonnet 5.6 that carries tool definitions, which THREE of the following are billed as **input** tokens?
 
 -   A. The tool definitions themselves.
 -   B. The tool-use system prompt overhead that is added whenever `tools` is present.
@@ -136,7 +136,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 ------------------------------------------------------------------------
 
-**E7.14.** To make attribute extraction reproducible, a team sets `temperature: 0.2` on requests to `claude-sonnet-5-5`. Every request returns HTTP 400. What is the correct fix?
+**E7.14.** To make attribute extraction reproducible, a team sets `temperature: 0.2` on requests to `claude-sonnet-5-6`. Every request returns HTTP 400. What is the correct fix?
 
 -   A. Set `top_k: 1` instead, which is the supported way to pin sampling on current models.
 -   B. Remove `temperature`, and fix the answer’s shape with `output_config.format`.
@@ -174,7 +174,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 ------------------------------------------------------------------------
 
-**E7.18.** An enrichment pipeline extracts attributes on Claude Haiku 5.5 and then writes merchandising copy on Claude Sonnet 5.5. The copy is several paragraphs long. The team wants to reduce the total cost. Which stage should it examine first?
+**E7.18.** An enrichment pipeline extracts attributes on Claude Haiku 5.5 and then writes merchandising copy on Claude Sonnet 5.6. The copy is several paragraphs long. The team wants to reduce the total cost. Which stage should it examine first?
 
 -   A. The extraction stage, because it runs first.
 -   B. The extraction stage, because Haiku 5.5 has the higher price per token.
@@ -185,7 +185,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 ## Section 2 — Model Selection and Optimization
 
-**E7.19.** Design one runs Claude Haiku 5.5 and repeats failed items on Claude Sonnet 5.5. Design two runs Claude Sonnet 5.5 and sends its rare failures to a human reviewer. What is the fairest way to compare them?
+**E7.19.** Design one runs Claude Haiku 5.5 and repeats failed items on Claude Sonnet 5.6. Design two runs Claude Sonnet 5.6 and sends its rare failures to a human reviewer. What is the fairest way to compare them?
 
 -   A. Compare the price of the first model call in each design.
 -   B. Compare the total cost per accepted item, including repeats and human review.
@@ -196,10 +196,10 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 **E7.20.** A new team asks which model to start a catalogue enrichment project on, and when they should move up. Which answer matches the documented guidance?
 
--   A. Start on Claude Haiku 5.5, because the documentation names it the default for all new projects, and move to Sonnet 5.5 only if latency allows.
--   B. Start on Claude Sonnet 5.5, which the documentation names the recommended default, and move to Fable 5.1 whenever cost permits.
--   C. Start on Claude Fable 5.1 to establish a quality ceiling, then step down one model at a time until evals break.
--   D. Start on Claude Opus 5.5, the recommended default, and move to Fable 5.1 only if your evals still fall short.
+-   A. Start on Claude Haiku 5.5, because the documentation names it the default for all new projects, and move to Sonnet 5.6 only if latency allows.
+-   B. Start on Claude Sonnet 5.6, which the documentation names the recommended default, and move to Fable 5.2 whenever cost permits.
+-   C. Start on Claude Fable 5.2 to establish a quality ceiling, then step down one model at a time until evals break.
+-   D. Start on Claude Opus 5.6, the recommended default, and move to Fable 5.2 only if your evals still fall short.
 
 ------------------------------------------------------------------------
 
@@ -216,8 +216,8 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 -   A. Effort is set through `output_config.effort` and takes one of `low`, `medium`, `high`, `xhigh` or `max`.
 -   B. Effort is set as a field inside the `thinking` object, alongside the thinking type.
--   C. Claude Opus 5.5 and Claude Haiku 5.5 default to `medium` effort, while the other current models default to `high`.
--   D. Claude Sonnet 5.5 defaults to `low` effort, which is why it is the fastest of the non-Haiku models.
+-   C. Claude Opus 5.6, Sonnet 5.6 and Haiku 5.5 default to `medium` effort, while Claude Fable 5.2 defaults to `high`.
+-   D. Claude Sonnet 5.6 defaults to `low` effort, which is why it is the fastest of the non-Haiku models.
 -   E. Changing effort between two otherwise identical requests preserves the prompt cache, because effort is not part of the cached prefix.
 
 ------------------------------------------------------------------------
@@ -231,11 +231,11 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 ------------------------------------------------------------------------
 
-**E7.24.** A team pins `claude-sonnet-5-5` in configuration on the understanding that the ID will float forward to whatever the newest Sonnet is, so they will get upgrades for free. What is wrong with this understanding?
+**E7.24.** A team pins `claude-sonnet-5-6` in configuration on the understanding that the ID will float forward to whatever the newest Sonnet is, so they will get upgrades for free. What is wrong with this understanding?
 
 -   A. Nothing, but floating IDs invalidate the prompt cache whenever the underlying snapshot changes.
 -   B. A dateless ID is a fixed snapshot from Claude 4.6 onward; a newer Sonnet will have a new ID.
--   C. The ID is an alias, but it floats only within a minor version, so a move from 5.5 to 6.0 would need a configuration change.
+-   C. The ID is an alias, but it floats only within a minor version, so a move from 5.6 to 6.0 would need a configuration change.
 -   D. The ID is an alias and will float, but aliases are unavailable on the Batches API, so batch jobs would diverge from live traffic.
 
 ------------------------------------------------------------------------
@@ -252,20 +252,20 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 **E7.26.** **(Select THREE)** Which THREE statements about the current model line-up are correct?
 
 -   A. All four current models have a 1M-token context window.
--   B. Claude Fable 5.1 costs \$10 per MTok input and \$50 per MTok output.
+-   B. Claude Fable 5.2 costs \$8 per MTok input and \$40 per MTok output.
 -   C. Claude Haiku 5.5 is the only current model with tiered input pricing.
--   D. Claude Opus 5.5 reads cached tokens at 0.1x its base input price.
--   E. Claude Sonnet 5.5 is the documented recommended default for most workloads.
+-   D. Claude Opus 5.6 reads cached tokens at 0.1x its base input price.
+-   E. Claude Sonnet 5.6 is the documented recommended default for most workloads.
 -   F. Claude Haiku 5.5 reads cached tokens at 0.025x its base input price.
 
 ------------------------------------------------------------------------
 
-**E7.27.** A team proposes running Claude Fable 5.1 over all 2 million SKUs to normalise unit-of-measure strings into a fixed enum, arguing that the best model will give the best data. Evals show Haiku 5.5 at 99.1% and Fable 5.1 at 99.4% on this task. What is the strongest objection?
+**E7.27.** A team proposes running Claude Fable 5.2 over all 2 million SKUs to normalise unit-of-measure strings into a fixed enum, arguing that the best model will give the best data. Evals show Haiku 5.5 at 99.1% and Fable 5.2 at 99.4% on this task. What is the strongest objection?
 
 -   A. The task is simple and high-volume, so the cheapest model that passes should do it.
--   B. Fable 5.1 cannot be used through the Batches API, so a 2-million-SKU job could not be discounted.
--   C. Fable 5.1 does not support `output_config.format`, so the enum could not be enforced.
--   D. Fable 5.1’s context window is too small to hold the unit-of-measure enum alongside the SKU payload.
+-   B. Fable 5.2 cannot be used through the Batches API, so a 2-million-SKU job could not be discounted.
+-   C. Fable 5.2 does not support `output_config.format`, so the enum could not be enforced.
+-   D. Fable 5.2’s context window is too small to hold the unit-of-measure enum alongside the SKU payload.
 
 ------------------------------------------------------------------------
 
@@ -375,7 +375,7 @@ Every scenario in this paper sits in one world: a large online retailer’s cata
 
 **E7.39.** **(Select THREE)** A catalogue extraction schema is being written for `output_config.format`. Which THREE of the following features are **not** supported and will return 400?
 
--   A. `minLength` and `maxLength` on a product-title string.
+-   A. `oneOf` across two alternative product shapes.
 -   B. `minimum` and `maximum` on a numeric weight field.
 -   C. A recursive schema for nested category trees.
 -   D. `anyOf` across two alternative attribute shapes.

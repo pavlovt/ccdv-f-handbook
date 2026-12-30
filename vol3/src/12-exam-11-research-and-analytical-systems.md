@@ -68,7 +68,7 @@ A. Ask the question before and after the image. B. Enlarge the whole page to twi
 
 ------------------------------------------------------------------------
 
-**E11.8.** A Polaris Scholar feature produces a full machine-readable extraction of a 400-page monograph in a single response. The design document specifies a streaming request on Sonnet 5.5 with `max_tokens` set to 200,000, on the grounds that the 1M context window makes the output length affordable.
+**E11.8.** A Polaris Scholar feature produces a full machine-readable extraction of a 400-page monograph in a single response. The design document specifies a streaming request on Sonnet 5.6 with `max_tokens` set to 200,000, on the grounds that the 1M context window makes the output length affordable.
 
 What is wrong?
 
@@ -124,7 +124,7 @@ A. It works, because cached tokens are stored outside the context window. B. It 
 
 ------------------------------------------------------------------------
 
-**E11.15.** A Polaris Scholar workspace keeps a large corpus on Claude Opus 5.5. Analysts query it all day, but 10 to 30 minutes usually pass between two queries.
+**E11.15.** A Polaris Scholar workspace keeps a large corpus on Claude Opus 5.6. Analysts query it all day, but 10 to 30 minutes usually pass between two queries.
 
 Which cache setting costs least over a day?
 
@@ -146,7 +146,7 @@ A. The 50% batch discount stacks with prompt caching discounts. B. A batch is li
 
 ------------------------------------------------------------------------
 
-**E11.18.** Polaris Scholar tests two effort levels on Claude Sonnet 5.5 with a very large cached corpus. The test script switches the level on every request, and the test costs far more than expected.
+**E11.18.** Polaris Scholar tests two effort levels on Claude Sonnet 5.6 with a very large cached corpus. The test script switches the level on every request, and the test costs far more than expected.
 
 Which change to the script reduces the cost without changing the test cases?
 
@@ -156,11 +156,11 @@ A. Run all the cases for one level first, and then all the cases for the other. 
 
 ## Section 2 — Model Selection and Optimization
 
-**E11.19.** A Polaris Scholar lead proposes moving all synthesis work from Claude Opus 5.5 to Claude Fable 5.1, because some of the hardest syntheses are not good enough.
+**E11.19.** A Polaris Scholar lead proposes moving all synthesis work from Claude Opus 5.6 to Claude Fable 5.2, because some of the hardest syntheses are not good enough.
 
 What is the best response?
 
-A. Agree, because the most capable model should do all the work. B. Refuse, because Fable 5.1 cannot read cached documents. C. First try a higher effort level on Opus 5.5 for the difficult cases. D. Move everything to Claude Haiku 5.5 and use the saving for manual corrections.
+A. Agree, because the most capable model should do all the work. B. Refuse, because Fable 5.2 cannot read cached documents. C. First try a higher effort level on Opus 5.6 for the difficult cases. D. Move everything to Claude Haiku 5.5 and use the saving for manual corrections.
 
 ------------------------------------------------------------------------
 
@@ -168,7 +168,7 @@ A. Agree, because the most capable model should do all the work. B. Refuse, beca
 
 Which answer reflects the documented guidance?
 
-A. Haiku 5.5, because starting from the cheapest model and escalating is always the documented path. B. Opus 5.5, which is documented as the recommended default. C. Fable 5.1, because the most capable model always produces the best baseline against which to measure downgrades. D. Sonnet 5.5, because it is the mid-tier model and mid-tier is the documented default.
+A. Haiku 5.5, because starting from the cheapest model and escalating is always the documented path. B. Opus 5.6, which is documented as the recommended default. C. Fable 5.2, because the most capable model always produces the best baseline against which to measure downgrades. D. Sonnet 5.6, because it is the mid-tier model and mid-tier is the documented default.
 
 ------------------------------------------------------------------------
 
@@ -180,21 +180,21 @@ A. At the short requests, because there are more of them. B. At the long request
 
 ------------------------------------------------------------------------
 
-**E11.22.** A capacity plan for Polaris Scholar’s peak season reads: “To guarantee throughput during the submission deadline, we will purchase Priority Tier capacity for Opus 5.5 and Sonnet 5.5 and route all deadline traffic through it.”
+**E11.22.** A capacity plan for Polaris Scholar’s peak season reads: “To guarantee throughput during the submission deadline, we will purchase Priority Tier capacity for Opus 5.6 and Sonnet 5.6 and route all deadline traffic through it.”
 
 What is wrong with this plan?
 
-A. Priority Tier is available only for Haiku-class models, so Opus 5.5 cannot be covered. B. Priority Tier requires a minimum 12-month commitment that will not complete before the deadline. C. Priority Tier capacity cannot be combined with prompt caching, which would raise costs beyond the benefit. D. Priority Tier is closed to new purchase and excludes all current models.
+A. Priority Tier is available only for Haiku-class models, so Opus 5.6 cannot be covered. B. Priority Tier requires a minimum 12-month commitment that will not complete before the deadline. C. Priority Tier capacity cannot be combined with prompt caching, which would raise costs beyond the benefit. D. Priority Tier is closed to new purchase and excludes all current models.
 
 ------------------------------------------------------------------------
 
 **E11.23.** *(Select TWO)* Which TWO statements about reasoning effort on current models are correct?
 
-A. Effort is set in `output_config.effort`, with five levels from `low` to `max`. B. Effort is configured as `thinking.effort`, replacing `thinking.budget_tokens`. C. Opus 5.5 and Haiku 5.5 default to `medium`, and the others to `high`. D. The default effort is `high` on every current model. E. Setting `thinking` with `budget_tokens` on a 4.7+ model silently downgrades to the nearest effort level. F. Effort values map deterministically onto fixed thinking-token budgets, so a sweep is unnecessary.
+A. Effort is set in `output_config.effort`, with five levels from `low` to `max`. B. Effort is configured as `thinking.effort`, replacing `thinking.budget_tokens`. C. Fable 5.2 defaults to `high`, and the other three to `medium`. D. The default effort is `high` on every current model. E. Setting `thinking` with `budget_tokens` on a 4.7+ model silently downgrades to the nearest effort level. F. Effort values map deterministically onto fixed thinking-token budgets, so a sweep is unnecessary.
 
 ------------------------------------------------------------------------
 
-**E11.24.** An effort test on Claude Sonnet 5.5 shows that quality improves clearly from `low` to `medium`, but not measurably from `medium` to `high` or `max`. Cost and response time rise at every step.
+**E11.24.** An effort test on Claude Sonnet 5.6 shows that quality improves clearly from `low` to `medium`, but not measurably from `medium` to `high` or `max`. Cost and response time rise at every step.
 
 Which level should the team choose?
 
@@ -202,23 +202,23 @@ A. `max`, because it can never be worse. B. `medium`, because higher levels brou
 
 ------------------------------------------------------------------------
 
-**E11.25.** A Polaris Scholar product manager asks why the assistant keeps describing a late-2026 methodological debate as “recent work” when the team’s internal wiki covers it in detail. No retrieval is wired into that endpoint.
+**E11.25.** A Polaris Scholar product manager asks why the assistant keeps describing a November 2026 methodological debate as “recent work” when the team’s internal wiki covers it in detail. No retrieval is wired into that endpoint.
 
 What is the correct explanation?
 
-A. The model’s training is continuously refreshed, so the wiki will be absorbed within a few weeks. B. Reliable knowledge extends to June 2026; later material must be supplied in context, and the endpoint supplies none. C. The model is hallucinating because effort is set too low; raising effort to `max` will recover the missing material. D. Internal wikis are excluded from training by policy, but public late-2026 literature is included.
+A. The model’s training is continuously refreshed, so the wiki will be absorbed within a few weeks. B. Reliable knowledge ends at the model’s cutoff; later material must be supplied in context, and the endpoint supplies none. C. The model is hallucinating because effort is set too low; raising effort to `max` will recover the missing material. D. Internal wikis are excluded from training by policy, but public literature of any date is included.
 
 ------------------------------------------------------------------------
 
-**E11.26.** Polaris Scholar will read a large cached corpus many times. Claude Opus 5.5 and Claude Sonnet 5.5 have the same cache-read multiplier, and both pass the quality tests for this task.
+**E11.26.** Polaris Scholar will read a large cached corpus many times. Claude Opus 5.6 and Claude Sonnet 5.6 have the same cache-read multiplier, and both pass the quality tests for this task.
 
 Which model has the cheaper cache reads, and why?
 
-A. Opus 5.5, because larger models read faster. B. Neither, because the same multiplier means the same price. C. Sonnet 5.5, because the multiplier applies to a lower input price. D. Opus 5.5, because its cache entries last longer.
+A. Opus 5.6, because larger models read faster. B. Neither, because the same multiplier means the same price. C. Sonnet 5.6, because the multiplier applies to a lower input price. D. Opus 5.6, because its cache entries last longer.
 
 ------------------------------------------------------------------------
 
-**E11.27.** Polaris Scholar routes each query to Haiku 5.5, Sonnet 5.5, or Opus 5.5 based on a predicted difficulty score, and shares a single 300,000-token cached corpus prefix across all three routes. Cache hit rates are far below the modelled figure and costs are triple the forecast.
+**E11.27.** Polaris Scholar routes each query to Haiku 5.5, Sonnet 5.6, or Opus 5.6 based on a predicted difficulty score, and shares a single 300,000-token cached corpus prefix across all three routes. Cache hit rates are far below the modelled figure and costs are triple the forecast.
 
 What is the most likely cause?
 

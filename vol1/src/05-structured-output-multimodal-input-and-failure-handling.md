@@ -87,13 +87,13 @@ Constrained decoding compiles your schema into a grammar, which means the schema
   `pattern`                           Basic regex: quantifiers, character classes, groups
   ---------------------------------------------------------------------------------------------------------------------------------
 
-Not supported, and a **400** if you send them: recursive schemas, complex types inside enums, external `$ref` (anything resolving over HTTP), numeric constraints (`minimum`, `maximum`, `multipleOf`), string length constraints (`minLength`, `maxLength`), array constraints beyond `minItems` 0/1, `additionalProperties` set to anything but `false`, and advanced regex features — backreferences, lookahead/lookbehind, word boundaries, large `{n,m}` ranges.
+Not supported, and a **400** if you send them: recursive schemas, complex types inside enums, external `$ref` (anything resolving over HTTP), numeric constraints (`minimum`, `maximum`, `multipleOf`), `oneOf` and `not`, array constraints beyond `minItems` 0/1, `additionalProperties` set to anything but `false`, and advanced regex features — backreferences, lookahead/lookbehind, word boundaries, large `{n,m}` ranges. String length constraints (`minLength`, `maxLength`) are a separate trap: the API accepts them but does not enforce them, so check lengths in your own code.
 
 The SDK softens this. Its transformation step strips unsupported constraints, appends them to the field’s description so the model still sees the intent, forces `additionalProperties: false`, filters `format` values to the supported set, and — if the helper validates — checks the response against your *original* schema including the stripped constraints. A field declared `minimum: 100` is therefore sent as a plain integer with `{minimum: 100}` in its description, enforced client-side after the fact. `transform_schema()` runs that transformation without sending anything.
 
 ### Complexity Limits
 
-Constrained decoding has hard ceilings. They apply to every schema the API compiles into a grammar in a single request: the `output_config.format` schema, if there is one, and the `input_schema` of every tool marked `strict: true` (strict tools are covered in the next section). The first limit counts tool definitions; the other two count fields, summed across all of those schemas rather than per schema:
+Constrained decoding has hard ceilings. They apply to every schema the API compiles into a grammar in a single request: the `output_config.format` schema, if there is one, and the `input_schema` of every tool marked `strict: true` (strict tools are covered in the next section). On Opus 5.6, Sonnet 5.6 and Fable 5.2 the only explicit limit is 256 strict tools per request. Claude 5.5 and earlier models, Haiku 5.5 included, have the tighter limits below. The first counts tool definitions; the other two count fields, summed across all of those schemas rather than per schema:
 
   -------------------------------------------------------------------------------------------
   Limit                               Value
@@ -278,7 +278,7 @@ Supported media types: `image/jpeg`, `image/png`, `image/gif` (first frame only 
   Request size                        32 MB for the Messages API
   ---------------------------------------------------------------------------------------------
 
-A conditional rule bites in batch-image workloads: if a request contains **more than 20 images**, every image must have **neither dimension above 2000 px** — a count that includes images from earlier turns and images inside `tool_result` content. Violating it returns an `invalid_request_error` referring to many-image requests. So “send 50 screenshots” requires downscaling to 2000 px first, even though the per-image limit is 8000 px.
+A conditional rule bites in batch-image workloads: if a request contains **more than 20 images**, every image must have **neither dimension above 3000 px** — a count that includes images from earlier turns and images inside `tool_result` content. Violating it returns an `invalid_request_error` referring to many-image requests. So “send 50 screenshots” can require downscaling to 3000 px first, even though the per-image limit is 8000 px.
 
 ### Resolution Tiers and Token Cost
 
@@ -688,7 +688,7 @@ A. The constraint is enforced during decoding. B. A 400 error, because numeric c
 
 A. The refusal message can override schema compliance; check `stop_reason` before parsing, and you are still billed. B. A bug — constrained decoding guarantees schema validity unconditionally. C. The schema failed to compile and was dropped. D. The response was truncated and should be retried with a higher `max_tokens`.
 
-**Q5.4** You define 30 tools, all with `strict: true`, in one request. You get a 400 about schema complexity. Which change is most directly aligned with the documented guidance?
+**Q5.4** You define 30 tools, all with `strict: true`, in one request to Claude Haiku 5.5. You get a 400 about schema complexity. Which change is most directly aligned with the documented guidance?
 
 A. Replace `anyOf` unions with free-form strings everywhere. B. Split the schemas across four cache breakpoints. C. Mark only the critical tools `strict` and leave the rest non-strict, since non-strict tools do not count toward the limit. D. Raise the compilation timeout above 180 seconds.
 
@@ -708,9 +708,9 @@ A. The image is downscaled to roughly 1456 px wide before processing; you are pa
 
 A. The per-image size limit is 5 MB on the Claude API. B. Images expire after five turns and must be re-uploaded. C. Each turn resends the full history, so the base64 image is retransmitted every time until the 32 MB request limit is exceeded; use the Files API. D. The 413 comes from the Files API storage quota.
 
-**Q5.9** You need to send 45 product photos in one request for comparison. Each is 3000×2000 px, well under the 8000 px per-image limit. The request returns `invalid_request_error`. Why?
+**Q5.9** You need to send 45 product photos in one request for comparison. Each is 4500×3000 px, well under the 8000 px per-image limit. The request returns `invalid_request_error`. Why?
 
-A. The maximum is 20 images per request on the API. B. A request with more than 20 images requires every image to have no dimension above 2000 px. C. Only `file` sources are allowed above 20 images. D. Product photos must be sent as `document` blocks.
+A. The maximum is 20 images per request on the API. B. A request with more than 20 images requires every image to have no dimension above 3000 px. C. Only `file` sources are allowed above 20 images. D. Product photos must be sent as `document` blocks.
 
 **Q5.10** You want to price a 180-page PDF before sending it. Which statement about its tokenization is correct?
 

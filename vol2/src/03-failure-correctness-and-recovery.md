@@ -49,7 +49,7 @@ The second row is the one people misdiagnose. `model_context_window_exceeded` is
 -   Enum and `const` casing drift — values differ only in capitalisation, with no error and no special stop reason. Compare case-insensitively, and never define enum members that differ only by case.
 -   HTTP 400 with “Schema is too complex for compilation”, or a 400 naming an unsupported schema feature — a deployment-time bug, not a runtime one. A 180-second compilation timeout also applies.
 
-**Symptom: “it worked yesterday.”** Check model ID first. Routers, A/B splits and fallback paths silently change models, and a model change invalidates the prompt cache, changes default effort, and can change which parameters are legal at all. Opus 5.5 defaults to `medium` effort where Opus 5 defaulted to `high`, so a model bump alone makes responses shallower with no code change.
+**Symptom: “it worked yesterday.”** Check model ID first. Routers, A/B splits and fallback paths silently change models, and a model change invalidates the prompt cache, changes default effort, and can change which parameters are legal at all. Opus 5.6 defaults to `medium` effort where Opus 5 defaulted to `high`, so a model bump alone makes responses shallower with no code change.
 
 **Symptom: “quality dropped but nothing is failing.”** This is layer 3 with no error signal at all. Section 2.7 is about detecting it.
 
@@ -393,7 +393,7 @@ The choice comes down to one question: *is the fix deterministic from informatio
 -   **Retry with feedback** when the content is wrong but the request is sound. Send the invalid output back naming the failed invariant. One retry; a second rarely helps and a third never does.
 -   **Escalate** on a refusal, after two failed retries, or whenever repair would require *guessing*. Silent guessing is the worst outcome available, being indistinguishable from success downstream.
 
-Note the constraints you cannot delegate. The supported JSON Schema subset excludes numeric bounds (`minimum`, `maximum`, `multipleOf`), string length bounds, recursive schemas, and `minItems` other than 0 or 1. So “amount must be positive” is *your* check every time. SDK helpers that validate responses do re-check your original constraints after the schema is simplified, which is a good reason to use them rather than hand-rolling.
+Note the constraints you cannot delegate. The supported JSON Schema subset excludes numeric bounds (`minimum`, `maximum`, `multipleOf`), recursive schemas, and `minItems` other than 0 or 1. String length bounds (`minLength`, `maxLength`) are accepted but not enforced. So “amount must be positive” and “at most 120 characters” are *your* checks every time. SDK helpers that validate responses do re-check your original constraints after the schema is simplified, which is a good reason to use them rather than hand-rolling.
 
 ``` {.sourceCode .python}
 from typing import Callable
@@ -661,7 +661,7 @@ Hard errors announce themselves. A model that starts producing plausible, well-f
 
 Five signals, in increasing order of cost to implement.
 
-**1. Output token distribution.** The cheapest canary available. Response length is remarkably stable for a fixed prompt distribution, and a 30% shift in median output tokens with no deploy means something changed: a model default, an effort level, a prompt edit, or a change in the inputs. Opus 5.5 defaulting to `medium` effort where Opus 5 defaulted to `high` is exactly the kind of change that shows up here first and nowhere else.
+**1. Output token distribution.** The cheapest canary available. Response length is remarkably stable for a fixed prompt distribution, and a 30% shift in median output tokens with no deploy means something changed: a model default, an effort level, a prompt edit, or a change in the inputs. Opus 5.6 defaulting to `medium` effort where Opus 5 defaulted to `high` is exactly the kind of change that shows up here first and nowhere else.
 
 **2. Reasoning token share.** With `gen_ai.usage.reasoning.output_tokens` you can track thinking as a fraction of output. A sudden collapse in that fraction on a hard task class is an effort regression; a sudden expansion is a cost regression. Neither raises an error.
 
@@ -714,7 +714,7 @@ Medians, not means: a single 128,000-token response moves a mean by enough to ma
 
 **Root cause.** Haiku 5.5 is priced by prompt length with a hard step at 100,000 tokens: \$0.10 → \$0.50 per MTok input, with cache reads counted toward the threshold and stepping up too. A 9.6% increase in prompt size produced a 5× increase in unit price, applied to the whole request. Nothing failed; the bill simply quintupled.
 
-**Fix.** Immediate: cap retrieval so assembled prefixes stay under 92,000 tokens, with a hard assertion at request-build time. Structural: route by measured prefix size, sending anything above 90,000 tokens to Sonnet 5.5, where pricing is flat across the whole 1M window and quality is higher anyway. Permanent: an alert on the fraction of Haiku requests over 100K tokens, which is now the single most valuable cost alert in the system. A margin was deliberately left between the 92,000-token cap and the 100,000-token threshold because token counts are estimates until the request is sent.
+**Fix.** Immediate: cap retrieval so assembled prefixes stay under 92,000 tokens, with a hard assertion at request-build time. Structural: route by measured prefix size, sending anything above 90,000 tokens to Sonnet 5.6, where pricing is flat across the whole 1M window and quality is higher anyway. Permanent: an alert on the fraction of Haiku requests over 100K tokens, which is now the single most valuable cost alert in the system. A margin was deliberately left between the 92,000-token cap and the 100,000-token threshold because token counts are estimates until the request is sent.
 
 ### Case 2 — The retry storm that was a cache bug
 
@@ -740,11 +740,11 @@ Medians, not means: a single 128,000-token response moves a mean by enough to ma
 
 **Symptom.** None, for eleven days. Then a customer escalation: document summaries have been “much less useful lately”. Error rate zero. Validation failure rate zero. Latency improved by 22%.
 
-**Investigation.** Latency *improving* with no deploy is the clue. Output token medians for the summarisation feature had dropped from 780 to 410 over a single day, eleven days earlier. Model ID distribution shows the feature moved from `claude-opus-5` to `claude-opus-5-5` on that date — a planned migration whose only change was the model string. Opus 5 defaults to `high` effort; Opus 5.5 defaults to `medium`. The migration had silently lowered effort by one level, and because effort affects all output tokens, summaries got shorter and shallower while remaining perfectly well-formed and schema-valid.
+**Investigation.** Latency *improving* with no deploy is the clue. Output token medians for the summarisation feature had dropped from 780 to 410 over a single day, eleven days earlier. Model ID distribution shows the feature moved from `claude-opus-5` to `claude-opus-5-6` on that date — a planned migration whose only change was the model string. Opus 5 defaults to `high` effort; Opus 5.6 defaults to `medium`. The migration had silently lowered effort by one level, and because effort affects all output tokens, summaries got shorter and shallower while remaining perfectly well-formed and schema-valid.
 
 **Root cause.** A default changed across a model boundary. Nothing in the error, latency or validation telemetry could possibly have caught it; all three moved in the “good” direction.
 
-**Fix.** Set `output_config.effort` explicitly on every request, so a default change can never move behaviour. Re-run the golden set against both `medium` and `high` on Opus 5.5 to choose deliberately rather than inheriting. Permanent: output-token distribution monitoring per (feature, model, effort) with a 30% drift alert, and a rule that any model ID change requires a golden-set run before rollout — which would have caught this in under an hour.
+**Fix.** Set `output_config.effort` explicitly on every request, so a default change can never move behaviour. Re-run the golden set against both `medium` and `high` on Opus 5.6 to choose deliberately rather than inheriting. Permanent: output-token distribution monitoring per (feature, model, effort) with a 30% drift alert, and a rule that any model ID change requires a golden-set run before rollout — which would have caught this in under an hour.
 
 The pattern across all four is the same. Every one was invisible to the obvious dashboard. Three had no errors at all, and one had errors that pointed at the wrong layer entirely. The telemetry that caught them — prompt-size distribution by model, cache hit rate as a capacity metric, request IDs correlated with timeouts, and output-token medians per configuration — is cheap, and none of it is on by default. Add it before you need it.
 

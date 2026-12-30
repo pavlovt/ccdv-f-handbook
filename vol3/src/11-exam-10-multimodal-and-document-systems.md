@@ -15,9 +15,9 @@
 -   C. The amount of text that is visible on the page.
 -   D. The file format, because PNG uses more tokens than JPEG.
 
-**E10.2** A scanned-archive browser sends 28 page thumbnails in a single request, each 2,400 × 1,800 px. The API returns an `invalid_request_error` mentioning many-image requests. What is wrong?
+**E10.2** A scanned-archive browser sends 28 page scans in a single request, each 3,400 × 2,550 px. The API returns an `invalid_request_error` mentioning many-image requests. What is wrong?
 
--   A. With more than 20 images, no side may exceed 2,000 px, and these are wider.
+-   A. With more than 20 images, no side may exceed 3,000 px, and these are wider.
 -   B. The per-request image limit on the Claude API is 20.
 -   C. Each image exceeds the 10 MB per-image size limit.
 -   D. Images must share identical dimensions when more than 20 are sent in one request.
@@ -156,19 +156,19 @@
 -   C. Process every page at both resolutions and compare the results.
 -   D. Process only the pages with tables and discard the others.
 
-**E10.21** A document-extraction service runs on Opus 5.5 and sets no `output_config.effort`. What applies?
+**E10.21** A document-extraction service runs on Opus 5.6 and sets no `output_config.effort`. What applies?
 
--   A. `medium`, which is the default on Opus 5.5 and Haiku 5.5 only.
+-   A. `medium`, the default on every current model but Fable 5.2.
 -   B. `high` — all current models default to `high`.
 -   C. There is no default; effort must be set explicitly or the request returns 400.
 -   D. `medium`, and changing it has no effect on the prompt cache.
 
-**E10.22** A team transcribes 12,000 legible scanned pages a night on Fable 5.1 at \$10 / \$50 per MTok, on the grounds that transcription errors are expensive. What is the strongest objection?
+**E10.22** A team transcribes 12,000 legible scanned pages a night on Fable 5.2 at \$8 / \$40 per MTok, on the grounds that transcription errors are expensive. What is the strongest objection?
 
--   A. Fable 5.1 does not accept PDF input.
--   B. Fable 5.1’s 0.025× cache-read multiplier is the lowest available, so it is already the cheapest choice for repeated pages.
+-   A. Fable 5.2 does not accept PDF input.
+-   B. Fable 5.2’s 0.025× cache-read multiplier is the lowest available, so it is already the cheapest choice for repeated pages.
 -   C. It is an easy task at the top price, with no eval to justify it; test cheaper models and use batches.
--   D. Fable 5.1’s context window cannot hold 12,000 pages.
+-   D. Fable 5.2’s context window cannot hold 12,000 pages.
 
 **E10.23** Which **TWO** changes genuinely reduce the cost of a high-volume page-image pipeline? **(Select TWO)**
 
@@ -185,7 +185,7 @@
 -   C. Remove the handwritten pages from the set, because they distort the average.
 -   D. Score the handwritten pages separately, because an average can hide them.
 
-**E10.25** To make field extraction from forms reproducible, an engineer sets `temperature: 0` and `top_p: 1` on Opus 5.5. The API returns 400. What is the correct reading?
+**E10.25** To make field extraction from forms reproducible, an engineer sets `temperature: 0` and `top_p: 1` on Opus 5.6. The API returns 400. What is the correct reading?
 
 -   A. `temperature` and `top_p` may not both be set on the same request.
 -   B. Sampling parameters return 400; use a strict schema and a pinned snapshot.
@@ -259,7 +259,7 @@
 -   B. Results cannot be matched to pages, because no identifier is carried through.
 -   C. Subagents are not permitted to call the Files API.
 -   D. The uploads will hit the file-operation rate limit; the Batches API suits this work better.
--   E. Page images must be kept under 2,000 px because the archive as a whole exceeds 20 images.
+-   E. Page images must be kept under 3,000 px because the archive as a whole exceeds 20 images.
 
 **E10.35** A multi-session cataloguing project needs the agent to remember which archive volumes it has already processed and the field schema it settled on. What is the right mechanism?
 
@@ -415,4 +415,4 @@
 -   A. 150 documents is too small a sample to be meaningful.
 -   B. Exact string match is too strict and should be replaced with fuzzy matching across all fields.
 -   C. The set does not resemble production; build it from real scans of varying quality.
--   D. The eval should be run against Fable 5.1 so that the achievable ceiling is known first.
+-   D. The eval should be run against Fable 5.2 so that the achievable ceiling is known first.

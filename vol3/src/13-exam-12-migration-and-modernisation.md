@@ -6,7 +6,7 @@ Every scenario in this exam takes place at **Halyard Systems**, whose production
 
 This is the capstone of Volume III and the hardest tier. A real migration touches every part of the platform, so this exam draws on all eight domains in combination: a question in the Agents section may turn on a caching fact, and a question in the Applications section may turn on a Claude Code setting. A score here is a depth diagnostic, not a predicted exam result.
 
-Unless a question says otherwise, assume the Claude API (not Bedrock or Google Cloud), that today is **18 October 2026**, and current model pricing with default SDK behaviour.
+Unless a question says otherwise, assume the Claude API (not Bedrock or Google Cloud), that today is **15 December 2026**, and current model pricing with default SDK behaviour.
 
 ------------------------------------------------------------------------
 
@@ -20,11 +20,11 @@ A. Requests to the model start to fail on the day of the notice. B. The model wo
 
 ------------------------------------------------------------------------
 
-**E12.2.** Halyard’s migration pull request changes the model string from `claude-sonnet-4-5-20250929` to `claude-sonnet-5-5`, updates the pinned SDK to Python v1.0, and leaves the request builder untouched. The builder sets `temperature=0.2` on every call. CI fails before any request reaches the network.
+**E12.2.** Halyard’s migration pull request changes the model string from `claude-opus-4-5-20251101` to `claude-opus-5-6`, updates the pinned SDK to Python v1.0, and leaves the request builder untouched. The builder sets `temperature=0.2` on every call. CI fails before any request reaches the network.
 
 What is the explanation?
 
-A. The request is sent and returns a 400, and the SDK surfaces it as an API error at response time. B. `temperature=0.2` is silently clamped to the model default, and the CI failure is unrelated. C. `temperature` is accepted on 5.5 but requires a beta header the PR does not add. D. The Python SDK v1.0 removed `temperature`, so passing it raises a `TypeError` locally.
+A. The request is sent and returns a 400, and the SDK surfaces it as an API error at response time. B. `temperature=0.2` is silently clamped to the model default, and the CI failure is unrelated. C. `temperature` is accepted on 5.6 but requires a beta header the PR does not add. D. The Python SDK v1.0 removed `temperature`, so passing it raises a `TypeError` locally.
 
 ------------------------------------------------------------------------
 
@@ -44,7 +44,7 @@ A. Escape the partial JSON, since unbalanced braces in a prefill are rejected. B
 
 ------------------------------------------------------------------------
 
-**E12.5.** One of Keel’s services ran on Claude Opus 4.6 with a short system prefix, and its breakpoint never produced a cache hit. After the move to Claude Opus 5.5 the same breakpoint works.
+**E12.5.** One of Keel’s services ran on Claude Opus 4.6 with a short system prefix, and its breakpoint never produced a cache hit. After the move to Claude Opus 5.6 the same breakpoint works.
 
 What explains the difference?
 
@@ -60,7 +60,7 @@ A. `output_format` is deprecated in favour of `output_config.format`. B. `output
 
 ------------------------------------------------------------------------
 
-**E12.7.** Keel’s model will be retired at the end of November. A manager suggests switching to the new model on the retirement date itself, in order to use the old one for as long as possible.
+**E12.7.** Keel’s model will be retired on 22 January 2027. A manager suggests switching to the new model on the retirement date itself, in order to use the old one for as long as possible.
 
 What is the best advice?
 
@@ -100,7 +100,7 @@ A. The prompts should have been translated into a shorter language. B. The old m
 
 ------------------------------------------------------------------------
 
-**E12.12.** Halyard’s change-control document states: “We will pin `claude-sonnet-5-5` rather than a dated snapshot, accepting that the alias will roll forward to newer snapshots and give us continuous improvements without further PRs.”
+**E12.12.** Halyard’s change-control document states: “We will pin `claude-opus-5-6` rather than a dated snapshot, accepting that the alias will roll forward to newer snapshots and give us continuous improvements without further PRs.”
 
 What is wrong with this statement?
 
@@ -116,9 +116,9 @@ A. Reply with whichever model finishes first. B. Show users both answers and let
 
 ------------------------------------------------------------------------
 
-**E12.14.** *(Select THREE)* Keel is moving from `claude-sonnet-4-5-20250929` to `claude-sonnet-5-5`. Which THREE of the following must change in the request path?
+**E12.14.** *(Select THREE)* Keel is moving from `claude-opus-4-5-20251101` to `claude-opus-5-6`. Which THREE of the following must change in the request path?
 
-A. Non-default `temperature`, `top_p` or `top_k` values must be removed. B. `thinking` with `budget_tokens` must be replaced by `output_config.effort`. C. Forced `tool_choice` (`any` or `tool`) must be replaced by `auto`. D. All `custom_id` fields must be regenerated, since the old namespace is retired with the model. E. The context window must be reduced to 200K, since 1M is reserved for Opus-class models. F. Prompt caching must be disabled, since the minimum cacheable prefix rose.
+A. Non-default `temperature`, `top_p` or `top_k` values must be removed. B. `thinking` with `budget_tokens` must be replaced by `output_config.effort`. C. Forced `tool_choice` (`any` or `tool`) must be replaced by `auto`. D. All `custom_id` fields must be regenerated, since the old namespace is retired with the model. E. The context window must be reduced to 200K, since 1M needs a separate contract. F. Prompt caching must be disabled, since the minimum cacheable prefix rose.
 
 ------------------------------------------------------------------------
 
@@ -130,11 +130,11 @@ A. Copy all traffic from the first minute, so that nothing is missed. B. Start w
 
 ------------------------------------------------------------------------
 
-**E12.16.** An inventory of Keel’s service mesh finds a rarely used reconciliation job still configured for `claude-opus-4-1-20250805`. The job runs quarterly and last ran in July 2026. Its owner says, “It is deprecated but not retired, so we have until its retirement date; I will migrate it in the next quarter’s work.”
+**E12.16.** An inventory of Keel’s service mesh finds a rarely used reconciliation job still configured for `claude-opus-4-1-20250805`. The job runs quarterly and last succeeded in July 2026. Its owner says, “It is deprecated but not retired, so we have until its retirement date; I will migrate it in the next quarter’s work.”
 
 What is the correct response?
 
-A. That model retired on 5 August 2026, so the job has been failing since then; this is an incident, not a planned migration. B. The model is deprecated with retirement to be announced, so the owner’s plan is acceptable but should be brought forward. C. The model retires on 30 November 2026 along with the Sonnet 4.5 snapshot, so the next quarter is too late. D. Quarterly jobs are exempt from retirement schedules provided they ran at least once before the deprecation notice.
+A. That model retired on 5 August 2026, so the job has been failing since then; this is an incident, not a planned migration. B. The model is deprecated with retirement to be announced, so the owner’s plan is acceptable but should be brought forward. C. The model retires on 22 January 2027 along with the Opus 4.5 snapshot, so the next quarter is too late. D. Quarterly jobs are exempt from retirement schedules provided they ran at least once before the deprecation notice.
 
 ------------------------------------------------------------------------
 
@@ -156,25 +156,25 @@ A. Cache entries are evicted when hit rate falls below a threshold, which the sp
 
 ## Section 2 — Model Selection and Optimization
 
-**E12.19.** Keel’s bulk classification sends prompts of more than 100,000 tokens. Halyard is choosing between Claude Sonnet 5.5 and Claude Haiku 5.5, and notes that Haiku charges more for prompts of this length.
+**E12.19.** Keel’s bulk classification sends prompts of more than 100,000 tokens. Halyard is choosing between Claude Sonnet 5.6 and Claude Haiku 5.5, and notes that Haiku charges more for prompts of this length.
 
 What is the correct conclusion?
 
-A. Sonnet 5.5 is cheaper, because its price does not depend on the length of the prompt. B. Haiku 5.5 is still the cheaper model, so its quality should decide. C. Haiku 5.5 cannot be used, because it rejects prompts of this length. D. The two cost the same at this length, so the choice does not matter.
+A. Sonnet 5.6 is cheaper, because its price does not depend on the length of the prompt. B. Haiku 5.5 is still the cheaper model, so its quality should decide. C. Haiku 5.5 cannot be used, because it rejects prompts of this length. D. The two cost the same at this length, so the choice does not matter.
 
 ------------------------------------------------------------------------
 
-**E12.20.** Halyard’s migration board asks which model is the documented recommended replacement for `claude-sonnet-4-5-20250929`.
+**E12.20.** Halyard’s migration board asks which model is the documented recommended replacement for `claude-opus-4-5-20251101`.
 
-A. `claude-sonnet-5-5` B. `claude-opus-5-5`, because the documented default replaces all deprecated models C. `claude-sonnet-4-6`, because minor-version steps are the documented migration path D. `claude-haiku-5-5`, because the documented path is to re-baseline at the cheapest tier
+A. `claude-opus-5-6` B. `claude-sonnet-5-6`, because the mid-tier model replaces all deprecated models C. `claude-opus-4-6`, because minor-version steps are the documented migration path D. `claude-haiku-5-5`, because the documented path is to re-baseline at the cheapest tier
 
 ------------------------------------------------------------------------
 
-**E12.21.** Halyard’s cutover plan includes a line item: “Purchase Priority Tier capacity for Sonnet 5.5 for the dual-run window, so shadow traffic cannot throttle production.”
+**E12.21.** Halyard’s cutover plan includes a line item: “Purchase Priority Tier capacity for Opus 5.6 for the dual-run window, so shadow traffic cannot throttle production.”
 
 What is wrong with it?
 
-A. Priority Tier cannot be combined with the Batches API, which the shadow path uses. B. Priority Tier is billed at a premium that exceeds the cost of the shadow traffic itself. C. Priority Tier is closed to new purchase and excludes Sonnet 5.5. D. Priority Tier applies per model snapshot, so it would cover only the retiring model.
+A. Priority Tier cannot be combined with the Batches API, which the shadow path uses. B. Priority Tier is billed at a premium that exceeds the cost of the shadow traffic itself. C. Priority Tier is closed to new purchase and excludes Opus 5.6. D. Priority Tier applies per model snapshot, so it would cover only the retiring model.
 
 ------------------------------------------------------------------------
 
@@ -188,7 +188,7 @@ A. `high`, because it always means the same number of thinking tokens. B. `max`,
 
 **E12.23.** *(Select TWO)* Which TWO statements about reasoning effort apply to Halyard’s migration?
 
-A. Effort is set at `output_config.effort` and takes `low`, `medium`, `high`, `xhigh`, `max`. B. Effort is set inside `thinking`, replacing `budget_tokens` in place. C. The default is `medium` on Opus 5.5 and Haiku 5.5, and `high` on the others. D. The default is `low` everywhere, so an explicit setting is always required. E. A `budget_tokens` value maps deterministically onto an effort level, so the sweep can be skipped. F. Effort can only be set once per conversation at the API level and never varies by request.
+A. Effort is set at `output_config.effort` and takes `low`, `medium`, `high`, `xhigh`, `max`. B. Effort is set inside `thinking`, replacing `budget_tokens` in place. C. The default is `high` on Fable 5.2, and `medium` on the other three current models. D. The default is `low` everywhere, so an explicit setting is always required. E. A `budget_tokens` value maps deterministically onto an effort level, so the sweep can be skipped. F. Effort can only be set once per conversation at the API level and never varies by request.
 
 ------------------------------------------------------------------------
 
@@ -200,11 +200,11 @@ A. The cached prefix counts too, so every request is over 100,000 tokens. B. Hai
 
 ------------------------------------------------------------------------
 
-**E12.25.** The Haiku 4.5 → Haiku 5.5 migration above came in roughly four times over budget, and an engineer proposes moving the job to Sonnet 5.5 “because Haiku is clearly not the cheap option any more.”
+**E12.25.** The Haiku 4.5 → Haiku 5.5 migration above came in roughly four times over budget, and an engineer proposes moving the job to Sonnet 5.6 “because Haiku is clearly not the cheap option any more.”
 
 What is the better first move?
 
-A. Move to Sonnet 5.5, since its flat input rate removes the tiering risk entirely. B. Bring each request below the 100,000-token threshold, which is what caused the overrun. C. Disable prompt caching, since cache reads count toward the threshold and removing them removes the tier. D. Move to the Batches API, where the tiering multiplier does not apply.
+A. Move to Sonnet 5.6, since its flat input rate removes the tiering risk entirely. B. Bring each request below the 100,000-token threshold, which is what caused the overrun. C. Disable prompt caching, since cache reads count toward the threshold and removing them removes the tier. D. Move to the Batches API, where the tiering multiplier does not apply.
 
 ------------------------------------------------------------------------
 
@@ -220,7 +220,7 @@ A. Nothing, because all models of a generation behave in the same way. B. The ch
 
 What is the correct answer?
 
-A. Sixty days from the deprecation notice, so the model retired on 8 August 2026. B. Until 30 November 2026, the next scheduled retirement date. C. No date is set, so migrate now and expect at least 60 days’ notice. D. Preview models are exempt from retirement and can be relied on indefinitely.
+A. Sixty days from the deprecation notice, so the model retired on 8 August 2026. B. Until 22 January 2027, the next scheduled retirement date. C. No date is set, so migrate now and expect at least 60 days’ notice. D. Preview models are exempt from retirement and can be relied on indefinitely.
 
 ------------------------------------------------------------------------
 

@@ -29,10 +29,10 @@
 -   C. Raise the effort level, so that the model can ignore the noise.
 -   D. Rank the chunks by relevance and send only the few best ones.
 
-**E9.4** To make citation output reproducible across runs, an engineer sets `temperature: 0` on a Sonnet 5.5 request. The API returns 400. What is the correct reading?
+**E9.4** To make citation output reproducible across runs, an engineer sets `temperature: 0` on a Sonnet 5.6 request. The API returns 400. What is the correct reading?
 
 -   A. `temperature` returns 400 on this model; pin the snapshot and hold the prompt fixed instead.
--   B. `output_config.effort` defaults to `high` on Sonnet 5.5, and high effort rejects sampling parameters.
+-   B. `output_config.effort` defaults to `medium` on Sonnet 5.6, and that level rejects sampling parameters.
 -   C. Citations and `temperature` are mutually exclusive on all models.
 -   D. Sampling parameters are only accepted when the model ID is a dated snapshot.
 
@@ -75,9 +75,9 @@
 **E9.10** Runbooks go stale faster than they are retired. The assistant confidently walks a new hire through a decommissioned failover procedure, citing it correctly. What is the most direct fix?
 
 -   A. Raise `output_config.effort` to `max` so the model reasons harder about whether a procedure is current.
--   B. Add a system-prompt line stating that the model’s knowledge cutoff is June 2026 and that anything newer may be missing.
+-   B. Add a system-prompt line stating the model’s knowledge cutoff and warning that anything newer may be missing.
 -   C. Send each document’s last-reviewed date with its text, and leave out documents past their review date.
--   D. Move to Opus 5.5, whose greater capability reduces hallucination on procedural content.
+-   D. Move to Opus 5.6, whose greater capability reduces hallucination on procedural content.
 
 **E9.11** A large corpus is cached with the default 5-minute TTL. Requests arrive steadily, one about every six minutes. Every request reports a cache write, and none reports a read. What should be changed?
 
@@ -115,7 +115,7 @@
 -   C. Changing the effort between requests restarts the prompt cache; run the arms as separate cohorts.
 -   D. `low` effort disables prompt caching entirely.
 
-**E9.16** Production pins `claude-sonnet-5-5`. The team believes this floats to the newest Sonnet release. What is the correct understanding?
+**E9.16** Production pins `claude-sonnet-5-6`. The team believes this floats to the newest Sonnet release. What is the correct understanding?
 
 -   A. Dateless identifiers are aliases and do float to the newest snapshot, so no action is needed.
 -   B. A dateless ID is a fixed snapshot, so moving to a new model is an explicit change.
@@ -142,9 +142,9 @@
 
 ## Section 2 — Model Selection and Optimization
 
-**E9.19** A long-context runbook service sends prompts of well over 100,000 tokens. The team rejects Claude Haiku 5.5, because its long-prompt rate is higher than its base rate, and chooses Claude Sonnet 5.5 as “the cheaper option”. What is the best correction?
+**E9.19** A long-context runbook service sends prompts of well over 100,000 tokens. The team rejects Claude Haiku 5.5, because its long-prompt rate is higher than its base rate, and chooses Claude Sonnet 5.6 as “the cheaper option”. What is the best correction?
 
--   A. The team is right: above the threshold, Haiku 5.5 costs more than Sonnet 5.5.
+-   A. The team is right: above the threshold, Haiku 5.5 costs more than Sonnet 5.6.
 -   B. Haiku 5.5 cannot accept prompts of this length, so the question does not arise.
 -   C. The two models cost the same above the threshold, so either will do.
 -   D. Haiku 5.5 is still cheaper at its higher rate, so quality should decide.
@@ -152,9 +152,9 @@
 **E9.20** A new team is building a grounded wiki assistant and has no eval set yet. What is the documented starting point?
 
 -   A. Haiku 5.5, the cheapest model, escalating only on observed failures.
--   B. Fable 5.1, the most capable model, stepping down once quality has been measured.
--   C. Opus 5.5, and then a step down wherever an eval set shows that quality holds.
--   D. Sonnet 5.5, because its price sits in the middle of the range and hedges both directions.
+-   B. Fable 5.2, the most capable model, stepping down once quality has been measured.
+-   C. Opus 5.6, and then a step down wherever an eval set shows that quality holds.
+-   D. Sonnet 5.6, because its price sits in the middle of the range and hedges both directions.
 
 **E9.21** To save money, a team lowers the effort for its wiki assistant from `high` to `medium`. Simple lookups are as good as before, but questions that need several documents get weaker answers. What is the best next step?
 
@@ -163,12 +163,12 @@
 -   C. Keep `medium` and add “think harder” to every question.
 -   D. Lower the effort further, because the simple lookups did not suffer.
 
-**E9.22** A team runs every wiki lookup on Fable 5.1 (\$10 / \$50) on the grounds that “accuracy matters most”. What is the strongest objection?
+**E9.22** A team runs every wiki lookup on Fable 5.2 (\$8 / \$40) on the grounds that “accuracy matters most”. What is the strongest objection?
 
--   A. It picks the most expensive model without an eval; start from Opus 5.5 and measure.
--   B. Fable 5.1 does not support prompt caching, so a large corpus cannot be cached behind a breakpoint.
--   C. Fable 5.1 has a smaller context window than Sonnet 5.5, so the corpus will not fit.
--   D. Fable 5.1 has an earlier knowledge cutoff, so it knows less about the company’s stack.
+-   A. It picks the most expensive model without an eval; start from Opus 5.6 and measure.
+-   B. Fable 5.2 does not support prompt caching, so a large corpus cannot be cached behind a breakpoint.
+-   C. Fable 5.2 has a smaller context window than Sonnet 5.6, so the corpus will not fit.
+-   D. Fable 5.2 does not support citations, so its answers cannot be traced to a page.
 
 **E9.23** Which **TWO** changes reduce cost on a grounded knowledge assistant without changing the model? **(Select TWO)**
 
@@ -185,11 +185,11 @@
 -   C. Cache reads are free on all models, so the multiplier has no effect.
 -   D. The multiplier is a share of each model’s own, different input price.
 
-**E9.25** A new hire asks the assistant about a travel policy that changed in September 2026. What is the correct design response?
+**E9.25** A new hire asks the assistant about a travel policy that changed in November 2026. What is the correct design response?
 
--   A. Route policy questions to Opus 5.5, whose knowledge cutoff is later than the other models’.
+-   A. Route policy questions to Opus 5.6, whose knowledge cutoff is later than the other models’.
 -   B. The change is newer than the models’ knowledge cutoff, so it must come from retrieval.
--   C. Raise `output_config.effort` to `max` so the model recalls the September revision.
+-   C. Raise `output_config.effort` to `max` so the model recalls the November revision.
 -   D. Move to the 1M context window so more of the policy history fits in a single request.
 
 **E9.26** The snapshot a service depends on is announced for deprecation. What is the minimum planning window, and what does the team owe the migration?
@@ -199,12 +199,12 @@
 -   C. At least 60 days; the ID must be changed in code and the evals re-run.
 -   D. There is no minimum notice; snapshots are withdrawn as capacity is reclaimed.
 
-**E9.27** A router sends questions under 15 words to Haiku 5.5 and longer questions to Opus 5.5. Costs are higher than modelled and quality is uneven. What is wrong?
+**E9.27** A router sends questions under 15 words to Haiku 5.5 and longer questions to Opus 5.6. Costs are higher than modelled and quality is uneven. What is wrong?
 
 -   A. Question length does not show difficulty, and the rule ignores the retrieved text that drives the cost.
 -   B. Haiku 5.5 cannot accept more than 100,000 input tokens, so the long retrievals are being rejected.
 -   C. Routing decisions must themselves be made by a model; a word-count heuristic cannot be evaluated.
--   D. Opus 5.5 defaults to `medium` effort while Haiku 5.5 defaults to `high`, so the router inverts the intended quality ordering.
+-   D. Opus 5.6 defaults to `medium` effort while Haiku 5.5 defaults to `high`, so the router inverts the intended quality ordering.
 
 ------------------------------------------------------------------------
 
@@ -305,7 +305,7 @@
 
 -   A. Each document needs its own review date for comparison, and a daily date also invalidates the cache.
 -   B. The date belongs in the final user turn, where it stays outside the cached prefix; that change alone solves the problem.
--   C. The model’s June 2026 knowledge cutoff means it cannot reason about dates after that point.
+-   C. The model’s knowledge cutoff means it cannot reason about dates after that point.
 -   D. The current date should be exposed as a tool the model calls when it needs it.
 
 **E9.41** A prompt assembles 60 retrieved chunks and repeats the question both before and after them, to “anchor” it. Answers drift noticeably toward the first few chunks. What is the diagnosis?

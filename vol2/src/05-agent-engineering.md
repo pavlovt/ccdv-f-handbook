@@ -34,7 +34,7 @@ from typing import Any, Awaitable, Callable
 
 import anthropic
 
-# Opus 5.5 list prices, USD per million tokens.
+# Opus 5.6 list prices, USD per million tokens.
 PRICE = {
     "input": 4.00,
     "output": 20.00,
@@ -304,7 +304,7 @@ Let `P` be the fixed prefix (system prompt plus tool definitions), `g` the token
     total_input  = N·P + g·N(N-1)/2
     total_output = N·o
 
-The input term is quadratic in `N`. Take `P = 12,000`, `g = 2,500`, `o = 600`, and Opus 5.5 list prices.
+The input term is quadratic in `N`. Take `P = 12,000`, `g = 2,500`, `o = 600`, and Opus 5.6 list prices.
 
   --------------------------------------------------------------------------------------------------------
   Turns       Input tokens   Output tokens   Cost, no cache   Cost, cached prefix   Avg \$/turn (cached)
@@ -334,7 +334,7 @@ A long run will exceed its context window. You have three real options, and they
 
 **Compaction** replaces older history with a model-written summary. In the Agent SDK this happens automatically as the window fills, emitting a `compact_boundary` system message; on the API you can request it server-side with a `compact_20260112` edit in `context_management`. Compaction is the cheapest to adopt and the most lossy in an unpredictable direction: the summariser decides what mattered, and specific early instructions can vanish. This is why durable rules belong in a file that is re-injected every request (`CLAUDE.md` via setting sources) rather than in the opening user message.
 
-**Context editing** clears tool results rather than summarising them. The `clear_tool_uses_20250919` edit, under the `context-management-2025-06-27` beta header, clears the oldest tool results once input passes `trigger` (default 100,000 tokens), keeping the most recent `keep` pairs (default 3), with `clear_at_least` to make a clear worth the cache invalidation it causes and `exclude_tools` to protect results you cannot lose. `clear_tool_inputs` extends it to the arguments. When combined with `clear_thinking_20251015`, the thinking edit must be listed first.
+**Context editing** clears tool results rather than summarising them. The `clear_tool_uses_20250919` edit, under the `context-management-2025-06-27` beta header, clears the oldest tool results once input passes `trigger` (default 100,000 tokens), keeping the most recent `keep` pairs (default 3), with `clear_at_least` to make a clear worth the cache invalidation it causes and `exclude_tools` to protect results you cannot lose. `clear_tool_inputs` extends it to the arguments. When combined with `clear_thinking_20251015`, the thinking edit must be listed first. Do not count on a warning before a clear: Opus 5.6 and Sonnet 5.6 get none, so tell the agent in the prompt to save important results as it finds them.
 
 ``` {.sourceCode .python}
 context_management = {

@@ -19,7 +19,7 @@ What explains it?
 -   C. Caching works in batches only on the first night a prefix is used.
 -   D. The hit rate depends on the length of the `custom_id` values.
 
-**E3.2** An ETL enrichment step normalises free-text supplier names. To make the output reproducible across reruns, the engineer sets `temperature: 0` on every request and submits 60,000 requests as one batch on Claude Sonnet 5.5. The batch is accepted, `processing_status` moves to `in_progress`, and the team goes home.
+**E3.2** An ETL enrichment step normalises free-text supplier names. To make the output reproducible across reruns, the engineer sets `temperature: 0` on every request and submits 60,000 requests as one batch on Claude Sonnet 5.6. The batch is accepted, `processing_status` moves to `in_progress`, and the team goes home.
 
 What is wrong with this design?
 
@@ -84,7 +84,7 @@ Will this work?
 -   C. No, because cached tokens count toward the prompt length as well.
 -   D. No, because Haiku 5.5 does not support prompt caching.
 
-**E3.9** A dataset-labelling job on Claude Opus 5.5 needs each response to be a JSON object. The engineer prefills the assistant turn with `{"label":` so that the model has no choice but to continue the object. Every request returns 400.
+**E3.9** A dataset-labelling job on Claude Opus 5.6 needs each response to be a JSON object. The engineer prefills the assistant turn with `{"label":` so that the model has no choice but to continue the object. Every request returns 400.
 
 What is the correct approach?
 
@@ -111,7 +111,7 @@ What is the single most effective change?
 -   C. Set `"ttl": "1h"` on the breakpoint, so that entries survive the gaps between bursts.
 -   D. Move the corpus out of the system prompt and into the first user message, which extends the entry’s lifetime.
 
-**E3.12** A streaming enrichment service on Claude Sonnet 5.5 keeps reaching its input-tokens-per-minute limit. Every request repeats the same long instructions ahead of a short row of data. Nothing is cached.
+**E3.12** A streaming enrichment service on Claude Sonnet 5.6 keeps reaching its input-tokens-per-minute limit. Every request repeats the same long instructions ahead of a short row of data. Nothing is cached.
 
 Which change gives the most headroom?
 
@@ -183,18 +183,18 @@ What is the correct interpretation?
 Which approach is best?
 
 -   A. Test Claude Haiku 5.5 on a labelled sample and, if it passes, run the job as a batch.
--   B. Run the whole job on Claude Fable 5.1, because backfills cannot be repeated.
--   C. Run the whole job on Claude Sonnet 5.5 synchronously, because batch processing lowers accuracy.
+-   B. Run the whole job on Claude Fable 5.2, because backfills cannot be repeated.
+-   C. Run the whole job on Claude Sonnet 5.6 synchronously, because batch processing lowers accuracy.
 -   D. Run half of the records on each model and keep whichever finishes first.
 
-**E3.20** A platform team configures two pipeline stages, one on Claude Opus 5.5 and one on Claude Sonnet 5.5, and sets no `output_config.effort` on either. They document that both stages “run at the platform default of high effort”.
+**E3.20** A platform team configures two pipeline stages, one on Claude Opus 5.6 and one on Claude Fable 5.2, and sets no `output_config.effort` on either. They document that both stages “run at the platform default of high effort”.
 
 What is wrong with that documentation?
 
 -   A. Both stages default to `medium`, not `high`.
 -   B. Effort has no default; omitting it disables reasoning entirely.
 -   C. Both stages default to `high`, but only when extended thinking is also enabled.
--   D. The defaults differ: `medium` on Opus 5.5 and `high` on Sonnet 5.5.
+-   D. The defaults differ: `medium` on Opus 5.6 and `high` on Fable 5.2.
 
 **E3.21** An enrichment job shares a 30,000-token schema prefix across all requests, cached with a 1-hour breakpoint. To save money the team sets `output_config.effort` to `"low"` for rows under 200 characters and `"high"` for longer rows, interleaving the two kinds of request in the same stream. The measured cache hit rate collapses from 94% to about 50%.
 
@@ -205,7 +205,7 @@ Why?
 -   C. The two effort levels produce different tokenisations of the schema, so the prefix bytes differ.
 -   D. Effort must be set per message rather than at the top level, and top-level effort is silently ignored.
 
-**E3.22** A feature-extraction service on Claude Opus 5.5 reads a long reference prefix from the cache on every request. The hit rate is almost perfect, yet cache reads are still one of the largest items on the bill.
+**E3.22** A feature-extraction service on Claude Opus 5.6 reads a long reference prefix from the cache on every request. The hit rate is almost perfect, yet cache reads are still one of the largest items on the bill.
 
 What is the most useful next step?
 
@@ -239,13 +239,13 @@ What is the correct response?
 -   C. Priority Tier applies only to batch traffic, so it is the right fit but must be bought per workspace.
 -   D. Priority Tier can be enabled per request with a header, so no purchase is needed.
 
-**E3.26** A team standardises every pipeline stage on Claude Fable 5.1 “because it is the flagship”, including a stage that assigns one of eleven fixed categories to a short text field.
+**E3.26** A team standardises every pipeline stage on Claude Fable 5.2 “because it is the flagship”, including a stage that assigns one of eleven fixed categories to a short text field.
 
 What is the strongest objection?
 
--   A. Fable 5.1 does not support the Batches API, so the classification stage cannot run offline.
--   B. Fable 5.1 has a smaller context window than Opus 5.5, so the taxonomy will not fit.
--   C. Fable 5.1 does not support prompt caching, so the shared taxonomy must be resent each time.
+-   A. Fable 5.2 does not support the Batches API, so the classification stage cannot run offline.
+-   B. Fable 5.2 has a smaller context window than Opus 5.6, so the taxonomy will not fit.
+-   C. Fable 5.2 does not support prompt caching, so the shared taxonomy must be resent each time.
 -   D. It pays the highest price on the platform for one of the easiest tasks.
 
 **E3.27** To save money, an engineer cuts `max_tokens` on an enrichment job from 4,000 to 500. Typical responses are about 300 tokens long. The bill hardly changes, and some records now arrive incomplete.
@@ -354,7 +354,7 @@ What is the best fix?
 -   C. Add a breakpoint nearer to the stable content, within the 20-position lookback.
 -   D. Raise the TTL, because the lookback window grows with the lifetime.
 
-**E3.38** An engineer sets a cache breakpoint at the end of a 380-token instruction block on Claude Sonnet 5.5. Every response reports `cache_creation_input_tokens: 0` and `cache_read_input_tokens: 0`, and no error is returned.
+**E3.38** An engineer sets a cache breakpoint at the end of a 380-token instruction block on Claude Sonnet 5.6. Every response reports `cache_creation_input_tokens: 0` and `cache_read_input_tokens: 0`, and no error is returned.
 
 Why?
 
@@ -393,7 +393,7 @@ What is the fix?
 
 ## Section 5 — Tools and MCPs
 
-**E3.42** An ETL stage defines an `emit_row` tool and, to guarantee the model always calls it, sets `tool_choice: {"type": "tool", "name": "emit_row"}` on Claude Sonnet 5.5. Every request returns 400.
+**E3.42** An ETL stage defines an `emit_row` tool and, to guarantee the model always calls it, sets `tool_choice: {"type": "tool", "name": "emit_row"}` on Claude Sonnet 5.6. Every request returns 400.
 
 What should the stage do instead?
 

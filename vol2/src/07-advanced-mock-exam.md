@@ -28,7 +28,7 @@ All questions assume the current model line-up and current API behaviour.
 
 ## Section 1 — Applications and Integration
 
-**A1.** To cut the token cost of product photographs sent to Claude Opus 5.5, a team raises the JPEG compression level but keeps the pixel dimensions the same. What happens to the image token count?
+**A1.** To cut the token cost of product photographs sent to Claude Opus 5.6, a team raises the JPEG compression level but keeps the pixel dimensions the same. What happens to the image token count?
 
 -   A. It falls in proportion to the file size, because tokens are counted from the encoded bytes.
 -   B. It falls only if the images are also converted to greyscale.
@@ -37,7 +37,7 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**A2.** An extraction service runs on Claude Opus 5.5. To guarantee that the response is parseable JSON, the team prefills the assistant turn with an opening brace and sets a stop sequence on the closing brace. Every request now returns HTTP 400. Which single change fixes the design?
+**A2.** An extraction service runs on Claude Opus 5.6. To guarantee that the response is parseable JSON, the team prefills the assistant turn with an opening brace and sets a stop sequence on the closing brace. Every request now returns HTTP 400. Which single change fixes the design?
 
 -   A. Remove the assistant prefill and constrain the response with `output_config.format` using a `json_schema`.
 -   B. Set `output_config.effort` to `low` so the model is less inclined to wrap the JSON in commentary.
@@ -86,7 +86,7 @@ All questions assume the current model line-up and current API behaviour.
 **A7.** Which of the following JSON Schema constructs is supported by `output_config.format`?
 
 -   A. `minimum` and `maximum` constraints on numeric properties.
--   B. `maxLength` on string properties.
+-   B. `oneOf` composition of two object types.
 -   C. `anyOf` composition that resolves through a local `$ref`.
 -   D. A recursive schema in which a `$def` references itself.
 
@@ -121,7 +121,7 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**A11.** An agent on Claude Sonnet 5.5 must stay inside a fixed working context. Its system prompt and tool definitions are modest, but each tool call returns several thousand tokens of raw records, and the agent runs out of room after a few dozen calls. Which change extends the run most?
+**A11.** An agent on Claude Sonnet 5.6 must stay inside a fixed working context. Its system prompt and tool definitions are modest, but each tool call returns several thousand tokens of raw records, and the agent runs out of room after a few dozen calls. Which change extends the run most?
 
 -   A. Return only the fields the agent needs, because tool results add up with every call.
 -   B. Shorten the system prompt, because it is resent on every request.
@@ -168,11 +168,11 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**A16.** A catalogue service sends one request containing 26 product photographs, each 2,400 x 1,800 pixels, to Claude Opus 5.5. What happens?
+**A16.** A catalogue service sends one request containing 26 product photographs, each 3,600 x 2,700 pixels, to Claude Opus 5.6. What happens?
 
--   A. It fails: with more than 20 images, no image may exceed 2,000 pixels on either side.
+-   A. It fails: with more than 20 images, no image may exceed 3,000 pixels on either side.
 -   B. It fails: the API permits at most 20 images per request.
--   C. It succeeds: images above the model’s native resolution are downscaled automatically, so 2,400 pixels is fine.
+-   C. It succeeds: images above the model’s native resolution are downscaled automatically, so 3,600 pixels is fine.
 -   D. It fails: the 8,000 x 8,000 maximum applies to the aggregate of all images in a request.
 
 ------------------------------------------------------------------------
@@ -197,7 +197,7 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**A19.** A team on Claude Sonnet 5.5 wants a guaranteed tool call with schema-valid arguments, so they set `tool_choice` to `{"type": "any"}` and `strict: true` on each tool. The request returns HTTP 400. What is the correct replacement design?
+**A19.** A team on Claude Sonnet 5.6 wants a guaranteed tool call with schema-valid arguments, so they set `tool_choice` to `{"type": "any"}` and `strict: true` on each tool. The request returns HTTP 400. What is the correct replacement design?
 
 -   A. Name the tool explicitly with `{"type": "tool", "name": ...}`, which is accepted where `any` is not.
 -   B. Keep `tool_choice` at `auto` with `strict: true`, and use `output_config.format` for the final shape.
@@ -261,7 +261,7 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**A26.** A workload on Claude Sonnet 5.5 was close to its input-tokens-per-minute limit. The team then moved most of its input behind a cache breakpoint, and nearly all of that input is now served as cache reads. What happens to the throughput the limit allows?
+**A26.** A workload on Claude Sonnet 5.6 was close to its input-tokens-per-minute limit. The team then moved most of its input behind a cache breakpoint, and nearly all of that input is now served as cache reads. What happens to the throughput the limit allows?
 
 -   A. It rises, because cache reads do not count toward the limit.
 -   B. It stays the same, because the limit counts every token in the prompt.
@@ -272,7 +272,7 @@ All questions assume the current model line-up and current API behaviour.
 
 ## Section 2 — Model Selection and Optimization
 
-**A27.** A support product sends every ticket to Claude Haiku 5.5 first and escalates the unresolved ones to Claude Opus 5.5, which starts again from the original ticket. Spend per ticket is above plan although Haiku’s share of the bill is tiny. Which number should the team watch and reduce first?
+**A27.** A support product sends every ticket to Claude Haiku 5.5 first and escalates the unresolved ones to Claude Opus 5.6, which starts again from the original ticket. Spend per ticket is above plan although Haiku’s share of the bill is tiny. Which number should the team watch and reduce first?
 
 -   A. The number of tokens in the Haiku system prompt.
 -   B. The escalation rate, because every escalated ticket pays for both models.
@@ -281,12 +281,12 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**A28.** A team migrates an analysis service from Claude Opus 5 to Claude Opus 5.5 without changing any request parameters. Cost per request falls, but quality on the hardest reasoning items drops noticeably. What explains it?
+**A28.** A team migrates an analysis service from Claude Opus 5 to Claude Opus 5.6 without changing any request parameters. Cost per request falls, but quality on the hardest reasoning items drops noticeably. What explains it?
 
--   A. Opus 5.5 has a smaller context window than Opus 5, so long inputs are now truncated.
--   B. `output_config.effort` is not supported on Opus 5.5; thinking depth must be set with `thinking.budget_tokens` instead.
--   C. Opus 5.5 defaults to `low` effort, which the service never overrides.
--   D. Opus 5.5 defaults to `medium` effort while Opus 5 defaults to `high`, so set `effort` to `high`.
+-   A. Opus 5.6 has a smaller context window than Opus 5, so long inputs are now truncated.
+-   B. `output_config.effort` is not supported on Opus 5.6; thinking depth must be set with `thinking.budget_tokens` instead.
+-   C. Opus 5.6 defaults to `low` effort, which the service never overrides.
+-   D. Opus 5.6 defaults to `medium` effort while Opus 5 defaults to `high`, so set `effort` to `high`.
 
 ------------------------------------------------------------------------
 
@@ -295,17 +295,17 @@ All questions assume the current model line-up and current API behaviour.
 -   A. Effort raises `max_tokens` when the task needs more room to finish.
 -   B. Effort applies to all output tokens, including tool calls and thinking.
 -   C. `adaptive` is a valid effort value for long-horizon agentic work.
--   D. Both `max` and `xhigh` are available on Claude Opus 5.5.
+-   D. Both `max` and `xhigh` are available on Claude Opus 5.6.
 -   E. Lower effort levels make more tool calls, to compensate for shallower reasoning per call.
 -   F. Setting effort explicitly to the model’s default keeps the prompt cache valid.
 
 ------------------------------------------------------------------------
 
-**A30.** An evaluation shows that most of a workload’s request types pass the quality bar on Claude Haiku 5.5, while a few complex types pass only on Claude Opus 5.5. Everything runs on Opus today. What is the best next step?
+**A30.** An evaluation shows that most of a workload’s request types pass the quality bar on Claude Haiku 5.5, while a few complex types pass only on Claude Opus 5.6. Everything runs on Opus today. What is the best next step?
 
 -   A. Move all traffic to Haiku 5.5, because most types pass.
--   B. Keep all traffic on Opus 5.5, because mixed models cannot share one application.
--   C. Route the types that passed to Haiku 5.5, keep the rest on Opus 5.5, and test again.
+-   B. Keep all traffic on Opus 5.6, because mixed models cannot share one application.
+-   C. Route the types that passed to Haiku 5.5, keep the rest on Opus 5.6, and test again.
 -   D. Send a random share of every type to Haiku 5.5 so that the saving is spread evenly.
 
 ------------------------------------------------------------------------
@@ -315,11 +315,11 @@ All questions assume the current model line-up and current API behaviour.
 -   A. The `speed` parameter is rejected in batches; fast mode is for the synchronous API only.
 -   B. Fast mode requires a beta header, which the batch requests omitted.
 -   C. Fast mode is supported in batches, but the 50% batch discount does not apply to fast-mode tokens.
--   D. Fast mode is available only on Claude Sonnet 5.5 and Claude Haiku 5.5, not Opus 5.5.
+-   D. Fast mode is available only on Claude Sonnet 5.6 and Claude Haiku 5.5, not Opus 5.5.
 
 ------------------------------------------------------------------------
 
-**A32.** A content service on Claude Sonnet 5.5 reads a long cached prefix on every request. The team lowers `output_config.effort` permanently from `high` to `medium`, and its evaluations still pass. Where does the lasting saving come from?
+**A32.** A content service on Claude Sonnet 5.6 reads a long cached prefix on every request. The team lowers `output_config.effort` permanently from `high` to `medium`, and its evaluations still pass. Where does the lasting saving come from?
 
 -   A. Cheaper cache reads, because the read price depends on effort.
 -   B. Fewer output tokens, because lower effort writes and reasons less.
@@ -338,25 +338,25 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**A34.** A classifier is being migrated from Claude Sonnet 4.5 to Claude Sonnet 5.5. The request sets `temperature: 0`, `top_p: 0.9` and `thinking: {"type": "enabled", "budget_tokens": 4000}`. It now returns HTTP 400. Which statement identifies the problems and the correct migration?
+**A34.** A classifier is being migrated from Claude Sonnet 4.5 to Claude Sonnet 5.6. The request sets `temperature: 0`, `top_p: 0.9` and `thinking: {"type": "enabled", "budget_tokens": 4000}`. It now returns HTTP 400. Which statement identifies the problems and the correct migration?
 
--   A. Only `top_p` is rejected; `temperature` and the thinking block remain valid on Sonnet 5.5.
+-   A. Only `top_p` is rejected; `temperature` and the thinking block remain valid on Sonnet 5.6.
 -   B. The thinking block is accepted but deprecated; removing `temperature` and `top_p` is sufficient.
 -   C. All three parameters are valid; the 400 comes from omitting `max_tokens`.
 -   D. The sampling and `thinking` settings return 400; use `output_config.effort` and a schema.
 
 ------------------------------------------------------------------------
 
-**A35.** A team moves a prompt unchanged from Claude Sonnet 4.6 to Claude Sonnet 5.5, which has a lower price per input token. The saving is smaller than the price list suggests. Why?
+**A35.** A team moves a prompt unchanged from Claude Sonnet 4.6 to Claude Sonnet 5.6, which has a lower price per input token. The saving is smaller than the price list suggests. Why?
 
--   A. Sonnet 5.5 adds a migration surcharge for prompts written for older models.
--   B. Sonnet 5.5 bills all input at the cache-write rate until the prompt is rewritten.
--   C. Sonnet 5.5 has a newer tokenizer that produces more tokens for the same text.
--   D. Sonnet 5.5 ignores the system prompt, so the text has to be sent twice.
+-   A. Sonnet 5.6 adds a migration surcharge for prompts written for older models.
+-   B. Sonnet 5.6 bills all input at the cache-write rate until the prompt is rewritten.
+-   C. Sonnet 5.6 has a newer tokenizer that produces more tokens for the same text.
+-   D. Sonnet 5.6 ignores the system prompt, so the text has to be sent twice.
 
 ------------------------------------------------------------------------
 
-**A36.** An agent on Claude Opus 5.5 works from a very large, stable prefix. A human reviews its output between steps, so 20 to 40 minutes usually pass between requests. Which cache setting fits best?
+**A36.** An agent on Claude Opus 5.6 works from a very large, stable prefix. A human reviews its output between steps, so 20 to 40 minutes usually pass between requests. Which cache setting fits best?
 
 -   A. A 1-hour TTL: the write costs more, but the entry survives the pauses and later requests read it.
 -   B. A 5-minute TTL: the write is cheaper, and the entry stays alive for the whole session.
@@ -376,19 +376,19 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**A38.** A team needs an agent that runs multi-hour research sessions and carries the analysis through to a finished document. Their evaluation suite still falls short with Claude Opus 5.5 at `xhigh` effort. What does the documented selection path say to do next?
+**A38.** A team needs an agent that runs multi-hour research sessions and carries the analysis through to a finished document. Their evaluation suite still falls short with Claude Opus 5.6 at `xhigh` effort. What does the documented selection path say to do next?
 
--   A. Keep Opus 5.5 and raise `max_tokens` to 300,000 using the extended-output beta.
--   B. Move to Claude Fable 5.1, which is positioned for demanding reasoning and agentic work.
--   C. Move to Claude Mythos 5.1, which is the higher-capability sibling of Fable 5.1.
--   D. Keep Opus 5.5 as an orchestrator and split the session across parallel Claude Haiku 5.5 subagents.
+-   A. Keep Opus 5.6 and raise `max_tokens` to 300,000 using the extended-output beta.
+-   B. Move to Claude Fable 5.2, which is positioned for demanding reasoning and agentic work.
+-   C. Move to Claude Mythos 5.2, which is the higher-capability sibling of Fable 5.2.
+-   D. Keep Opus 5.6 as an orchestrator and split the session across parallel Claude Haiku 5.5 subagents.
 
 ------------------------------------------------------------------------
 
-**A39.** A classification step can run on Claude Haiku 5.5 at a very low price or on Claude Opus 5.5 at a much higher one. Haiku makes several times more mistakes, and each mistake needs expensive manual rework. How should the team decide?
+**A39.** A classification step can run on Claude Haiku 5.5 at a very low price or on Claude Opus 5.6 at a much higher one. Haiku makes several times more mistakes, and each mistake needs expensive manual rework. How should the team decide?
 
 -   A. Choose Haiku 5.5, because the lowest price per request always gives the lowest total cost.
--   B. Choose Opus 5.5, because the most accurate model is always the cheapest in the end.
+-   B. Choose Opus 5.6, because the most accurate model is always the cheapest in the end.
 -   C. Choose Haiku 5.5 and leave the rework out, because it belongs to another department’s budget.
 -   D. Compare the total cost of each option, model spend plus rework, using measured error rates.
 
@@ -518,7 +518,7 @@ All questions assume the current model line-up and current API behaviour.
 
 ------------------------------------------------------------------------
 
-**A53.** A main agent on Claude Opus 5.5 needs the conclusions from fourteen long files, but not their full text. The team is choosing between reading the files in the main agent and delegating the reading to a subagent. What is the main cost advantage of delegating?
+**A53.** A main agent on Claude Opus 5.6 needs the conclusions from fourteen long files, but not their full text. The team is choosing between reading the files in the main agent and delegating the reading to a subagent. What is the main cost advantage of delegating?
 
 -   A. The subagent reads the files without being billed for input tokens.
 -   B. The subagent shares the main agent’s context, so the files are loaded only once.

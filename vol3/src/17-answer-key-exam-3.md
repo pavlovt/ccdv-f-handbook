@@ -4,7 +4,7 @@
 
 **E3.1 — B.** *(Applications and Integration)* Within a batch, many requests may start before the first cache write is available, so some of them miss. Identical prefixes and a 1-hour TTL improve the rate but do not make it certain. A is false: prompts are not altered. C and D describe rules that do not exist.
 
-**E3.2 — B.** *(Applications and Integration)* `temperature`, `top_p` and `top_k` are deprecated from the 4.7 generation onward and any non-default value returns 400 on Sonnet 5.5. The compounding problem is that batch `params` are validated asynchronously, so the submission is accepted and the failure only becomes visible once the batch has ended — a whole processing window lost. A is wrong twice over: model IDs are dateless from 4.6 onward and pinning one would not help here. C invents an advisory-temperature behaviour and a seed parameter that does not exist. D fails for exactly the same reason as the original code, since `top_k` is deprecated alongside `temperature`.
+**E3.2 — B.** *(Applications and Integration)* `temperature`, `top_p` and `top_k` are deprecated from the 4.7 generation onward and any non-default value returns 400 on Sonnet 5.6. The compounding problem is that batch `params` are validated asynchronously, so the submission is accepted and the failure only becomes visible once the batch has ended — a whole processing window lost. A is wrong twice over: model IDs are dateless from 4.6 onward and pinning one would not help here. C invents an advisory-temperature behaviour and a seed parameter that does not exist. D fails for exactly the same reason as the original code, since `top_k` is deprecated alongside `temperature`.
 
 **E3.3 — B.** *(Applications and Integration)* Batch results may be returned in any order; `custom_id` is the only key that joins a result to its request, and it must be unique within the batch. A positional join is therefore silently wrong for whatever fraction of the file happens to be reordered. A is a real recommendation — large result files should be streamed — but streaming does not change ordering. C is false: expired requests do appear in the results file with `result.type` of `expired`. D is false; the batch ID is stable.
 
@@ -18,7 +18,7 @@
 
 **E3.8 — C.** *(Applications and Integration)* The threshold looks at the whole prompt: uncached input, cache reads and cache writes. Caching lowers the price of the repeated part, but the request stays in the higher tier until the prompt itself is shorter. A and B describe exemptions that do not exist. D is false.
 
-**E3.9 — A.** *(Applications and Integration)* Assistant prefill returns 400 from the 4.6 generation onward. Structured output is first-class: declare the shape with `output_config.format` using a `json_schema`. B does not work because a system prompt is not an assistant turn. C names the beta header that applies to the deprecated `output_format` parameter, not to prefill. D would also fail, because forced `tool_choice` returns 400 on Opus 5.5.
+**E3.9 — A.** *(Applications and Integration)* Assistant prefill returns 400 from the 4.6 generation onward. Structured output is first-class: declare the shape with `output_config.format` using a `json_schema`. B does not work because a system prompt is not an assistant turn. C names the beta header that applies to the deprecated `output_format` parameter, not to prefill. D would also fail, because forced `tool_choice` returns 400 on Opus 5.6.
 
 **E3.10 — A, D.** *(Applications and Integration)* `custom_id` must match `^[a-zA-Z0-9_-]{1,64}$`. A contains forward slashes, which are outside the character class. D is 72 characters, past the 64-character limit. B, C, E and F all consist only of letters, digits, hyphens and underscores and are within length, so all four are valid — note that a purely numeric ID such as `000912` is perfectly legal.
 
@@ -44,7 +44,7 @@
 
 **E3.19 — A.** *(Model Selection and Optimization)* Simple extraction at high volume suits the cheapest model that passes a test, and work with no deadline should take the 50% batch discount. B pays the highest price without evidence, and a backfill can be repeated. C is false: batch processing uses the same models. D tests nothing about quality.
 
-**E3.20 — D.** *(Model Selection and Optimization)* The default effort is `medium` on Opus 5.5 and Haiku 5.5 and `high` on the other current models, Sonnet 5.5 included. Two stages that both omit `output_config.effort` are therefore running at different levels, which is exactly the kind of silent asymmetry that makes cost and latency comparisons meaningless. A gets Sonnet wrong; B is false, since every supported model has a default; C invents a dependency on extended thinking.
+**E3.20 — D.** *(Model Selection and Optimization)* The default effort is `medium` on Opus 5.6, Sonnet 5.6 and Haiku 5.5, and `high` on Fable 5.2. Two stages that both omit `output_config.effort` are therefore running at different levels, which is exactly the kind of silent asymmetry that makes cost and latency comparisons meaningless. A gets Fable wrong; B is false, since every supported model has a default; C invents a dependency on extended thinking.
 
 **E3.21 — A.** *(Model Selection and Optimization)* Effort is rendered into the prompt, so changing `output_config.effort` at the top level between requests restarts the prompt cache. Interleaving two levels in one stream means each level keeps invalidating the other’s entry, which is why the hit rate settles near the share of consecutive same-effort pairs. B is false; low effort does not disable caching. C is wrong — the schema text tokenises identically. D is wrong: top-level effort is honoured, and the per-message form is a separate beta.
 
@@ -56,7 +56,7 @@
 
 **E3.25 — B.** *(Model Selection and Optimization)* Priority Tier is closed to new purchase and covers none of the current models, so it should never be presented as an option. For offline work the right levers are the Batches API, a 1-hour cache TTL and an ITPM budget that accounts for cache writes counting and cache reads not. A, C and D each present Priority Tier as available in some form, which is the error the question is testing.
 
-**E3.26 — D.** *(Model Selection and Optimization)* Opus 5.5 is the documented recommended default, and Fable 5.1 at \$10/\$50 per MTok is the most expensive model on the platform — roughly 100x Haiku 5.5’s input rate. An eleven-category classification over short text is the clearest case for selecting down the range. A, B and C are all simply false: Fable 5.1 supports batch and prompt caching and shares the 1M-token context window.
+**E3.26 — D.** *(Model Selection and Optimization)* Opus 5.6 is the documented recommended default, and Fable 5.2 at \$8/\$40 per MTok is the most expensive model on the platform — 80x Haiku 5.5’s input rate. An eleven-category classification over short text is the clearest case for selecting down the range. A, B and C are all simply false: Fable 5.2 supports batch and prompt caching and shares the 1M-token context window.
 
 **E3.27 — A.** *(Model Selection and Optimization)* An unused allowance costs nothing, so lowering the ceiling saves money only by cutting off long answers, which is what damaged the records. To shorten responses, change the prompt or the output schema. B is wrong because the setting limits output only. C links two unrelated settings. D contradicts the truncated records.
 
@@ -100,7 +100,7 @@
 
 ## Section 5 — Tools and MCPs
 
-**E3.42 — A.** *(Tools and MCPs)* Forced `tool_choice` — both `any` and `tool` — returns 400 on Opus 5.5, Sonnet 5.5, Fable 5.1 and Mythos 5.1. The documented replacements are `auto` with strict tool use for schema-valid inputs, or structured outputs via `output_config.format` when the goal is really a shaped response rather than a side effect. B swaps one rejected form for the other. C is backwards: forced tool use cannot be combined with manual extended thinking at all. D invents a field.
+**E3.42 — A.** *(Tools and MCPs)* Forced `tool_choice` — both `any` and `tool` — returns 400 on Opus 5.6, Sonnet 5.6, Fable 5.2 and Mythos 5.2. The documented replacements are `auto` with strict tool use for schema-valid inputs, or structured outputs via `output_config.format` when the goal is really a shaped response rather than a side effect. B swaps one rejected form for the other. C is backwards: forced tool use cannot be combined with manual extended thinking at all. D invents a field.
 
 **E3.43 — A.** *(Tools and MCPs)* Tool definitions are part of the prompt, so unused ones are paid for millions of times over a large job. B is the misconception that keeps them there. C stops the model from calling tools, but the definitions are still sent. D is wrong because the system prompt is billed as input too.
 

@@ -21,7 +21,7 @@ Every scenario in this exam is set inside **Lumenclause**, a multi-tenant B2B Sa
 
 **E1.2** Lumenclause serves 300 tenants from one contract-review endpoint. The prompt is laid out as: tool definitions, then a system block holding the 38,000-token shared review playbook, then a first user block holding the tenant’s 2,000-token house style guide, then the contract itself. A single `cache_control` breakpoint sits at the end of the house style guide. Cross-tenant cache hit rates are effectively zero. Which statement identifies the defect?
 
--   A. Cache reads are billed at 0.05x of the base input price on Sonnet 5.5, so the savings from caching are smaller than on most other models.
+-   A. Cache reads are billed at 0.05x of the base input price on Sonnet 5.6, so the savings from caching are smaller than on most other models.
 -   B. A 5-minute cache entry’s TTL refreshes on every read, so an entry used at least once every five minutes persists indefinitely.
 -   C. The breakpoint comes after tenant-specific content, so no entry can be shared; the shared playbook needs its own breakpoint.
 -   D. Changing the tool definitions invalidates the system and message caches in addition to the tool cache.
@@ -60,7 +60,7 @@ Every scenario in this exam is set inside **Lumenclause**, a multi-tenant B2B Sa
 
 -   A. Reduce `max_tokens` so the request fits inside the 32 MB payload cap.
 -   B. Enable prompt caching on the image blocks.
--   C. Downscale every page so that neither dimension exceeds 2,000 pixels.
+-   C. Downscale every page so that neither dimension exceeds 3,000 pixels.
 -   D. Set `output_config.effort` to `low`.
 
 **E1.8** Lumenclause’s cost report adds up the `input_tokens` field of every response. The total is far below what the invoice shows for input. The endpoint uses prompt caching heavily. What is wrong with the report?
@@ -91,7 +91,7 @@ Every scenario in this exam is set inside **Lumenclause**, a multi-tenant B2B Sa
 -   C. System and messages only.
 -   D. None; tool definitions are not part of the cached prefix.
 
-**E1.12 (Select TWO)** Which TWO statements about prompt caching on Claude Opus 5.5 are correct?
+**E1.12 (Select TWO)** Which TWO statements about prompt caching on Claude Opus 5.6 are correct?
 
 -   A. The minimum cacheable prefix is 512 tokens.
 -   B. Cache reads are billed at 0.05x the base input price.
@@ -99,7 +99,7 @@ Every scenario in this exam is set inside **Lumenclause**, a multi-tenant B2B Sa
 -   D. Cache read tokens count toward the input-tokens-per-minute rate limit.
 -   E. The 1-hour TTL write multiplier is 1.25x.
 
-**E1.13** A legacy extraction path prefills the assistant turn with `{"clauses": [` to force JSON output. On Claude Opus 5.5 the request now returns a 400. Which statement explains the failure and gives the correct remedy?
+**E1.13** A legacy extraction path prefills the assistant turn with `{"clauses": [` to force JSON output. On Claude Opus 5.6 the request now returns a 400. Which statement explains the failure and gives the correct remedy?
 
 -   A. The `thinking` block must be removed, because adaptive thinking is incompatible with JSON output.
 -   B. `output_format` must be used together with the structured-outputs beta header.
@@ -118,7 +118,7 @@ Every scenario in this exam is set inside **Lumenclause**, a multi-tenant B2B Sa
 -   A. Each document is independent, so earlier results only add input; use explicit rules instead.
 -   B. Conversation history is cached at the message level and is invalidated by tool definition changes.
 -   C. All current models have a 1M-token context window.
--   D. Output tokens are billed at five times the input rate on Sonnet 5.5.
+-   D. Output tokens are billed at five times the input rate on Sonnet 5.6.
 
 **E1.16** A tenant uploads a 38 MB base64-encoded PDF as a single document block. The request fails before any tokens are processed. Which statement identifies the binding limit?
 
@@ -136,25 +136,25 @@ Every scenario in this exam is set inside **Lumenclause**, a multi-tenant B2B Sa
 -   E. A scanned PDF with no extractable text can still be cited by page number.
 -   F. Image blocks can be cited by bounding box.
 
-**E1.18** Lumenclause’s platform team believes `claude-opus-5-5` is a moving alias that will silently upgrade underneath them, and wants a dated snapshot ID instead. Which statement corrects them?
+**E1.18** Lumenclause’s platform team believes `claude-opus-5-6` is a moving alias that will silently upgrade underneath them, and wants a dated snapshot ID instead. Which statement corrects them?
 
 -   A. Model IDs carried date suffixes through the Claude 4.5 generation.
 -   B. A minimum of 60 days’ notice is given before a model is retired.
 -   C. From Claude 4.6 onward a dateless model ID is itself a fixed snapshot.
--   D. Opus 5.5 is the documented recommended starting point for most workloads.
+-   D. Opus 5.6 is the documented recommended starting point for most workloads.
 
 ------------------------------------------------------------------------
 
 ## Section 2 — Model Selection and Optimization
 
-**E1.19** Lumenclause wants to move its clause-summarisation endpoint from Claude Opus 5.5 to Claude Sonnet 5.5, because Sonnet’s token prices are lower. What should happen before the switch?
+**E1.19** Lumenclause wants to move its clause-summarisation endpoint from Claude Opus 5.6 to Claude Sonnet 5.6, because Sonnet’s token prices are lower. What should happen before the switch?
 
 -   A. Nothing: models of the same generation give the same quality.
--   B. The prompt should be cut in half, because Sonnet 5.5 has a smaller context window.
+-   B. The prompt should be cut in half, because Sonnet 5.6 has a smaller context window.
 -   C. The team should wait for a dated model ID, because dateless IDs change without notice.
 -   D. Both models should be tested on Lumenclause’s own documents, with effort set explicitly.
 
-**E1.20** Reviewers find that ambiguous indemnity clauses are summarised too shallowly on Claude Opus 5.5. The team wants the model to reason harder on those documents. Which change does that?
+**E1.20** Reviewers find that ambiguous indemnity clauses are summarised too shallowly on Claude Opus 5.6. The team wants the model to reason harder on those documents. Which change does that?
 
 -   A. Set `output_config.effort` to `high`.
 -   B. Set `thinking.budget_tokens` to 20,000.
@@ -168,34 +168,34 @@ Every scenario in this exam is set inside **Lumenclause**, a multi-tenant B2B Sa
 -   C. Haiku 5.5 charges more for each document after a daily quota.
 -   D. The model raises its own effort level for longer taxonomies.
 
-**E1.22 (Select TWO)** Lumenclause is evaluating Claude Fable 5.1 against Claude Opus 5.5 for its hardest contract-interpretation work. Which TWO statements are correct?
+**E1.22 (Select TWO)** Lumenclause is evaluating Claude Fable 5.2 against Claude Opus 5.6 for its hardest contract-interpretation work. Which TWO statements are correct?
 
--   A. Fable 5.1 costs \$10/\$50 per MTok, and Opus 5.5 costs \$4/\$20.
--   B. Fable 5.1 has the lowest cache read multiplier of any current model.
--   C. Fable 5.1 has a larger context window than Opus 5.5.
--   D. Fable 5.1’s default effort is `medium` while Opus 5.5’s is `high`.
--   E. Fable 5.1 supports forced `tool_choice: {"type": "any"}` where Opus 5.5 does not.
+-   A. Fable 5.2 costs \$8/\$40 per MTok, and Opus 5.6 costs \$4/\$20.
+-   B. Fable 5.2 has the lowest cache read multiplier of any current model.
+-   C. Fable 5.2 has a larger context window than Opus 5.6.
+-   D. Fable 5.2’s default effort is `medium` while Opus 5.6’s is `high`.
+-   E. Fable 5.2 supports forced `tool_choice: {"type": "any"}` where Opus 5.6 does not.
 
-**E1.23** Every invoice in Lumenclause’s pipeline is routed to Claude Fable 5.1, because roughly 3% of invoices are handwritten and need the strongest vision available. Which statement identifies the problem with that design?
+**E1.23** Every invoice in Lumenclause’s pipeline is routed to Claude Fable 5.2, because roughly 3% of invoices are handwritten and need the strongest vision available. Which statement identifies the problem with that design?
 
--   A. Fable 5.1 and Opus 5.5 share the same 1M-token context window.
--   B. Fable 5.1’s cache read multiplier of 0.025x is the lowest of any current model.
+-   A. Fable 5.2 and Opus 5.6 share the same 1M-token context window.
+-   B. Fable 5.2’s cache read multiplier of 0.025x is the lowest of any current model.
 -   C. 97% of the traffic pays the highest price for the sake of 3% that needs it.
--   D. Fable 5.1’s default effort is `high`.
+-   D. Fable 5.2’s default effort is `high`.
 
-**E1.24** A pipeline on Claude Sonnet 5.5 sends standard invoices at `medium` effort and flagged ones at `high`, in the order they arrive. All requests share a large cached prefix, but the cache is hardly ever read. Which change fixes this without losing the two effort levels?
+**E1.24** A pipeline on Claude Sonnet 5.6 sends standard invoices at `medium` effort and flagged ones at `high`, in the order they arrive. All requests share a large cached prefix, but the cache is hardly ever read. Which change fixes this without losing the two effort levels?
 
 -   A. Move the breakpoint to the end of the invoice text.
 -   B. Raise the TTL to one hour and keep the current order.
 -   C. Send the effort level as text in the system prompt as well.
 -   D. Process the invoices in two groups, one for each effort level.
 
-**E1.25** An engineer sets `temperature: 0.2` on Claude Sonnet 5.5 to make extraction more deterministic. The request returns a 400. Which statement explains it?
+**E1.25** An engineer sets `temperature: 0.2` on Claude Sonnet 5.6 to make extraction more deterministic. The request returns a 400. Which statement explains it?
 
 -   A. `temperature` is deprecated here, and non-default values return 400.
 -   B. Determinism should be expressed with a structured output schema instead.
--   C. `output_config.effort` defaults to `high` on Sonnet 5.5.
--   D. Sonnet 5.5’s maximum output is 128K tokens.
+-   C. `output_config.effort` defaults to `medium` on Sonnet 5.6.
+-   D. Sonnet 5.6’s maximum output is 128K tokens.
 
 **E1.26 (Select TWO)** Lumenclause must cut spend without changing which model serves which request. Which TWO changes do that?
 
@@ -205,7 +205,7 @@ Every scenario in this exam is set inside **Lumenclause**, a multi-tenant B2B Sa
 -   D. Set `max_tokens` to 128,000 so that responses are never truncated.
 -   E. Add a second cache breakpoint inside each document’s unique text.
 
-**E1.27** A large prefix on Claude Opus 5.5 is used in short bursts of requests. The bursts start about 30 minutes apart, all day long. Which cache TTL is the better choice, and why?
+**E1.27** A large prefix on Claude Opus 5.6 is used in short bursts of requests. The bursts start about 30 minutes apart, all day long. Which cache TTL is the better choice, and why?
 
 -   A. Five minutes, because the write is cheaper and the entry survives until the next burst.
 -   B. One hour, because the entry outlives the gap between bursts, and each burst’s reads refresh it.
@@ -296,11 +296,11 @@ Every scenario in this exam is set inside **Lumenclause**, a multi-tenant B2B Sa
 **E1.38** A due-diligence prompt states a two-line instruction first and then appends 600,000 tokens of data-room documents after it. Summaries drift off-brief and omit required output sections. What is the best single change?
 
 -   A. Raise `max_tokens` to 128,000.
--   B. Switch the endpoint to Claude Fable 5.1.
+-   B. Switch the endpoint to Claude Fable 5.2.
 -   C. Restate the task and the output contract after the documents, near where generation begins.
 -   D. Lower `output_config.effort` to `low` so that the response is shorter and stays on topic.
 
-**E1.39** A legacy tenant is still pinned to Claude Opus 4.6. Its 900-token house style guide has its own breakpoint and never records a cache hit there, yet the identical guide produces hits on Claude Opus 5.5. Which statement explains the difference?
+**E1.39** A legacy tenant is still pinned to Claude Opus 4.6. Its 900-token house style guide has its own breakpoint and never records a cache hit there, yet the identical guide produces hits on Claude Opus 5.6. Which statement explains the difference?
 
 -   A. Opus 4.6 reads cached tokens at 0.1x the base input price.
 -   B. Only four breakpoints are permitted per request.
@@ -318,7 +318,7 @@ Every scenario in this exam is set inside **Lumenclause**, a multi-tenant B2B Sa
 **E1.41** An agent clears tool results from the middle of a long conversation using context editing. What is the cost consequence on the next request?
 
 -   A. The cache is rewritten from the point of the edit onward.
--   B. Cache reads are billed at 0.05x the base input price on Opus 5.5.
+-   B. Cache reads are billed at 0.05x the base input price on Opus 5.6.
 -   C. The memory tool persists state outside the context window.
 -   D. A tool definition change invalidates every cache level.
 
@@ -340,7 +340,7 @@ Every scenario in this exam is set inside **Lumenclause**, a multi-tenant B2B Sa
 -   C. It pays for the definitions on every request, so they should be removed.
 -   D. It pays for the definitions once per day, when they are first registered.
 
-**E1.44** To guarantee that the extraction tool is always called, an engineer sets `tool_choice: {"type": "tool", "name": "extract_invoice"}` on Claude Opus 5.5. The request returns a 400. Which statement explains it and gives the supported alternative?
+**E1.44** To guarantee that the extraction tool is always called, an engineer sets `tool_choice: {"type": "tool", "name": "extract_invoice"}` on Claude Opus 5.6. The request returns a 400. Which statement explains it and gives the supported alternative?
 
 -   A. Forced tool choice adds 406 overhead tokens rather than 286.
 -   B. A forced tool call produces no `thinking` block.

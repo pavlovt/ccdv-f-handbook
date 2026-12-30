@@ -25,7 +25,7 @@ What is wrong, and what should they do?
 
 -   A. The two features cannot be combined; drop citations and add path and line fields.
 -   B. Citations require the `structured-outputs-2025-11-13` beta header when used with a JSON schema.
--   C. Citations are available only on Claude Fable 5.1, so the service must change model.
+-   C. Citations are available only on Claude Fable 5.2, so the service must change model.
 -   D. Citations must be requested through `output_config` rather than on the document block.
 
 **E4.3** An automated refactoring agent is asked to emit a fully rewritten source file of roughly 190,000 tokens in one response, and the caller sets `max_tokens: 200000`.
@@ -54,16 +54,16 @@ What must be taken into account when deciding how much code fits?
 -   D. The older `output_format` parameter is deprecated and now requires a beta header.
 -   E. Strict tool use and structured outputs cannot appear in the same request.
 
-**E4.6** To reduce variance between runs of an automated refactoring agent, an engineer sets `temperature: 0.2` on every Claude Opus 5.5 request. Every request now returns 400.
+**E4.6** To reduce variance between runs of an automated refactoring agent, an engineer sets `temperature: 0.2` on every Claude Opus 5.6 request. Every request now returns 400.
 
 Why?
 
--   A. The permitted range on Opus 5.5 is 0 to 1 inclusive, and 0.2 is being sent as a string.
+-   A. The permitted range on Opus 5.6 is 0 to 1 inclusive, and 0.2 is being sent as a string.
 -   B. Temperature is ignored when extended thinking is active, so the error must come from elsewhere in the request.
 -   C. Temperature must be nested inside `output_config` on current models.
 -   D. `temperature` is deprecated, and a non-default value returns 400; use effort instead.
 
-**E4.7** A CI integration sets `thinking: {"type": "enabled", "budget_tokens": 8000}` on Claude Opus 5.5 so that difficult reviews get more reasoning. The requests return 400.
+**E4.7** A CI integration sets `thinking: {"type": "enabled", "budget_tokens": 8000}` on Claude Opus 5.6 so that difficult reviews get more reasoning. The requests return 400.
 
 What is the correct configuration?
 
@@ -81,12 +81,12 @@ What is the most effective way to reduce image tokens?
 -   C. Convert the screenshots from PNG to JPEG at the same dimensions.
 -   D. Ask for a shorter answer.
 
-**E4.9** A UI review agent attaches 34 screenshots at 2,560 × 1,440 pixels to a single request.
+**E4.9** A UI review agent attaches 34 screenshots at 3,840 × 2,160 pixels to a single request.
 
 What constraint does this hit?
 
 -   A. A request may contain at most 20 images in total, so the agent must split the work into two requests.
--   B. With more than 20 images, no side may exceed 2,000 pixels; downscale them or split the request.
+-   B. With more than 20 images, no side may exceed 3,000 pixels; downscale them or split the request.
 -   C. Images longer than 1,568 pixels on any edge are rejected regardless of how many there are.
 -   D. Screenshots must be converted to a lossless format before more than 20 can be attached.
 
@@ -149,11 +149,11 @@ How should the service make its Claude calls safe to retry?
 Which setup is the best starting point?
 
 -   A. Claude Haiku 5.5 through the Message Batches API.
--   B. Claude Fable 5.1 at `max` effort, one request at a time.
+-   B. Claude Fable 5.2 at `max` effort, one request at a time.
 -   C. Claude Opus 5.5 in fast mode, so that the job finishes by midnight.
 -   D. One subagent for each finding, started all at once.
 
-**E4.17** Which TWO of the following cause a request on Claude Opus 5.5 to fail? **(Select TWO)**
+**E4.17** Which TWO of the following cause a request on Claude Opus 5.6 to fail? **(Select TWO)**
 
 -   A. `output_config: {"effort": "xhigh"}`
 -   B. `output_config: {"format": {"type": "json_schema", "schema": {...}}}`
@@ -175,16 +175,16 @@ What should it do?
 
 ## Section 2 — Model Selection and Optimization
 
-**E4.19** A platform team standardises every piece of developer tooling on Claude Fable 5.1 — code review, commit message drafting, lint explanation and release note generation — on the grounds that the best model should review the code.
+**E4.19** A platform team standardises every piece of developer tooling on Claude Fable 5.2 — code review, commit message drafting, lint explanation and release note generation — on the grounds that the best model should review the code.
 
 What is the strongest objection?
 
--   A. Fable 5.1 cannot be used with the Agent SDK, so the code agents cannot run on it.
+-   A. Fable 5.2 cannot be used with the Agent SDK, so the code agents cannot run on it.
 -   B. Most of these tasks are simple, so the model should fit each workload.
--   C. Fable 5.1 does not support tool use, so none of these agents can call tools.
--   D. Fable 5.1’s context window is too small to hold a repository digest.
+-   C. Fable 5.2 does not support tool use, so none of these agents can call tools.
+-   D. Fable 5.2’s context window is too small to hold a repository digest.
 
-**E4.20** A code review service on Claude Opus 5.5 writes long reviews that repeat the diff, praise good code and finish with a summary. Developers read only the findings.
+**E4.20** A code review service on Claude Opus 5.6 writes long reviews that repeat the diff, praise good code and finish with a summary. Developers read only the findings.
 
 Which change reduces cost and improves the reviews at the same time?
 
@@ -206,7 +206,7 @@ What is the right correction?
 
 -   A. The levels are `low`, `medium`, `high`, `xhigh` and `max`.
 -   B. Effort is configured inside the `thinking` object.
--   C. Opus 5.5 and Haiku 5.5 default to `medium`, not `high`.
+-   C. Opus 5.6, Sonnet 5.6 and Haiku 5.5 default to `medium`.
 -   D. Setting effort explicitly to the model’s own default invalidates the prompt cache.
 -   E. Effort is a hard cap on the number of output tokens.
 
@@ -219,7 +219,7 @@ Why?
 -   C. The higher rates apply to every request that uses caching on Haiku 5.5.
 -   D. The digest was read from another model’s cache, which costs extra.
 
-**E4.24** A team pins `claude-sonnet-5-5` in their CI configuration and asks what warning they will get before that identifier stops working.
+**E4.24** A team pins `claude-sonnet-5-6` in their CI configuration and asks what warning they will get before that identifier stops working.
 
 What is the correct answer?
 
@@ -418,7 +418,7 @@ What is the best change to the tool?
 **E4.45** Which TWO statements about forced tool use in a code agent are correct? **(Select TWO)**
 
 -   A. `tool_choice: "none"` returns 400 on current models.
--   B. `tool_choice: {"type": "any"}` returns 400 on Claude Opus 5.5.
+-   B. `tool_choice: {"type": "any"}` returns 400 on Claude Opus 5.6.
 -   C. The tool-use system prompt overhead is identical for `auto` and `any`.
 -   D. Changing `tool_choice` between requests leaves cached message blocks intact.
 -   E. Forced tool use cannot be combined with manual extended thinking.

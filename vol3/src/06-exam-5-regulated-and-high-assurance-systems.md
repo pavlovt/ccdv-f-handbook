@@ -79,7 +79,7 @@ What is the safest method?
 -   **C.** Send only the first page of each claim.
 -   **D.** Lower the resolution step by step and stop before the extraction tests fail.
 
-**E5.9.** An audit-report generator on `claude-opus-5-5` streams a narrative of roughly 90,000 output tokens. The connection drops partway through. The recovery path re-sends the original request with an assistant turn prefilled with the text received so far, so the model “continues where it left off”. Every recovery attempt returns HTTP 400.
+**E5.9.** An audit-report generator on `claude-opus-5-6` streams a narrative of roughly 90,000 output tokens. The connection drops partway through. The recovery path re-sends the original request with an assistant turn prefilled with the text received so far, so the model “continues where it left off”. Every recovery attempt returns HTTP 400.
 
 What is wrong?
 
@@ -133,13 +133,13 @@ How is such a request priced?
 -   **C.** Fast mode replaces caching, so all input is billed at the fast input price.
 -   **D.** The settings stack, with the other multipliers applied to fast-mode prices.
 
-**E5.15.** A suitability-review service must attach a disclosure record to every advisory interaction. To guarantee the model always emits one, the design sets `tool_choice: {"type": "tool", "name": "file_disclosure"}` on every request to `claude-opus-5-5`. Every request returns HTTP 400.
+**E5.15.** A suitability-review service must attach a disclosure record to every advisory interaction. To guarantee the model always emits one, the design sets `tool_choice: {"type": "tool", "name": "file_disclosure"}` on every request to `claude-opus-5-6`. Every request returns HTTP 400.
 
 What is wrong?
 
 -   **A.** Forced `tool_choice` returns 400 on current models; use `output_config.format` for a guaranteed shape.
 -   **B.** Forced `tool_choice` raises the injected tool-use system prompt from 286 to 406 tokens, which pushes the prefix past a limit.
--   **C.** A tool used under `strict: true` counts against the limit of 20 strict tools per request.
+-   **C.** A tool used under `strict: true` counts against the limit of 256 strict tools per request.
 -   **D.** Changing `tool_choice` between requests invalidates the message-level cache, so a workflow that varies it rewrites its history on each change.
 
 **E5.16.** A health insurer runs two workloads through one workspace. One must execute inference only on US-based infrastructure and sets `inference_geo: "us"`; the other has no such requirement and omits the parameter. The auditors ask for a monthly report that demonstrates the first workload’s inference actually ran under the restriction.
@@ -151,7 +151,7 @@ Which Usage and Cost API grouping dimension answers the question?
 -   **C.** `inference_geo`
 -   **D.** context window
 
-**E5.17.** (Select TWO) A validated clinical-decision-support workflow must not change model behaviour without a revalidation cycle. The configuration pins `model: "claude-opus-5-5"`. Which two statements are correct?
+**E5.17.** (Select TWO) A validated clinical-decision-support workflow must not change model behaviour without a revalidation cycle. The configuration pins `model: "claude-opus-5-6"`. Which two statements are correct?
 
 -   **A.** Dateless IDs on 4.6 and later are fixed snapshots rather than moving aliases, so this configuration already pins the weights.
 -   **B.** Revalidation must fit inside the deprecation notice, which is at least 60 days.
@@ -183,7 +183,7 @@ What should it do first?
 
 What explains it, and what is the remedy?
 
--   **A.** `output_config.effort` on `claude-opus-5-5` defaults to `medium`, so the first turn was already below `high`.
+-   **A.** `output_config.effort` on `claude-opus-5-6` defaults to `medium`, so the first turn was already below `high`.
 -   **B.** Changing effort between requests restarts the prompt cache; a beta feature can preserve it across the change.
 -   **C.** Effort belongs in `output_config`, not inside `thinking`; a `thinking` block carrying `budget_tokens` returns 400 on 4.7 and later.
 -   **D.** Setting effort explicitly to the model’s own default does not invalidate the cache, so only non-default values matter.
@@ -194,7 +194,7 @@ What explains it, and what is the remedy?
 -   **B.** `budget_tokens` returns 400 on 4.7 and later; `output_config.effort` sets the reasoning depth.
 -   **C.** `output_config.effort` accepts only `low`, `medium` and `high`.
 -   **D.** `temperature: 0` remains accepted on current models as the documented way to obtain deterministic output for regulated workflows.
--   **E.** The default effort on `claude-opus-5-5` is `high`.
+-   **E.** The default effort on `claude-opus-5-6` is `high`.
 
 **E5.22.** A nightly batch sets `inference_geo: "us"` on every request. Most requests succeed, but the subset routed to a pinned `claude-opus-4-5` snapshot used by a legacy validated workflow returns HTTP 400.
 
@@ -214,7 +214,7 @@ Which change reduces the number of writes?
 -   **C.** Set `ttl: "1h"`, so that the entry lasts until the next burst.
 -   **D.** Add a second breakpoint with the default TTL to the same rulebook.
 
-**E5.24.** A design document for a new claims-decision path states: “To meet the 2-second p99 commitment we will purchase Priority Tier capacity for `claude-opus-5-5` and run the interactive path on it, falling back to standard service tier only on overflow.”
+**E5.24.** A design document for a new claims-decision path states: “To meet the 2-second p99 commitment we will purchase Priority Tier capacity for `claude-opus-5-6` and run the interactive path on it, falling back to standard service tier only on overflow.”
 
 What must the reviewer say?
 
@@ -241,12 +241,12 @@ Which single change cuts cost the most without changing the model?
 -   **E.** The threshold is evaluated on the `input_tokens` field alone, so a large cached prefix never triggers it.
 -   **F.** Submitting the long-prompt share through the Message Batches API avoids the long-context rate.
 
-**E5.27.** A regulatory-research assistant reads a very large cached corpus. An engineer argues that Claude Fable 5.1 must have the cheapest cache reads, because its read multiplier is lower than that of Claude Opus 5.5.
+**E5.27.** A regulatory-research assistant reads a very large cached corpus. An engineer argues that Claude Fable 5.2 must have the cheapest cache reads, because its read multiplier is lower than that of Claude Sonnet 5.6.
 
 What is wrong with the argument?
 
 -   **A.** The multiplier applies to each model’s own input price, and Fable’s is much higher.
--   **B.** Fable 5.1 does not support prompt caching.
+-   **B.** Fable 5.2 does not support prompt caching.
 -   **C.** Cache reads cost the same on every model.
 -   **D.** The multiplier applies to output tokens, not to cache reads.
 

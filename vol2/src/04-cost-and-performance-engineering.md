@@ -10,28 +10,28 @@ So we write down the formula, substitute numbers, and keep doing that until the 
 
 Every number in this chapter derives from one table. State it once, date it, and reason symbolically everywhere else — because the table will change and your mental model should not.
 
-**Table 3.1 — Published per-MTok rates, verified 2026-10-17.** Rates in USD per million tokens.
+**Table 3.1 — Published per-MTok rates, verified December 2026.** Rates in USD per million tokens.
 
   --------------------------------------------------------------------------------------------------------------------------
   Model                ID                    Input   Output   Write 5m   Write 1h   Read    Read multiple   Default effort
   -------------------- --------------------- ------- -------- ---------- ---------- ------- --------------- ----------------
-  Fable 5.1            `claude-fable-5-1`    10.00   50.00    12.50      20.00      0.25    0.025x          high
+  Fable 5.2            `claude-fable-5-2`    8.00    40.00    10.00      16.00      0.20    0.025x          high
 
-  Opus 5.5             `claude-opus-5-5`     4.00    20.00    5.00       8.00       0.20    0.05x           medium
+  Opus 5.6             `claude-opus-5-6`     4.00    20.00    5.00       8.00       0.20    0.05x           medium
 
-  Sonnet 5.5           `claude-sonnet-5-5`   2.00    10.00    2.50       4.00       0.10    0.05x           high
+  Sonnet 5.6           `claude-sonnet-5-6`   2.00    10.00    2.50       4.00       0.10    0.05x           medium
 
   Haiku 5.5 (≤100K)    `claude-haiku-5-5`    0.10    0.50     0.125      0.20       0.01    0.1x            medium
 
   Haiku 5.5 (\>100K)   `claude-haiku-5-5`    0.50    2.50     0.625      1.00       0.05    0.1x            medium
   --------------------------------------------------------------------------------------------------------------------------
 
-All four carry a 1M-token context window, a 128K maximum output, and a June 2026 reliable knowledge cutoff. Opus 5.5 is the documented recommended default. A Mythos family appears in the pricing and effort tables at Fable-equivalent rates, but it is absent from the models overview and its intended positioning is not documented; this chapter makes no claims about it.
+All four carry a 1M-token context window and a 128K maximum output. The reliable knowledge cutoff is October 2026 for Opus 5.6 and Sonnet 5.6, and June 2026 for Fable 5.2 and Haiku 5.5. Opus 5.6 is the documented recommended default. Mythos 5.2 has the same capabilities and the same prices as Fable 5.2, but only verified organizations can use it, so this chapter leaves it out.
 
 Three structural facts about this surface matter more than the individual numbers:
 
 1.  **Cache write multipliers are uniform.** 1.25x base input for a 5-minute entry, 2x for a one-hour entry, on every model. You can reason about write cost without a lookup.
-2.  **Cache read multipliers are not uniform.** The general rule is 0.1x, but Opus 5.5 and Sonnet 5.5 read at 0.05x and Fable 5.1 reads at 0.025x. The *more expensive* models have the *deeper* read discount. This inverts the usual intuition about where caching pays and we will exploit it in §3.4.
+2.  **Cache read multipliers are not uniform.** The general rule is 0.1x, but Opus 5.6 and Sonnet 5.6 read at 0.05x and Fable 5.2 reads at 0.025x. The *more expensive* models have the *deeper* read discount. This inverts the usual intuition about where caching pays and we will exploit it in §3.4.
 3.  **Long context is free except on one model.** From 4.6 onward a 900K-token prompt bills at the same per-token rate as a 9K one. Haiku 5.5 is the sole exception and the only tiered model in the lineup. Everything strange about Haiku economics flows from that one asterisk.
 
 ## 3.2 Deriving the cost model
@@ -134,9 +134,9 @@ def cached_shape(static: int, variable: int, output: int,
     )
 
 # Table 3.1, as data.
-FABLE_51 = Model("Fable 5.1", Rates(10.0, 50.0, read_multiple=0.025))
-OPUS_55 = Model("Opus 5.5", Rates(4.0, 20.0, read_multiple=0.05))
-SONNET_55 = Model("Sonnet 5.5", Rates(2.0, 10.0, read_multiple=0.05))
+FABLE_52 = Model("Fable 5.2", Rates(8.0, 40.0, read_multiple=0.025))
+OPUS_56 = Model("Opus 5.6", Rates(4.0, 20.0, read_multiple=0.05))
+SONNET_56 = Model("Sonnet 5.6", Rates(2.0, 10.0, read_multiple=0.05))
 HAIKU_55 = Model(
     "Haiku 5.5",
     base=Rates(0.10, 0.50, read_multiple=0.10),
@@ -157,7 +157,7 @@ Expected shape per request: `read = 3,040`, `write_5m = 160`, `fresh = 450`, `ou
 
 **Table 3.2 — Case A, cost per request.**
 
-  Component          Haiku 5.5         Sonnet 5.5       Opus 5.5
+  Component          Haiku 5.5         Sonnet 5.6       Opus 5.6
   ------------------ ----------------- ---------------- ----------------
   Read (3,040)       \$0.0000304       \$0.000304       \$0.000608
   Write 5m (160)     \$0.0000200       \$0.000400       \$0.000800
@@ -192,22 +192,22 @@ Every single request in this session has a prompt length of at least 180,000 tok
 **Table 3.3 — Case B, cost per session.**
 
   -----------------------------------------------------------------------------------
-  Component         Haiku 5.5 (tier 2)   Sonnet 5.5     Opus 5.5       Fable 5.1
+  Component         Haiku 5.5 (tier 2)   Sonnet 5.6     Opus 5.6       Fable 5.2
   ----------------- -------------------- -------------- -------------- --------------
-  Write 1h (180K)   \$0.1800             \$0.7200       \$1.4400       \$3.6000
+  Write 1h (180K)   \$0.1800             \$0.7200       \$1.4400       \$2.8800
 
-  Read (1.98M)      \$0.0990             \$0.1980       \$0.3960       \$0.4950
+  Read (1.98M)      \$0.0990             \$0.1980       \$0.3960       \$0.3960
 
-  Fresh (57.9K)     \$0.0290             \$0.1158       \$0.2316       \$0.5790
+  Fresh (57.9K)     \$0.0290             \$0.1158       \$0.2316       \$0.4632
 
-  Output (8.4K)     \$0.0210             \$0.0840       \$0.1680       \$0.4200
+  Output (8.4K)     \$0.0210             \$0.0840       \$0.1680       \$0.3360
 
-  **Per session**   **\$0.3290**         **\$1.1178**   **\$2.2356**   **\$5.0940**
+  **Per session**   **\$0.3290**         **\$1.1178**   **\$2.2356**   **\$4.0752**
   -----------------------------------------------------------------------------------
 
 Haiku’s advantage over Sonnet has collapsed from 17.6x in Case A to **3.40x** here. Nothing about the models changed. The workload crossed the tier boundary, and a 5x rate increase on the dominant model ate most of the gap.
 
-Look at the read line. Fable 5.1 reads 1.98M cached tokens for \$0.495 while Sonnet reads the same tokens for \$0.198 — only 2.5x more, despite Fable’s base input rate being 5x Sonnet’s. That is the 0.025x read multiple at work. **In a read-dominated workload the effective price ratio between tiers is much flatter than the headline ratio.** At 40 turns instead of 12, reads dominate harder and Fable’s premium over Sonnet keeps shrinking toward 2.5x. Read-heavy long-context work is the one regime where reaching for the top tier is economically defensible without agonising.
+Look at the read line. Fable 5.2 reads 1.98M cached tokens for \$0.396 while Sonnet reads the same tokens for \$0.198 — only 2x more, despite Fable’s base input rate being 4x Sonnet’s. That is the 0.025x read multiple at work. **In a read-dominated workload the effective price ratio between tiers is much flatter than the headline ratio.** At 40 turns instead of 12, reads dominate harder and Fable’s premium over Sonnet keeps shrinking toward 2x. Read-heavy long-context work is the one regime where reaching for the top tier is economically defensible without agonising.
 
 The practical consequence for Case B: Haiku saves \$0.79 per session over Sonnet. At 50,000 sessions a month that is \$39,440 — real money, but now in the same order of magnitude as the accuracy risk on regulatory text, and the decision has become a genuine judgement call rather than an obvious one. Run the eval.
 
@@ -215,22 +215,22 @@ The practical consequence for Case B: Haiku saves \$0.79 per session over Sonnet
 
 Contract risk analysis. 400 requests per month. Each one: a 4,000-token static rubric (cacheable, 90% hit), a 25,000-token contract body (never repeated, always fresh), and a long reasoned output whose length depends on effort.
 
-Assume, from your own effort sweep, output lengths of roughly 5,000 tokens at `medium`, 9,000 at `high`, and 18,000 at `max` on Opus 5.5, with Fable 5.1 running a little longer at each level.
+Assume, from your own effort sweep, output lengths of roughly 5,000 tokens at `medium`, 9,000 at `high`, and 18,000 at `max` on Opus 5.6, with Fable 5.2 running a little longer at each level.
 
 **Table 3.4 — Case C, cost per request and per month.**
 
   Configuration      Output   Per request   Monthly (400)
   ------------------ -------- ------------- ---------------
-  Sonnet 5.5, high   9,000    \$0.1414      \$56.54
-  Opus 5.5, medium   5,000    \$0.2027      \$81.09
-  Opus 5.5, high     9,000    \$0.2827      \$113.09
-  Opus 5.5, max      18,000   \$0.4627      \$185.09
-  Fable 5.1, high    11,000   \$0.8059      \$322.36
-  Fable 5.1, max     22,000   \$1.3559      \$542.36
+  Sonnet 5.6, high   9,000    \$0.1414      \$56.54
+  Opus 5.6, medium   5,000    \$0.2027      \$81.09
+  Opus 5.6, high     9,000    \$0.2827      \$113.09
+  Opus 5.6, max      18,000   \$0.4627      \$185.09
+  Fable 5.2, high    11,000   \$0.6447      \$257.89
+  Fable 5.2, max     22,000   \$1.0847      \$433.89
 
-Work one of these by hand to check the method. Opus 5.5 at `high`: reads `0.9 × 4,000 = 3,600` at \$0.20/MTok = \$0.00072; writes `400` at \$5.00/MTok = \$0.0020; fresh 25,000 at \$4.00/MTok = \$0.1000; output 9,000 at \$20.00/MTok = \$0.1800. Sum \$0.28272.
+Work one of these by hand to check the method. Opus 5.6 at `high`: reads `0.9 × 4,000 = 3,600` at \$0.20/MTok = \$0.00072; writes `400` at \$5.00/MTok = \$0.0020; fresh 25,000 at \$4.00/MTok = \$0.1000; output 9,000 at \$20.00/MTok = \$0.1800. Sum \$0.28272.
 
-The **entire monthly spread between cheapest and most expensive configuration is \$486** — roughly three hours of a senior engineer’s fully-loaded time, or well under an hour of outside counsel. One missed indemnity cap costs more than running Fable at `max` effort for a year.
+The **entire monthly spread between cheapest and most expensive configuration is \$377** — roughly four hours of a senior engineer’s fully-loaded time, or well under an hour of outside counsel. One missed indemnity cap costs more than running Fable at `max` effort for a year.
 
 **At low volume, cost modelling is the wrong exercise.** The correct move is to pick the most capable configuration your evals support, spend zero further engineering effort on cost, and redirect that effort into eval coverage — because the only thing that can actually hurt you here is a quality failure, and your evidence about quality is almost certainly thinner than your evidence about price.
 
@@ -251,16 +251,16 @@ Take a 1,000-token output and vary the prompt.
   100,001         2      \$0.05000    \$0.00250     \$0.05250
   101,000         2      \$0.05050    \$0.00250     \$0.05300
 
-Going from 99,000 to 101,000 prompt tokens — a 2% increase — raises the bill 5.1x. The marginal cost of those 2,000 tokens is \$0.0426, an **effective marginal rate of \$21.30 per MTok** — 213 times Haiku’s tier-1 input rate and more than double Fable 5.1’s. Those 2,000 tokens are the most expensive tokens available anywhere in the lineup, by a wide margin. There is no other discontinuity like it in the price surface, and the whole of Haiku capacity planning consists of staying on the correct side of it.
+Going from 99,000 to 101,000 prompt tokens — a 2% increase — raises the bill 5.1x. The marginal cost of those 2,000 tokens is \$0.0426, an **effective marginal rate of \$21.30 per MTok** — 213 times Haiku’s tier-1 input rate and more than two and a half times Fable 5.2’s \$8. Those 2,000 tokens are the most expensive tokens available anywhere in the lineup, by a wide margin. There is no other discontinuity like it in the price surface, and the whole of Haiku capacity planning consists of staying on the correct side of it.
 
 ### Where Haiku stops being cheaper than Sonnet
 
-Compare tier-2 Haiku to Sonnet 5.5 on identical token counts:
+Compare tier-2 Haiku to Sonnet 5.6 on identical token counts:
 
     input:  0.50 / 2.00  = 0.25
     output: 2.50 / 10.00 = 0.25
 
-The ratio is exactly 0.25 on both axes. **Tier-2 Haiku is always precisely 4x cheaper than Sonnet 5.5 for identical token counts, on every component.** It can never cost more on a like-for-like basis. The cliff does not reverse the ordering of the two models.
+The ratio is exactly 0.25 on both axes. **Tier-2 Haiku is always precisely 4x cheaper than Sonnet 5.6 for identical token counts, on every component.** It can never cost more on a like-for-like basis. The cliff does not reverse the ordering of the two models.
 
 So when does Haiku actually cost more than Sonnet? Only when it consumes more than four times the tokens. That happens for real reasons:
 
@@ -321,7 +321,7 @@ Instrument the real thing too: alert on the *fraction of Haiku requests billed i
 
 ## 3.5 Effort as a cost and latency dial
 
-Effort is set as `output_config: {"effort": ...}` with levels `low`, `medium`, `high`, `xhigh`, and `max`. It is not inside the `thinking` object. On 4.7 and later, `thinking: {"type": "enabled", "budget_tokens": N}` returns a 400; the migration is `thinking: {"type": "adaptive"}` plus `output_config.effort`. Defaults are `medium` on Opus 5.5 and Haiku 5.5, `high` elsewhere. `temperature`, `top_p` and `top_k` are deprecated on 4.7+, so effort is the dial you have.
+Effort is set as `output_config: {"effort": ...}` with levels `low`, `medium`, `high`, `xhigh`, and `max`. It is not inside the `thinking` object. On 4.7 and later, `thinking: {"type": "enabled", "budget_tokens": N}` returns a 400; the migration is `thinking: {"type": "adaptive"}` plus `output_config.effort`. Defaults are `medium` on Opus 5.6, Sonnet 5.6 and Haiku 5.5, and `high` on Fable 5.2. `temperature`, `top_p` and `top_k` are deprecated on 4.7+, so effort is the dial you have.
 
 Effort is a behavioural signal, not a token budget. Three cost mechanisms follow from that:
 
@@ -329,7 +329,7 @@ Effort is a behavioural signal, not a token budget. Three cost mechanisms follow
 2.  **Tool-call count.** Higher effort produces more tool calls, more planning, and more summarisation. In an agentic loop this compounds: each extra tool call adds a full round trip whose input includes the entire accumulated context. This effect frequently dominates the thinking-token effect and almost nobody measures it.
 3.  **Skipped thinking at low effort.** At `low`, adaptive thinking may skip thinking entirely on easy inputs, so cost drops superlinearly on easy traffic and barely at all on hard traffic. The savings from stepping down are concentrated in the part of your traffic you were not worried about.
 
-Two operational hazards. First, **changing top-level effort between requests restarts the prompt cache.** An effort sweep run naively against a long cached prefix pays a full cache write for every level you test; on a 180,000-token prefix on Sonnet that is \$0.45 per level in 5-minute writes before you measure anything. The `mid-conversation-output-config-2026-07-01` beta allows per-message effort and preserves the cache. Second, **thinking cannot be disabled at `xhigh` or `max`** on Opus 5 and Haiku 5.5, and not at any level on Opus 5.5; `thinking: {"type": "disabled"}` returns 400.
+Two operational hazards. First, **changing top-level effort between requests restarts the prompt cache.** An effort sweep run naively against a long cached prefix pays a full cache write for every level you test; on a 180,000-token prefix on Sonnet that is \$0.45 per level in 5-minute writes before you measure anything. The `mid-conversation-output-config-2026-07-01` beta allows per-message effort and preserves the cache. Second, **thinking cannot be disabled at `xhigh` or `max`** on Opus 5 and Haiku 5.5, and not at any level on Fable 5.2, Opus 5.6 and Sonnet 5.6; `thinking: {"type": "disabled"}` returns 400.
 
 ### Measuring whether higher effort buys anything
 
@@ -422,12 +422,12 @@ That is the whole theory. The cascade stops paying when the escalation fraction 
 
   Haiku (Case B)       Sonnet (Case B)       \$0.3290      \$1.1178     0.2943      **70.6%**
 
-  Sonnet (Case B)      Fable (Case B)        \$1.1178      \$5.0940     0.2195      **78.1%**
+  Sonnet (Case B)      Fable (Case B)        \$1.1178      \$4.0752     0.2743      **72.6%**
 
-  Opus high (Case C)   Fable high (Case C)   \$0.2827      \$0.8059     0.3508      **64.9%**
+  Opus high (Case C)   Fable high (Case C)   \$0.2827      \$0.6447     0.4385      **56.1%**
   ---------------------------------------------------------------------------------------------
 
-In Case A the cascade survives escalating 94% of traffic — the cheap stage is so nearly free you could route almost everything upward and still come out ahead. In Case C the margin is 65%, still generous. **The break-even fraction is almost always far higher than the escalation rates people actually build.** A cascade escalating 15% of traffic is nowhere near its economic limit.
+In Case A the cascade survives escalating 94% of traffic — the cheap stage is so nearly free you could route almost everything upward and still come out ahead. In Case C the margin is 56%, still generous. **The break-even fraction is almost always far higher than the escalation rates people actually build.** A cascade escalating 15% of traffic is nowhere near its economic limit.
 
 Which means: **if your cascade is not paying off, cost ratio is rarely the reason.** The reasons are operational — routing overhead, complexity, and tail latency.
 
@@ -565,7 +565,7 @@ It has one hard engineering benefit: it makes long generations observable, so yo
 
 ### Fast mode, costed
 
-Fast mode is `speed: "fast"` at the top level, available on Opus 5.5 (generally available, no beta header), and on Opus 5 and Opus 4.8 in research preview behind `fast-mode-2026-02-01` and an access request. It delivers up to 2.5x higher output tokens per second. Opus 5.5 Fast mode bills at \$8/\$40 per MTok against the standard \$4/\$20. It is unavailable with the Batch API and with a Priority Tier commitment, unavailable on Claude Platform on AWS, and switching between fast and standard **invalidates the prompt cache**, so the two speeds do not share cached prefixes. `usage.speed` reports which you actually got.
+Fast mode is `speed: "fast"` at the top level, available on the Claude API for Fable 5.2 and Opus 5.5 (no beta header), and for Opus 5 in research preview behind `fast-mode-2026-02-01`. Opus 5.6 has it only on Claude Models on Google Cloud, and no Sonnet or Haiku model has it, so the examples below use Opus 5.5. It delivers up to 2.5x higher output tokens per second. Opus 5.5 Fast mode bills at \$8/\$40 per MTok against the standard \$4/\$20, and Fable 5.2 at \$16/\$80 against \$8/\$40. It is unavailable with the Batch API and with a Priority Tier commitment, unavailable on Claude Platform on AWS, and switching between fast and standard **invalidates the prompt cache**, so the two speeds do not share cached prefixes. `usage.speed` reports which you actually got.
 
 The critical constraint: **the gain is on output throughput, not TTFT.** So the time saved is
 
@@ -708,7 +708,7 @@ Even on a fixed snapshot, expect occasional behavioural drift from serving-infra
 
 The commitment is **at least 60 days’ notice** before retirement of a publicly released model. Requests to a retired model fail. Deprecated-but-live models still work and are described as likely to be less reliable than active ones.
 
-The worked example: `claude-sonnet-4-5-20250929` was deprecated 2026-09-30 with a tentative retirement of 2026-11-30. That is 61 days. Budget backwards from the retirement date, not forward from the announcement:
+The worked example: `claude-sonnet-4-5-20250929` was deprecated on 2026-09-30 and retired on 2026-11-30. That is 61 days. Budget backwards from the retirement date, not forward from the announcement:
 
   ---------------------------------------------------------------------------------------------------------
   Phase                                                     Duration                Cumulative
@@ -728,7 +728,7 @@ The worked example: `claude-sonnet-4-5-20250929` was deprecated 2026-09-30 with 
 
 The 60-day floor is adequate, not generous. The failure mode is spending the first 30 days deciding whether to migrate.
 
-Migration is not only a model-string change. On the 4.6→5.5 path you must also: remove `thinking.budget_tokens` (400 on 4.7+) and replace it with `thinking: {"type": "adaptive"}` plus `output_config.effort`; remove `temperature`, `top_p` and `top_k`, which are deprecated on 4.7+ — remove the field rather than retuning the number; drop the `interleaved-thinking-2025-05-14` header, which is ignored; and **re-check effort explicitly**, because Opus 5.5 defaults to `medium` where Opus 5 defaulted to `high`, so a request that omits `effort` silently runs one level lower than it used to. That last one is the quiet quality regression that gets blamed on the new model.
+Migration is not only a model-string change. On the 4.6→5.6 path you must also: remove `thinking.budget_tokens` (400 on 4.7+) and replace it with `thinking: {"type": "adaptive"}` plus `output_config.effort`; remove `temperature`, `top_p` and `top_k`, which are deprecated on 4.7+ — remove the field rather than retuning the number; drop the `interleaved-thinking-2025-05-14` header, which is ignored; replace a forced `tool_choice` (`any` or `tool`, now a 400) with `auto`; keep the conversation history append-only, because editing earlier turns returns a 400; and **re-check effort explicitly**, because Opus 5.6 defaults to `medium` where Opus 5 defaulted to `high`, so a request that omits `effort` silently runs one level lower than it used to. That last one is the quiet quality regression that gets blamed on the new model.
 
 ### Shadow comparison
 
@@ -785,7 +785,7 @@ def _usage(resp):
 
 Four design points separate a useful shadow from a misleading one:
 
-**Cost the shadow explicitly.** Shadow spend is `sample_rate × c_candidate × volume`. Mirroring 5% of Case A traffic to Opus 5.5 while Haiku serves production costs `0.05 × 8,000,000 × $0.004408 = $1,763/month` on top of Haiku’s \$1,003 — the shadow is 1.8x the production bill. The right sample rate is the smallest one that reaches your required `n` in your available window: for 370 paired items at 8M requests/month that is 0.005%, not 5%.
+**Cost the shadow explicitly.** Shadow spend is `sample_rate × c_candidate × volume`. Mirroring 5% of Case A traffic to Opus 5.6 while Haiku serves production costs `0.05 × 8,000,000 × $0.004408 = $1,763/month` on top of Haiku’s \$1,003 — the shadow is 1.8x the production bill. The right sample rate is the smallest one that reaches your required `n` in your available window: for 370 paired items at 8M requests/month that is 0.005%, not 5%.
 
 **Shadow the candidate’s configuration, not just its name.** If the candidate needs a different effort level or a different prompt, mirror *that* request. A shadow of the new model running the old model’s settings measures something nobody will ship.
 
@@ -838,15 +838,15 @@ A. About 83% B. About 84% C. About 16% D. About 94%
 
 A. The aggregate p50 will be close to 1.8 s because the calls run in parallel. B. The aggregate p99 will be close to 7.5 s because the calls run in parallel. C. Roughly 14% of aggregate requests will exceed 7.5 s, so a timeout sized on the single-call p99 is too tight. D. Hedging the slowest subcall cannot help, because the join requires all 15 results.
 
-**V3.6** A team migrates a production service from Opus 5 to Opus 5.5 by changing only the model string. Quality on their internal rubric drops noticeably. Their request body includes `thinking: {"type": "adaptive"}` and no `output_config`. What is the most likely cause?
+**V3.6** A team migrates a production service from Opus 5 to Opus 5.6 by changing only the model string. Quality on their internal rubric drops noticeably. Their request body includes `thinking: {"type": "adaptive"}` and no `output_config`. What is the most likely cause?
 
-A. Opus 5.5 is less capable than Opus 5 on rubric-graded tasks. B. Omitting `effort` now yields `medium` rather than `high`, so the request runs one level lower. C. The dateless model ID floated to a newer snapshot with different behaviour. D. `thinking: {"type": "adaptive"}` is not supported on Opus 5.5 and is silently ignored.
+A. Opus 5.6 is less capable than Opus 5 on rubric-graded tasks. B. Omitting `effort` now yields `medium` rather than `high`, so the request runs one level lower. C. The dateless model ID floated to a newer snapshot with different behaviour. D. `thinking: {"type": "adaptive"}` is not supported on Opus 5.6 and is silently ignored.
 
 **V3.7 (Select TWO)** A long-context assistant keeps a 200,000-token cached corpus and serves 30 turns per session. You are deciding between a mid-tier and a top-tier model. Which two factors most increase the relative affordability of the top-tier model in this workload?
 
 A. The top-tier model’s deeper cache-read multiple compresses the price gap on the dominant token category. B. Long context carries no per-token premium on current non-Haiku models, so the corpus bills at standard rates on both. C. Cache write multipliers are lower on top-tier models, reducing the cost of the initial write. D. Read-dominated sessions shift spend away from fresh input, where the headline price ratio applies in full. E. The Batch API discount is larger on top-tier models, offsetting their base rates.
 
-**V3.8** A Haiku 5.5 extraction task uses a 130,000-token prompt and a 3,000-token output. Outputs fail schema validation 70% of the time and are retried until they pass. Sonnet 5.5 passes on the first attempt. Using Table 3.1, which is cheaper per accepted output and by roughly what factor?
+**V3.8** A Haiku 5.5 extraction task uses a 130,000-token prompt and a 3,000-token output. Outputs fail schema validation 70% of the time and are retried until they pass. Sonnet 5.6 passes on the first attempt. Using Table 3.1, which is cheaper per accepted output and by roughly what factor?
 
 A. Haiku, by about 4x B. Sonnet, by about 1.2x C. Haiku, by about 1.2x D. They are within 1% of each other
 
@@ -898,7 +898,7 @@ A. A model’s self-reported confidence score used without threshold fitting, be
 
 A. Build a cascade so most requests take the cheap path. B. Choose the most capable configuration your evals support and spend the engineering effort on eval coverage. C. Choose the cheapest configuration and add a validator loop. D. Batch the workload to halve the cost of the capable configuration.
 
-**V3.21** A Haiku 5.5 workload and a Sonnet 5.5 workload process identical token counts, both with prompts above 100,000 tokens. Which statement is true?
+**V3.21** A Haiku 5.5 workload and a Sonnet 5.6 workload process identical token counts, both with prompts above 100,000 tokens. Which statement is true?
 
 A. Haiku remains exactly 4x cheaper on every billed category, so the tier change does not reverse the ordering. B. Haiku becomes more expensive than Sonnet on output but remains cheaper on input. C. The ordering reverses entirely above 100K tokens. D. The comparison depends on the cache read multiple, which differs between the two tiers.
 

@@ -76,7 +76,7 @@ Which change is most likely to remove the delay?
 What explains it?
 
 -   **A.** Changing `output_config.effort` between requests restarts the prompt cache.
--   **B.** `claude-sonnet-5-5` defaults to `high` effort, so the `"low"` requests are the ones diverging from the default.
+-   **B.** `claude-sonnet-5-6` defaults to `medium` effort, so the `"low"` and `"high"` requests both diverge from it.
 -   **C.** Setting effort explicitly to the model’s own default does not invalidate the cache.
 -   **D.** Effort belongs in `output_config` rather than inside `thinking`, and a misplaced value is silently ignored.
 
@@ -133,7 +133,7 @@ Which single change helps with both?
 -   **C.** Resize the photos on the phone before the upload.
 -   **D.** Cache each photo with a 1-hour TTL.
 
-**E6.15.** A streaming mobile endpoint on `claude-opus-5-5` loses connections regularly on cellular networks. On disconnect the client re-sends the original request from the beginning, so users see the answer restart.
+**E6.15.** A streaming mobile endpoint on `claude-opus-5-6` loses connections regularly on cellular networks. On disconnect the client re-sends the original request from the beginning, so users see the answer restart.
 
 What should it do instead?
 
@@ -171,7 +171,7 @@ Which rule applies when TTLs are mixed?
 
 ## Section 2 — Model Selection and Optimization
 
-**E6.19.** Every request goes to Claude Haiku 5.5 first, and a small share is escalated to Claude Opus 5.5, which starts again from scratch.
+**E6.19.** Every request goes to Claude Haiku 5.5 first, and a small share is escalated to Claude Opus 5.6, which starts again from scratch.
 
 How should the average cost per request be modelled?
 
@@ -180,13 +180,13 @@ How should the average cost per request be modelled?
 -   **C.** As the Haiku cost for all requests, plus Opus for the escalated share.
 -   **D.** As the Opus cost only, because Opus is the more expensive model.
 
-**E6.20.** A design review proposes `claude-fable-5-1` for a mobile reply-suggestion endpoint with a 600 ms p99 budget and tens of millions of requests per day, on the grounds that it is the strongest available model.
+**E6.20.** A design review proposes `claude-fable-5-2` for a mobile reply-suggestion endpoint with a 600 ms p99 budget and tens of millions of requests per day, on the grounds that it is the strongest available model.
 
 What must the reviewer say?
 
--   **A.** Fable 5.1 is the slowest and most expensive model; this path belongs on Haiku 5.5 or Sonnet 5.5.
+-   **A.** Fable 5.2 is the slowest and most expensive model; this path belongs on Haiku 5.5 or Sonnet 5.6.
 -   **B.** All four current models offer a 1M context window and 128K maximum output, so context is not the differentiator here.
--   **C.** Fable 5.1 has adaptive thinking that is always on, which the endpoint cannot disable.
+-   **C.** Fable 5.2 has adaptive thinking that is always on, which the endpoint cannot disable.
 -   **D.** Effort can be lowered to `low`, which narrows the latency gap against the smaller models.
 
 **E6.21.** A team migrates a streaming endpoint from `claude-opus-5-5` to `claude-sonnet-5-5` for the lower per-token price, leaving every other parameter unchanged. p99 latency rises and the bill falls far less than projected.
@@ -200,7 +200,7 @@ Which fact explains both observations?
 
 **E6.22.** (Select TWO) Which two statements about `speed: "fast"` are correct for a consumer-scale deployment?
 
--   **A.** It has its own rate limit, separate from the standard Opus limits.
+-   **A.** It has its own rate limit, separate from the standard limits.
 -   **B.** It is unavailable with the Message Batches API.
 -   **C.** It reduces time to first token by up to 2.5x.
 -   **D.** It is available on `claude-haiku-5-5`, which is the right pairing for the highest request rates.
@@ -226,23 +226,23 @@ What explains it?
 
 **E6.25.** (Select THREE) Which three statements about cache-read pricing are correct?
 
--   **A.** Cache reads are 0.05x of base input price on Opus 5.5 and Sonnet 5.5.
--   **B.** Cache reads are 0.025x of base input price on `claude-fable-5-1`.
+-   **A.** Cache reads are 0.05x of base input price on Opus 5.6 and Sonnet 5.6.
+-   **B.** Cache reads are 0.025x of base input price on `claude-fable-5-2`.
 -   **C.** Cache reads are 0.1x of base input price on `claude-haiku-5-5`.
 -   **D.** Cache reads are 0.1x of base input price on all current models.
 -   **E.** Cache-read pricing does not stack with the Message Batches discount.
 -   **F.** Cache reads count toward ITPM on all current models.
 
-**E6.26.** A latency-critical endpoint must choose between `claude-opus-5-5` at `low` effort and `claude-haiku-5-5` at its default effort. The team’s eval shows the two at quality parity on this task, and prompts stay well under 100,000 tokens.
+**E6.26.** A latency-critical endpoint must choose between `claude-opus-5-6` at `low` effort and `claude-haiku-5-5` at its default effort. The team’s eval shows the two at quality parity on this task, and prompts stay well under 100,000 tokens.
 
 Which choice is correct and why?
 
 -   **A.** Haiku 5.5, because at equal quality it is far cheaper and faster, and the prompts stay short.
--   **B.** Opus 5.5 at `low` effort, because a larger model at reduced effort degrades more gracefully under unusual input.
--   **C.** Opus 5.5, because `low` effort reduces output tokens enough to close the price gap.
+-   **B.** Opus 5.6 at `low` effort, because a larger model at reduced effort degrades more gracefully under unusual input.
+-   **C.** Opus 5.6, because `low` effort reduces output tokens enough to close the price gap.
 -   **D.** Haiku 5.5, because it is the only current model on which fast mode is available.
 
-**E6.27.** A service configuration reads `model: "claude-opus-5-5"` with the comment: “alias — picks up the newest snapshot automatically, so no migration work is needed.”
+**E6.27.** A service configuration reads `model: "claude-opus-5-6"` with the comment: “alias — picks up the newest snapshot automatically, so no migration work is needed.”
 
 What must the reviewer say?
 
@@ -368,7 +368,7 @@ What is wrong?
 -   **C.** Structured output injects an additional system prompt describing the format, which adds input tokens.
 -   **D.** Required properties appear first in the output, in schema order, followed by optional ones.
 
-**E6.41.** A long-running consumer agent on `claude-opus-5-5` enables both context-editing strategies and wants to minimise cache churn.
+**E6.41.** A long-running consumer agent on `claude-opus-5-6` enables both context-editing strategies and wants to minimise cache churn.
 
 Which statement is correct?
 
@@ -396,7 +396,7 @@ What is the best way to remove the other 16?
 -   **D.** Server log notifications provide progress reporting for long-running tools.
 -   **E.** The revision introduces a persistent session identifier that clients should reuse across requests.
 
-**E6.44.** To avoid a round trip in which the model answers in prose instead of calling a tool, a latency-critical endpoint sets `tool_choice: {"type": "any"}` on `claude-opus-5-5`. Every request returns HTTP 400.
+**E6.44.** To avoid a round trip in which the model answers in prose instead of calling a tool, a latency-critical endpoint sets `tool_choice: {"type": "any"}` on `claude-opus-5-6`. Every request returns HTTP 400.
 
 What is wrong?
 

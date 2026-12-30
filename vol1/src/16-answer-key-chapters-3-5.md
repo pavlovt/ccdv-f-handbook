@@ -72,7 +72,7 @@
 
 **Q5.3 — A.** A refusal returns HTTP 200, is billed for generated tokens, and its message can override schema compliance, so `stop_reason` must be checked before parsing. D is the attractive wrong answer because truncation produces similar-looking invalid output, but truncation reports `max_tokens`, not `refusal`, and raising the limit would not change a refusal.
 
-**Q5.4 — C.** The limit is 20 strict tools per request and non-strict tools do not count toward it, so marking only the critical tools `strict` is the documented first remedy. A moves in the wrong direction on reliability for no benefit to the binding constraint, and D is not something you can configure — the 180-second timeout is a backstop, not a tunable.
+**Q5.4 — C.** On Haiku 5.5 the limit is 20 strict tools per request (256 on the 5.6 models), and non-strict tools do not count toward it, so marking only the critical tools `strict` is the documented first remedy. A moves in the wrong direction on reliability for no benefit to the binding constraint, and D is not something you can configure — the 180-second timeout is a backstop, not a tunable.
 
 **Q5.5 — B.** Citations and `output_config.format` are documented as incompatible and return 400 together: citations come back interleaved with many text blocks, while a schema forces the whole answer into one JSON string. The documented way to get structured data with a citation per value is to ask for one `field: value` line per field and parse the cited text blocks in your code; when the consumer needs schema-guaranteed JSON, use a second, uncited call with `output_config.format`. C is the tempting wrong answer: a schema pasted into the prompt asks for JSON only, and the documentation warns that such a prompt can return few or no citations. A is wrong because that beta header applies to the deprecated `output_format` parameter and does nothing to resolve the conflict.
 
@@ -82,7 +82,7 @@
 
 **Q5.8 — C.** Because the API is stateless, every turn resends the full history, so a 6 MB base64 image is retransmitted on each call until the accumulated payload crosses the 32 MB Messages limit and returns 413. The Files API fixes it by replacing the inline data with a short `file_id`. B invents an expiry rule that does not exist.
 
-**Q5.9 — B.** Any request containing more than 20 images requires every image to have no dimension above 2000 px, so 45 images at 3000×2000 violates the rule even though each is well under the 8000 px per-image maximum. A states a limit that applies to claude.ai messages, not to API requests, where the ceiling is 100 or 600 images.
+**Q5.9 — B.** Any request containing more than 20 images requires every image to have no dimension above 3000 px, so 45 images at 4500×3000 violates the rule even though each is well under the 8000 px per-image maximum. A states a limit that applies to claude.ai messages, not to API requests, where the ceiling is 100 or 600 images.
 
 **Q5.10 — D.** Each PDF page is processed twice — rendered as an image and supplied as extracted text — so cost is roughly 1,500–3,000 text tokens per page plus the visual-token cost of the page image. A is the common underestimate and will understate a large document’s cost by a wide margin, which is why dense PDFs exhaust the context window well below the 600-page limit.
 

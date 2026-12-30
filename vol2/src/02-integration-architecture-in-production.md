@@ -151,8 +151,8 @@ Volume I told you what a breakpoint is. It did not tell you when writing one los
   Five-minute cache write               1.25×
   One-hour cache write                  2.00×
   Cache read, most models               0.10×
-  Cache read, Opus 5.5 and Sonnet 5.5   0.05×
-  Cache read, Fable 5.1                 0.025×
+  Cache read, Opus 5.6 and Sonnet 5.6   0.05×
+  Cache read, Fable 5.2                 0.025×
 
 ### Break-even in number of requests
 
@@ -167,7 +167,7 @@ Setting them equal and solving for *N*:
 
 > *N\** = (*w* − *r*) / (1 − *r*)
 
-On Opus 5.5 with a five-minute TTL (*w* = 1.25, *r* = 0.05) that is *N\** ≈ 1.26. Break-even falls between the first and second request, so **two requests are already cheaper than two uncached ones**: 1.25 + 0.05 = 1.30 units against 2.00. One request alone — a write with no read — costs 1.25 units against 1.00, a flat 25% penalty for nothing.
+On Opus 5.6 with a five-minute TTL (*w* = 1.25, *r* = 0.05) that is *N\** ≈ 1.26. Break-even falls between the first and second request, so **two requests are already cheaper than two uncached ones**: 1.25 + 0.05 = 1.30 units against 2.00. One request alone — a write with no read — costs 1.25 units against 1.00, a flat 25% penalty for nothing.
 
 With the one-hour TTL (*w* = 2.00, *r* = 0.05), *N\** ≈ 2.05, just past the second request. Two requests cost 2.00 + 0.05 = 2.05 units against 2.00: still a loss, by 2.5%. Three cost 2.00 + 0.10 = 2.10 against 3.00, a 30% saving. The documented summary — a five-minute write pays off after one read, a one-hour write after two — falls straight out of the algebra.
 
@@ -183,10 +183,10 @@ Setting that below 1 and solving:
 
   Model                         TTL   *w*    *r*     Break-even hit rate
   ----------------------------- ----- ------ ------- ---------------------
-  Opus 5.5 / Sonnet 5.5         5m    1.25   0.05    20.8%
-  Opus 5.5 / Sonnet 5.5         1h    2.00   0.05    51.3%
-  Fable 5.1                     5m    1.25   0.025   20.4%
-  Fable 5.1                     1h    2.00   0.025   50.6%
+  Opus 5.6 / Sonnet 5.6         5m    1.25   0.05    20.8%
+  Opus 5.6 / Sonnet 5.6         1h    2.00   0.05    51.3%
+  Fable 5.2                     5m    1.25   0.025   20.4%
+  Fable 5.2                     1h    2.00   0.025   50.6%
   Haiku 5.5, Sonnet 5, Opus 5   5m    1.25   0.10    21.7%
   Haiku 5.5, Sonnet 5, Opus 5   1h    2.00   0.10    52.6%
 
@@ -194,7 +194,7 @@ Two conclusions. The five-minute threshold is low enough that you should cache a
 
 ### A worked conversation
 
-Sonnet 5.5, input at \$2.00/MTok. A support assistant carries a 40,000-token stable prefix and a conversation growing by roughly 300 tokens per turn. Twelve turns, all within five minutes.
+Sonnet 5.6, input at \$2.00/MTok. A support assistant carries a 40,000-token stable prefix and a conversation growing by roughly 300 tokens per turn. Twelve turns, all within five minutes.
 
 Uncached input tokens: Σ(40,000 + 300*k*) for *k* = 1…12 = 480,000 + 23,400 = **503,400 tokens**, or **\$1.0068**.
 
@@ -210,7 +210,7 @@ An **81% reduction in input spend**. Notice where the remaining cost sits: 23,40
 
 Haiku 5.5 is the one current model priced by prompt length, and the discontinuity is brutal. At or below 100,000 prompt tokens, input is \$0.10/MTok and a cache read \$0.01/MTok. Above it, input is \$0.50/MTok and a read \$0.05/MTok — a flat **5× step** applied to the whole request, with no proration. A 99,000-token prompt costs **\$0.0099**; a 101,000-token prompt costs **\$0.0505**. Two per cent more input, 5.1× the price.
 
-The trap is that *prompt length for tiering includes cache reads*. A 150,000-token cached corpus on Haiku 5.5 reads at \$0.05/MTok, not \$0.01/MTok, because the request is over the threshold. Compare honestly against Sonnet 5.5 at that point: \$0.0075 against \$0.015 — still cheaper, but the gap you were counting on (10× on cache reads below the threshold, 20× on fresh input) has become 2×, against a considerably stronger model. Workloads just under the threshold should be *engineered* to stay there; workloads comfortably above it should be re-benchmarked against Sonnet.
+The trap is that *prompt length for tiering includes cache reads*. A 150,000-token cached corpus on Haiku 5.5 reads at \$0.05/MTok, not \$0.01/MTok, because the request is over the threshold. Compare honestly against Sonnet 5.6 at that point: \$0.0075 against \$0.015 — still cheaper, but the gap you were counting on (10× on cache reads below the threshold, 20× on fresh input) has become 2×, against a considerably stronger model. Workloads just under the threshold should be *engineered* to stay there; workloads comfortably above it should be re-benchmarked against Sonnet.
 
 Haiku is also the family where the ITPM footnote must be checked generation by generation: Haiku 3.5 counted cache reads toward ITPM, and that exception has historically been Haiku-specific. Read the current table rather than assuming.
 
@@ -226,11 +226,11 @@ That leaves a fourth breakpoint for the sliding history window. The ordering is 
 
 The privacy question is sharper than it looks. Caching requires a 100% identical prefix including images, and entries hold key-value representations and hashes in memory, never raw prompts. That is a strong guarantee *given correct scoping*, and scoping is the part you own. The rule to enforce in code: **a cache breakpoint must never sit after content belonging to more than one tenant.** If your prefix assembly can interleave tenants, the bug is in the assembly, and caching merely makes it cheaper to repeat.
 
-Where regulatory isolation is required rather than merely desirable, use separate workspaces per tenant and accept the consequence: the global prefix is cached once per workspace, not once globally. With a 6,000-token global prefix and 400 tenants, that is 6,000 × 400 × 1.25 = 3,000,000 equivalent tokens per cold start — \$6.00 on Sonnet 5.5, or \$30.00 on Fable 5.1 at \$10/MTok.
+Where regulatory isolation is required rather than merely desirable, use separate workspaces per tenant and accept the consequence: the global prefix is cached once per workspace, not once globally. With a 6,000-token global prefix and 400 tenants, that is 6,000 × 400 × 1.25 = 3,000,000 equivalent tokens per cold start — \$6.00 on Sonnet 5.6, or \$24.00 on Fable 5.2 at \$8/MTok.
 
 ### Pre-warming, concurrency, and the ordering constraint
 
-A cache entry becomes available only once the first response has begun. Fan out fifty requests simultaneously against a cold prefix and you will pay fifty writes, not one write and forty-nine reads. On a 200,000-token prefix on Opus 5.5 at \$4/MTok that error costs 50 × 200,000 × 1.25 × \$4/MTok = **\$50.00**. Done in order, the same work costs one write at \$1.00 plus forty-nine reads at 200,000 × 0.05 × \$4/MTok = \$0.04 each, \$2.96 in total. That is a seventeenfold overrun caused entirely by scheduling.
+A cache entry becomes available only once the first response has begun. Fan out fifty requests simultaneously against a cold prefix and you will pay fifty writes, not one write and forty-nine reads. On a 200,000-token prefix on Opus 5.6 at \$4/MTok that error costs 50 × 200,000 × 1.25 × \$4/MTok = **\$50.00**. Done in order, the same work costs one write at \$1.00 plus forty-nine reads at 200,000 × 0.05 × \$4/MTok = \$0.04 each, \$2.96 in total. That is a seventeenfold overrun caused entirely by scheduling.
 
 The fix is a serialisation point: issue one request, wait until its response starts, release the rest. Pre-warming formalises this. Send `max_tokens: 0` with a breakpoint on the shared prefix; the response returns empty content, `stop_reason: "max_tokens"` and a populated usage block, billing the write plus zero output tokens. Three constraints bite:
 
@@ -551,9 +551,9 @@ The ledger needs care because the `usage` object holds five billable quantities 
 
 ``` {.sourceCode .python}
 PRICES = {  # USD per token
-    "claude-opus-5-5":   {"in": 4e-6,   "out": 20e-6,  "w5m": 5e-6,     "w1h": 8e-6,    "read": 0.20e-6},
-    "claude-sonnet-5-5": {"in": 2e-6,   "out": 10e-6,  "w5m": 2.5e-6,   "w1h": 4e-6,    "read": 0.10e-6},
-    "claude-fable-5-1":  {"in": 10e-6,  "out": 50e-6,  "w5m": 12.5e-6,  "w1h": 20e-6,   "read": 0.25e-6},
+    "claude-opus-5-6":   {"in": 4e-6,   "out": 20e-6,  "w5m": 5e-6,     "w1h": 8e-6,    "read": 0.20e-6},
+    "claude-sonnet-5-6": {"in": 2e-6,   "out": 10e-6,  "w5m": 2.5e-6,   "w1h": 4e-6,    "read": 0.10e-6},
+    "claude-fable-5-2":  {"in": 8e-6,   "out": 40e-6,  "w5m": 10e-6,    "w1h": 16e-6,   "read": 0.20e-6},
     "claude-haiku-5-5":  {"in": 0.10e-6, "out": 0.50e-6, "w5m": 0.125e-6, "w1h": 0.20e-6, "read": 0.01e-6},
 }
 HAIKU_LONG = {"in": 0.50e-6, "out": 2.50e-6, "w5m": 0.625e-6, "w1h": 1.00e-6, "read": 0.05e-6}
@@ -598,16 +598,16 @@ The whole chapter in one system. A legal-tech product ingests contract bundles o
   ----------------------- ------------------------------------------ ------------------------------------------------------------
   \< 90,000 tokens        Haiku 5.5, `effort: "medium"`              Comfortably under the 100K cliff; \$0.10/MTok
 
-  90,000–110,000          Sonnet 5.5                                 Too close to the cliff to risk a 5× step on a mis-estimate
+  90,000–110,000          Sonnet 5.6                                 Too close to the cliff to risk a 5× step on a mis-estimate
 
-  \> 110,000 tokens       Sonnet 5.5, Opus 5.5 for flagged bundles   1M window, flat pricing
+  \> 110,000 tokens       Sonnet 5.6, Opus 5.6 for flagged bundles   1M window, flat pricing
   -------------------------------------------------------------------------------------------------------------------------------
 
 The middle row is the interesting one: a bundle estimated at 97,000 tokens whose true count is 101,000 costs 5× what you projected. The margin exists because estimates are estimates.
 
 **Stage 3 — Warm, then fan out.** Each bundle needs 46 requests over the same document prefix: the structured summary and the 45 questions. The summary request goes first, as an ordinary synchronous call with a one-hour breakpoint on the document prefix, so it produces the summary and warms the cache at the same time. Once it completes, the 45 questions go as a batch. One hour rather than five minutes because break-even is a 51% hit rate and we expect 45 of 46 to hit, while arbitrary batch ordering makes a five-minute window genuinely risky.
 
-Arithmetic for one 200,000-token bundle on Sonnet 5.5:
+Arithmetic for one 200,000-token bundle on Sonnet 5.6:
 
 -   Naive, no cache, no batch: 46 × 200,000 × \$2/MTok = **\$18.40**
 -   One-hour cache, no batch: (200,000 × 2.0 + 45 × 200,000 × 0.05) × \$2/MTok = (400,000 + 450,000) × \$2/MTok = **\$1.70**
@@ -645,7 +645,7 @@ Every individual decision above is unremarkable. What makes the pipeline work is
 
 ## Practice Questions
 
-**V1.1** A service sends 1,000 requests per hour against a 30,000-token stable prefix on Sonnet 5.5 (\$2.00/MTok input). Requests arrive at random intervals, and measurement shows a 35% cache hit rate with a five-minute TTL. Switching to a one-hour TTL raises the measured hit rate to 88%. Which statement is correct?
+**V1.1** A service sends 1,000 requests per hour against a 30,000-token stable prefix on Sonnet 5.6 (\$2.00/MTok input). Requests arrive at random intervals, and measurement shows a 35% cache hit rate with a five-minute TTL. Switching to a one-hour TTL raises the measured hit rate to 88%. Which statement is correct?
 
 A. Both configurations are above break-even, and the one-hour configuration is the cheaper of the two. B. The five-minute configuration is already below break-even, and the one-hour configuration is above it. C. Both configurations are above break-even, but the five-minute configuration is cheaper because its write multiplier is lower. D. The one-hour configuration is below break-even because its break-even hit rate exceeds 88%.
 
@@ -665,7 +665,7 @@ A. One request writes the cache and the other 59 read it, because the breakpoint
 
 A. Reordering the entries in the `tools` array. B. Appending a new user message to the end of `messages`. C. Changing `output_config.format` to add a field to the schema. D. Increasing `max_tokens` from 4,096 to 8,192. E. Changing `metadata.user_id`.
 
-**V1.6** An organization on the Scale tier has 10,000,000 ITPM for Sonnet 5.5. Its workload sends requests whose prefix is a 400,000-token cached document plus a 2,000-token tail, and the cache hit rate is 100%. Ignoring RPM, roughly how many such requests per minute can it sustain before hitting the input limit?
+**V1.6** An organization on the Scale tier has 10,000,000 ITPM for Sonnet 5.6. Its workload sends requests whose prefix is a 400,000-token cached document plus a 2,000-token tail, and the cache hit rate is 100%. Ignoring RPM, roughly how many such requests per minute can it sustain before hitting the input limit?
 
 A. 5,000, because each request’s billable input is the 2,000-token tail. B. 25, because each request’s total input is 402,000 tokens. C. Unlimited with respect to ITPM, because cache reads are exempt and the tail is negligible. D. Approximately 24, because the ITPM estimate at request start uses the full prompt.
 
@@ -677,7 +677,7 @@ A. It is a billing dimension and can be passed to `group_by[]` in the Usage API.
 
 A. Submit all 20,000 at once with a five-minute breakpoint on the prefix. B. Submit all 20,000 at once with a one-hour breakpoint on the prefix. C. Send one ordinary request with a one-hour breakpoint, wait for it to complete, then submit the batch with the same breakpoint. D. Send one batch request with `max_tokens: 0` to pre-warm, then submit the remaining 19,999.
 
-**V1.9** On Opus 5.5, a 50,000-token prefix is written once with a five-minute TTL and then read exactly once before expiring. Relative to sending both requests with no caching at all, what is the cost effect on input tokens?
+**V1.9** On Opus 5.6, a 50,000-token prefix is written once with a five-minute TTL and then read exactly once before expiring. Relative to sending both requests with no caching at all, what is the cost effect on input tokens?
 
 A. A saving of about 35%. B. A saving of about 65%. C. A penalty of about 25%. D. A saving of about 10%.
 
@@ -705,13 +705,13 @@ A. It is the sum of the input and output remaining values in all cases. B. It is
 
 A. Retry the 15 `overloaded_error` items with exponential backoff within the existing concurrency budget. B. Retry all 20 failures together at full concurrency to finish sooner. C. Surface the 5 `invalid_request_error` items as permanent failures without retrying them. D. Open the circuit breaker on the basis of the 5 `invalid_request_error` items. E. Reduce the concurrency limit permanently to the number of successful items divided by the elapsed seconds.
 
-**V1.16** A 200,000-token bundle is queried 45 times on Sonnet 5.5 (\$2.00/MTok input). Compare (i) no caching and no batch, against (ii) a one-hour cache write plus 45 cache-hit reads, submitted as a batch. Ignoring output and tail tokens, what is the approximate ratio of (i) to (ii)?
+**V1.16** A 200,000-token bundle is queried 45 times on Sonnet 5.6 (\$2.00/MTok input). Compare (i) no caching and no batch, against (ii) a one-hour cache write plus 45 cache-hit reads, submitted as a batch. Ignoring output and tail tokens, what is the approximate ratio of (i) to (ii)?
 
 A. About 4×. B. About 11×. C. About 21×. D. About 45×.
 
-**V1.17** An interactive feature shares a cached prefix with a batch pipeline but consistently misses the cache. The batch pipeline sets `output_config.effort` to `"medium"`; the interactive path omits it. Both run on Sonnet 5.5. What is the most likely explanation?
+**V1.17** An interactive feature shares a cached prefix with a batch pipeline but consistently misses the cache. The batch pipeline sets `output_config.effort` to `"high"`; the interactive path omits it. Both run on Sonnet 5.6. What is the most likely explanation?
 
-A. Effort is not part of the cached prefix, so the cause must be elsewhere. B. Effort is rendered into the prompt, and Sonnet 5.5 defaults to `high`, so the two prefixes differ. C. Interactive requests cannot read entries written by batch requests. D. Streaming requests cannot read cache entries written by non-streaming requests.
+A. Effort is not part of the cached prefix, so the cause must be elsewhere. B. Effort is rendered into the prompt, and Sonnet 5.6 defaults to `medium`, so the two prefixes differ. C. Interactive requests cannot read entries written by batch requests. D. Streaming requests cannot read cache entries written by non-streaming requests.
 
 **V1.18** Which workload is the strongest candidate for the one-hour cache TTL rather than the five-minute default?
 

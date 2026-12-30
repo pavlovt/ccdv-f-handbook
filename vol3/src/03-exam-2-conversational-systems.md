@@ -53,7 +53,7 @@ Every scenario in this exam is set inside **Trellishelp**, a customer-support pl
 -   A. Forced `tool_choice` returns a 400 on current models.
 -   B. Free text is not reliable; use a tool call or a schema field.
 -   C. Structured outputs cannot be combined with citations.
--   D. Cache reads are billed at 0.05x the base input price on Sonnet 5.5.
+-   D. Cache reads are billed at 0.05x the base input price on Sonnet 5.6.
 
 **E2.7** Trellishelp classifies millions of tickets a month on Claude Haiku 5.5. Each response contains a category and a two-sentence rationale. The rationale is stored but never read. Which change saves the most without touching classification quality?
 
@@ -69,11 +69,11 @@ Every scenario in this exam is set inside **Trellishelp**, a customer-support pl
 -   C. Send every screenshot twice, so the model can compare the copies.
 -   D. Resize or crop the screenshots, keeping the error text readable.
 
-**E2.9** Fifteen turns into a troubleshooting conversation the customer has attached 23 screenshots, each 2,560 × 1,440 pixels, and the next request fails. Which statement identifies the binding rule?
+**E2.9** Fifteen turns into a troubleshooting conversation the customer has attached 23 screenshots, each 3,840 × 2,160 pixels, and the next request fails. Which statement identifies the binding rule?
 
 -   A. The per-image file size limit on the Claude API is 10 MB base64.
 -   B. Standard endpoints cap the entire request payload at 32 MB.
--   C. With more than 20 images, no side may exceed 2,000 pixels.
+-   C. With more than 20 images, no side may exceed 3,000 pixels.
 -   D. Animated GIFs are not supported; only the first frame is read.
 
 **E2.10** A feature flag adds a `check_order_status` tool mid-conversation for a subset of users. Those sessions lose all cache benefit from that turn onward. Which statement explains it?
@@ -106,7 +106,7 @@ Every scenario in this exam is set inside **Trellishelp**, a customer-support pl
 -   C. The model ID, because incomplete replies mean the model was retired.
 -   D. The `stop_reason` field, which shows whether the output limit was reached.
 
-**E2.14** A legacy triage path prefills the assistant turn with `{"category": "` on Claude Sonnet 5.5 and now receives a 400. Which statement explains the failure and gives the correct remedy?
+**E2.14** A legacy triage path prefills the assistant turn with `{"category": "` on Claude Sonnet 5.6 and now receives a 400. Which statement explains the failure and gives the correct remedy?
 
 -   A. Citations are incompatible with structured outputs.
 -   B. `output_format` is deprecated in favour of `output_config.format`.
@@ -115,7 +115,7 @@ Every scenario in this exam is set inside **Trellishelp**, a customer-support pl
 
 **E2.15** At peak, Trellishelp’s interactive assistant hits its input-tokens-per-minute limit even though the dashboards show that almost every request is a cache hit. Which statement explains it?
 
--   A. Cache reads are billed at 0.05x the base input price on Sonnet 5.5.
+-   A. Cache reads are billed at 0.05x the base input price on Sonnet 5.6.
 -   B. Cache writes count toward the limit, even though reads do not.
 -   C. All current models have a 1M-token context window.
 -   D. A request may declare at most four cache breakpoints.
@@ -135,28 +135,28 @@ Every scenario in this exam is set inside **Trellishelp**, a customer-support pl
 -   C. `content_block_location` blocks over sentence chunks the API generated.
 -   D. Bounding boxes over the rendered article.
 
-**E2.18** Support leads report that the assistant’s tone changed overnight and blame a silent model upgrade. The service is pinned to `claude-sonnet-5-5`. Which statement is the correct response?
+**E2.18** Support leads report that the assistant’s tone changed overnight and blame a silent model upgrade. The service is pinned to `claude-sonnet-5-6`. Which statement is the correct response?
 
--   A. Opus 5.5 is the documented recommended starting point for most workloads.
+-   A. Opus 5.6 is the documented recommended starting point for most workloads.
 -   B. A minimum of 60 days’ notice precedes a model retirement.
--   C. All current models share a June 2026 reliable knowledge cutoff.
+-   C. All four current models share a 1M-token context window.
 -   D. A dateless ID is a fixed snapshot, so the cause must lie elsewhere.
 
 ------------------------------------------------------------------------
 
 ## Section 2 — Model Selection and Optimization
 
-**E2.19** Trellishelp resolves most conversations on Claude Haiku 5.5 and escalates a small share to Claude Opus 5.5. The monthly report shows that the escalated conversations account for nearly all of the spend. What does this tell the team?
+**E2.19** Trellishelp resolves most conversations on Claude Haiku 5.5 and escalates a small share to Claude Opus 5.6. The monthly report shows that the escalated conversations account for nearly all of the spend. What does this tell the team?
 
 -   A. The router is broken, because spend should match the share of traffic.
 -   B. The Haiku prompt should be shortened first, because it handles the most conversations.
 -   C. Reducing unnecessary escalations matters far more than tuning the Haiku side.
--   D. All conversations should go to Opus 5.5, because it is already paid for.
+-   D. All conversations should go to Opus 5.6, because it is already paid for.
 
 **E2.20** A team assumes every current model defaults to `high` effort. Which statement corrects them?
 
--   A. Sonnet 5.5 and Fable 5.1 default to `medium`.
--   B. Opus and Haiku 5.5 default to `medium`; the others to `high`.
+-   A. Sonnet 5.6 and Fable 5.2 default to `medium`.
+-   B. Only Fable 5.2 defaults to `high`; the others to `medium`.
 -   C. All current models default to `high`.
 -   D. Effort is set inside the `thinking` object, not as a model default.
 
@@ -175,14 +175,14 @@ Every scenario in this exam is set inside **Trellishelp**, a customer-support pl
 -   C. Lower `max_tokens`, because the jump comes from reserved output.
 -   D. Change the TTL to one hour, because longer sessions pay a session surcharge.
 
-**E2.23** All four million monthly triage classifications are routed to Claude Fable 5.1 “because accuracy matters.” Which statement identifies the problem?
+**E2.23** All four million monthly triage classifications are routed to Claude Fable 5.2 “because accuracy matters.” Which statement identifies the problem?
 
--   A. Fable 5.1’s cache read multiplier of 0.025x is the lowest of any current model.
--   B. Fable 5.1 and Haiku 5.5 share the same 1M-token context window and 128K output cap.
--   C. Fable 5.1 defaults to `high` effort.
--   D. A simple task should be tried on Haiku 5.5 first, at a hundredth of the price.
+-   A. Fable 5.2’s cache read multiplier of 0.025x is the lowest of any current model.
+-   B. Fable 5.2 and Haiku 5.5 share the same 1M-token context window and 128K output cap.
+-   C. Fable 5.2 defaults to `high` effort.
+-   D. A simple task should be tried on Haiku 5.5 first, at an eightieth of the price.
 
-**E2.24** Trellishelp wants to choose an effort level for its technical-support assistant on Claude Sonnet 5.5. Which method is the most sound?
+**E2.24** Trellishelp wants to choose an effort level for its technical-support assistant on Claude Sonnet 5.6. Which method is the most sound?
 
 -   A. Use `max`, because more reasoning is always better for customers.
 -   B. Use `low`, because support answers are short.
@@ -197,18 +197,18 @@ Every scenario in this exam is set inside **Trellishelp**, a customer-support pl
 -   D. Add a cache breakpoint inside each user message.
 -   E. Set `tool_choice` to `any` so the model always calls a tool.
 
-**E2.26** To make the assistant’s tone more varied, an engineer sets `top_p: 0.85` on Claude Sonnet 5.5 and receives a 400. Which statement explains it?
+**E2.26** To make the assistant’s tone more varied, an engineer sets `top_p: 0.85` on Claude Sonnet 5.6 and receives a 400. Which statement explains it?
 
 -   A. Effort is configured through `output_config.effort`.
 -   B. A non-default `top_p` is rejected on this model.
--   C. Sonnet 5.5 is priced at \$2/\$10 per MTok.
+-   C. Sonnet 5.6 is priced at \$2/\$10 per MTok.
 -   D. All current models have a 128K maximum output.
 
-**E2.27** The assistant answers questions about a product feature that shipped in September 2026 and gets the details wrong, confidently. Which statement explains it?
+**E2.27** The assistant answers questions about a product feature that shipped in November 2026 and gets the details wrong, confidently. Which statement explains it?
 
--   A. The feature is newer than the model’s knowledge cutoff of June 2026.
+-   A. The feature is newer than the model’s reliable knowledge cutoff.
 -   B. Haiku 5.5 is the only tiered model.
--   C. Opus 5.5’s default effort is `medium`.
+-   C. Opus 5.6’s default effort is `medium`.
 -   D. Cache reads generally do not count toward the input-tokens-per-minute limit.
 
 ------------------------------------------------------------------------
@@ -302,14 +302,14 @@ Every scenario in this exam is set inside **Trellishelp**, a customer-support pl
 
 **E2.39** The escalation policy is stated once, in the opening system prompt. By turn 60 the assistant escalates inconsistently. What is the best change?
 
--   A. Switch the endpoint to Claude Fable 5.1.
+-   A. Switch the endpoint to Claude Fable 5.2.
 -   B. Raise `max_tokens`.
 -   C. Enable citations on the transcript.
 -   D. Restate the policy late in the context.
 
-**E2.40** A 300-token persona block is given its own `cache_control` breakpoint on Claude Sonnet 5.5 and never records a cache hit. No error is returned. Which statement explains it?
+**E2.40** A 300-token persona block is given its own `cache_control` breakpoint on Claude Sonnet 5.6 and never records a cache hit. No error is returned. Which statement explains it?
 
--   A. Cache reads are billed at 0.05x the base input price on Sonnet 5.5.
+-   A. Cache reads are billed at 0.05x the base input price on Sonnet 5.6.
 -   B. A request may declare at most four breakpoints.
 -   C. The prefix is below the 512-token minimum, so it is not cached.
 -   D. A 1-hour TTL write costs 2x the base input price.
@@ -325,7 +325,7 @@ Every scenario in this exam is set inside **Trellishelp**, a customer-support pl
 
 ## Section 5 — Tools and MCPs
 
-**E2.42** To guarantee that the triage tool is always invoked, an engineer sets `tool_choice: {"type": "any"}` on Claude Sonnet 5.5 and receives a 400. Which statement explains it and gives the supported alternative?
+**E2.42** To guarantee that the triage tool is always invoked, an engineer sets `tool_choice: {"type": "any"}` on Claude Sonnet 5.6 and receives a 400. Which statement explains it and gives the supported alternative?
 
 -   A. Forced tool choice returns a 400 here; use `auto` and strict tools.
 -   B. Forced tool choice adds 406 overhead tokens rather than 286.

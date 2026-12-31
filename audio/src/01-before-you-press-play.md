@@ -6,7 +6,9 @@ That means you will hear no code, no tables, and no questions waiting for an ans
 
 ## How the book is organized
 
-There are seven parts. The first is about choosing a model and paying for it. The second is about agents, which are programs where the model decides what happens next. The third is about writing prompts and about deciding what else the model gets to see. The fourth is about tools, and about the Model Context Protocol, which is a standard way to connect tools. The fifth is about Claude Code. The sixth is about security. The seventh is about testing a system whose answers are never quite the same twice.
+There are eight parts. The first is about choosing a model and paying for it. The second is about agents, which are programs where the model decides what happens next. The third is about writing prompts and about deciding what else the model gets to see. The fourth is about prompting for developers, both when you ask a coding assistant to change your code and when you put a prompt inside your own program. The fifth is about tools, and about the Model Context Protocol, which is a standard way to connect tools. The sixth is about Claude Code. The seventh is about security. The eighth is about testing a system whose answers are never quite the same twice.
+
+I assume that you write software for a living, or want to. So next to the soup, the suitcases and the friendly guards you will meet broken builds, slow queries, old code and bugs that appear once a week. You do not need to know a particular programming language.
 
 You can listen in order, and the parts do build on each other. But each one also stands alone, so if a walk ends in the middle of the agents and the next day you feel like security, nothing breaks.
 

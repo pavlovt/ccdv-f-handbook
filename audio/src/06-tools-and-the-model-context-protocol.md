@@ -1,4 +1,4 @@
-# Part Four. Tools and the Model Context Protocol
+# Part Five. Tools and the Model Context Protocol
 
 There is a scene that you know from old films. A general stands in front of a large map. The general sees everything, understands everything, and has excellent ideas. But the general does not leave the room. When something has to happen outside, they write an order on a piece of paper and give it to a messenger. The messenger runs off, does what the paper says, comes back, and reports. The general reads the report and writes the next order.
 
@@ -53,6 +53,18 @@ The names should say what happens. "Create ticket." "List invoices." If your too
 The size of the tools should fit the task. Here you can fail in both directions. If you make too many small tools, the colleague stands in front of a wall with fifty nearly identical keys. If you make one giant tool with fifty optional fields, they stand in front of the cockpit of an aeroplane. The advice is to combine operations that belong together. For example, one tool for pull requests with a field that says create, review or merge. There is a good test. Show the list to a new engineer and describe a request. If they can name the right tool within ten seconds, the design is fine.
 
 And design for the task and not for your database. Suppose somebody wants to arrange a meeting. Your calendar system may have five separate operations: list the calendars, read the free times, compare them, reserve, send the invitation. If you offer these five to the model, it has to play conductor, and each step is a chance for a mistake. If you offer one tool that says "schedule a meeting", with the people and the length, the orchestra plays by itself.
+
+## A tool for releasing software
+
+Let us design one together, something from your own world. The assistant of your team should be able to bring a version of a service onto a server.
+
+The first draft is made in five minutes. The tool is called "deploy". It has one field, a text with the name "options". The description says, "Deploys the application." What will happen? One day somebody writes in the chat, "Please bring the new version of the shop to test." The model has to guess how the environment is written. It writes "test". Your script knows "staging" and "production", and for everything that it does not know, it uses the default value. And the default value is production.
+
+Now the second draft. The name is "deploy service to staging". Only staging. For production there is a separate tool, and behind that one is a person who has to agree. The service is a closed list with your six services. The version is required, and the description says, "The exact version number, as it is returned by the tool that lists the builds. Never use the word latest. If the user has not named a version, list the builds first, and ask." And the result does not say "OK". It says, "Version four point two of the shop is now running on staging. Before that it was four point one. The health check passed."
+
+Look at what has disappeared. The model can no longer choose the wrong environment, because there is nothing to choose. It cannot invent a service. It knows where a version number comes from. And with the old version number in the result, it already knows the way back.
+
+You will have noticed that this is simply good interface design. You would want the same from a function that a tired colleague calls at night. A rule that your compiler or your schema can enforce does not have to be remembered by anybody.
 
 ## Questions the model cannot answer
 
@@ -131,6 +143,16 @@ The second is much worse, because nothing crashes. A programmer writes: if somet
 So a customer asks, "Do I have any open invoices?" The database is down. The tool returns an empty list. And Claude answers in a friendly voice, "Good news, you have no open invoices." It is not a hallucination. The model did its job properly. It was told something false by your own code.
 
 An empty result and a failed search are two different facts. Always say which one it is.
+
+## The test runner that said nothing
+
+Here is the developer's version of the empty valley. You give your agent a tool that runs the tests. It takes the name of a test, runs it, and gives back the output. If the output is empty, the tool returns the word "finished".
+
+The agent changes some code and asks for the test called "checkout total". But the test is called "checkout totals", with an S at the end. The test runner finds no test with this name. It runs zero tests, and in zero tests there are zero errors. The tool says "finished". The agent reports, "I have repaired the error, and the test passes."
+
+Everybody has told the truth, and the result is a lie. The tool should have said, "No test matches this name. Similar names are," and then two suggestions. Or, if it did find something, "One test ran, one passed, none failed." The number of tests that ran is the most important number in this sentence, because it separates success from nothing.
+
+And think about the opposite case as well, when four hundred tests fail at the same time. If the tool returns everything, that is a wheelbarrow with eighty thousand tokens. Better is, "Four hundred failed. Three hundred and ninety eight of them have the same error: no connection to the database. Here is the first one in full. The complete output is in this file." With that, the model can go straight to the cause. You have done some of its thinking, in ten lines of quite ordinary code.
 
 ## Strict mode, and what it cannot do
 
@@ -242,6 +264,18 @@ A server is worth it in these cases. Several applications need the same ability.
 
 If none of these is true, wait. You can always make a server out of it later.
 
+## A server that your team would really use
+
+Let me give you an example where it is worth it. In your team there are nine developers. When something breaks, each of them does the same thing. They log in to the system for the logs, look for the time, find the identifier of the request, copy it, look for it in the second service, and then in the third. Twenty minutes, every time. Some of them work with Claude Code, some with another editor, and there is also a small bot in the chat.
+
+So there are three applications that need the same ability. That is the first good reason for a server. The second is that the password for the log system then lives in one place, and not on nine laptops.
+
+What does it offer? Not the query language of the log system. That would be a tool for the database and not for the task. It offers two tools. The first is, "Find failed requests of a service in a period of time," and it returns at most twenty, with the time, the address and the error. The second is, "Follow a request through all services," and it returns the lines in the right order, shortened, with the personal data already removed.
+
+Both can only read. There is no tool for deleting, and there is none for changing settings, although the log system could do that. And as a resource there is the list of your services with the people responsible for them, which a user can attach when it is needed.
+
+That is an afternoon of work, and it turns twenty minutes into one. Notice how small it is. The best internal servers that I know of do not make an entire system available. They make one annoying task disappear.
+
 ## Three ways to use one
 
 And if you want to use an existing server, there are again three ways. The first two are often confused.
@@ -266,7 +300,7 @@ So treat foreign servers as you would treat any foreign package that you install
 
 This is a good bridge to the subject of security, but before we go there, we will visit a program in which all of this comes together. An agent with a loop, with tools, with permissions and with servers. It is called Claude Code.
 
-## What to remember from part four
+## What to remember from part five
 
 The model asks, and your code acts. A tool receives only the form that the model has filled in, never the conversation.
 
@@ -279,6 +313,8 @@ Results come immediately after the request, all in one message, before any text,
 Tool choice can be auto, any, a certain tool, or none. The newest Fable, Opus and Sonnet models refuse any and a certain tool. Haiku 5.5 still accepts them. Use auto with a strict tool, or structured output.
 
 Errors that the model can repair go back to the model, with a helpful message. Errors that it cannot repair go to your team. Never turn a failure into an empty result.
+
+A tool that runs tests should say how many ran, because zero errors in zero tests is not a success.
 
 Strict mode guarantees the form and not the truth. Your code checks values, existence and permission. The identity of the user never comes from the model.
 

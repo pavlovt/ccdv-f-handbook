@@ -148,6 +148,18 @@ Suppose you have a job that writes summaries for four hundred thousand old recor
 
 A few smaller price rules, so that you have heard them once. If you insist that your data is processed only in the United States, everything costs ten percent more. Regional endpoints on Amazon and Google also carry a ten percent surcharge compared with the global ones. And there is a fast mode, which produces output up to two and a half times faster for double the price. Fast mode is not available for every model on every platform, and it cannot be combined with batches, which makes sense. You would be paying extra for speed and accepting a discount for waiting.
 
+## What a review bot costs
+
+Let us use these prices on something that you might build yourself. Your team wants a bot that reads every pull request and comments on it. There are three hundred a day. Each request contains twenty thousand tokens that are always the same, your guidelines and a description of the architecture, and on average ten thousand tokens of changes. The answer, with the thinking, is about three thousand tokens. You use Opus.
+
+Without a cache, the input costs twelve cents and the output six. That is eighteen cents for a review, and fifty four dollars a day. Now you put the guidelines at the front and store them. As long as the reviews come often enough to keep the cache alive, those twenty thousand tokens cost less than half a cent. A review now costs about ten cents, and the day a little over thirty dollars. You changed the order of the text and added one marker.
+
+Look at what is left. More than half of it is now the output. So if you want to save more, the next question is not how to shorten the guidelines. It is whether every change needs the same thoroughness. A corrected typing error in the documentation does not.
+
+And then one morning a single review costs more than four times as much as the others. Somebody has updated a dependency, and the change contains a lock file with ninety thousand tokens that no human being has ever read. Leave generated files out before you send anything. It is one line in your program, and it makes the reviews better as well, because the four lines that matter are no longer buried under nine thousand that do not.
+
+If in addition you want a slow, careful search for security problems through the entire code base every night, nobody is waiting for it. That one goes into a batch, at half the price.
+
 ## Effort, the dial that matters most
 
 Now to effort. It is a setting with five levels: low, medium, high, extra high, and max. You send it with your request, and it tells the model how thoroughly to work.
@@ -221,6 +233,22 @@ You enrich an archive every night. Haiku or Sonnet at low, in a batch, without d
 And you run evaluations. Here there is a trap. It is tempting to run the tests on a cheaper model. But then you are testing something you do not ship. Use the same model and the same settings as in production. The way to save money is the batch, because nobody is waiting.
 
 These are starting points, not results. The two classic errors are still the two teams from the beginning of this part. If you choose by looking at public benchmarks, you will end up with Opus on jobs where Haiku could not be told apart from it. If you choose by looking at the price list, you will end up with Haiku on jobs that need many steps of reasoning, and the retries, the human corrections and the mistakes that slip through will cost much more than the tokens you saved. The way out is the same in both cases. Take a small set of real examples from your own traffic. Decide what a good result means. Run the candidates against it. It takes an afternoon, and it replaces a month of opinions.
+
+## The same question at your own desk
+
+Let us play this through with the work of a developer, because there you can feel the difference yourself.
+
+You want a commit message for a change of thirty lines. The answer is on the page. Haiku at low effort does this very well.
+
+You want to rename a term in sixty files. It is a lot of work, but none of it is difficult, and the compiler tells you when something was forgotten. Sonnet is enough. The number of files says something about the length of the task, and nothing about its difficulty.
+
+You want to add an endpoint that looks like the twenty endpoints you already have. Sonnet, or Opus at medium. There is a pattern to follow, and there are tests to check it.
+
+Now the other kind. Two services sometimes lose an order between them, about once in ten thousand. The change at the end may be a single line. But to find it, somebody has to keep the sequence of events in both services in mind, including the case in which one of them restarts at a bad moment. That is Opus at high effort, and if you have seen it fail there, Fable.
+
+Or you have to decide how to split a database that has become too large. Not much code, perhaps none at all today. But every later piece of work rests on this decision. High effort is worth its price here, even though the result is only a page of text.
+
+So do not look at the number of lines. Look at two things. How many facts must be held together at the same time? And how quickly would I notice a mistake? If the compiler tells you in ten seconds, you can afford a cheap attempt. If a customer tells you in three months, you cannot.
 
 ## Sending each request to the right desk
 
@@ -310,9 +338,23 @@ And the sixth step is to go gradually. A new model is a new name, so you can sen
 
 The teams for whom this is painless have made it boring on purpose. A model change is a change of one setting and one test run. The others find out from an error message on a Monday morning.
 
+## A search through your own repository
+
+Because you are a developer, let me tell you what the first hour of such a migration looks like. You search your repository for the word claude. You expect one hit, in the configuration. You find nine.
+
+One is in the configuration. One is a default value in a function, in case the configuration is empty. One is in the settings for the test environment, and it is two generations old, so your tests have been testing something else all year. One is in the build pipeline, where a small script writes the release notes. One is in a notebook of a colleague. And four are in test data, where they do no harm.
+
+Then you search for the things that newer models do not accept any more. A temperature that somebody set to zero. A thinking budget. A conversation that ends with the beginning of an answer. A forced tool, which we will come to in the part about tools. Each of these turns into an error on the first request, and that is almost friendly, because you notice it.
+
+The last search is for something that gives you no clear error at all. Somewhere in the code, somebody takes the first block of the answer and treats it as the text. That was fine as long as the text always came first. With a model that thinks, the first block can be the thinking. So the program finds no text, and shows the customer an empty answer. Do not take the first block. Take the blocks whose type is text.
+
+An hour for the search, and an hour for the repair. If you put all of it behind one function in your own code, the next migration is a change in one place.
+
 ## What to remember from part one
 
 Let us gather the important things.
+
+When you choose for your own work, do not count the lines. Ask how many facts must be held together, and how quickly you would notice a mistake.
 
 Four models. Haiku 5.5 for speed and volume. Sonnet 5.6 for balance. Opus 5.6 as the recommended place to start. Fable 5.2 as the escalation, when Opus at higher effort has been measured and is not enough.
 

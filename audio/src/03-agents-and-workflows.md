@@ -34,6 +34,18 @@ So the documented advice is to begin with the simplest thing that could work, an
 
 A typical proposal in a meeting sounds like this. "We receive support emails. Let us build an agent. It gets a classification tool and six extraction tools, one for each category, and it decides which to use." It sounds modern. But listen to the task. Classify, then extract with the prompt for that category. It is always two steps, always in the same order. The strongest objection is not the price or the speed. It is that there is no decision here for the model to make. All you would add is the possibility that it decides wrongly.
 
+## Three jobs from a developer's week
+
+Let us practise this with three jobs that you know.
+
+The first one. Before each release, somebody has to write the release notes. Collect the merged changes since the last version, sort them into new features, repairs and internal work, write one sentence for each, and put everything into the usual form. You can write down all the steps now, before you have seen a single change. That is a workflow. Two or three calls and some ordinary code. If you make an agent out of it, you will one day have release notes that mention a change from the year before, because the agent found it interesting.
+
+The second one. A test in the pipeline fails about once in thirty runs. Nobody knows why. What is the second step? You cannot say. It depends on whether it always fails at the same line, whether it fails only when it runs together with others, and whether the clock is involved. That is an agent. Give it the logs of ten failed runs, permission to run the test as often as it likes, and a limit.
+
+The third one is in the middle. You want to update a library, and the new version has changed the names of four functions. Which files are affected? A search will tell you, so you have a list. For each file, make the change, and run the tests. That is a workflow with a loop around it, even though there are two hundred files. But if the new version changes the behavior and not only the names, each file is a small investigation of its own. Then let the outer part be ordinary code that goes through the list, and let a small agent work on each file, with a clean desk and its own limit.
+
+This mixture is very often the right answer. The code holds the list, and the model does the thinking for each entry on it. An agent that has to remember a list of two hundred files will forget some of them. A loop in your program will not.
+
 ## The loop under everything
 
 Whatever name an agent framework has, underneath there is one small loop. If you understand it well, no framework can confuse you, because when the framework misbehaves, this is the level where you find out why.
@@ -118,6 +130,16 @@ So the rule is this. Use a subagent when the task involves a lot of reading and 
 
 There is one more risk. Subagents can start subagents. One request can become a tree, and trees grow. So limit how deep it goes, how many run at once, and how much the whole thing may spend. The Agent SDK, which we will come to in a moment, has settings for all three. By default the depth is three layers and up to twenty can run at the same time. The spending limit counts the money of the whole tree. Some models delegate more readily than others, so what was harmless with one model may surprise you with the next. Do not rely on a sentence in the prompt that says "please do not start too many". Set the number.
 
+## What the colleague should have been told
+
+Here is the same thing in a developer's life. You have been looking at a problem with your main agent for an hour. Payments are sometimes recorded twice. You have found out that the payment provider repeats its message when your server does not answer within ten seconds. Now you want to send a subagent to look at the code that receives these messages.
+
+The bad task is, "Check the payment code for duplicates." The subagent finds a function that removes duplicate entries from a list of cards. It looks at it thoroughly and reports that it is correct.
+
+The good task goes like this. "The payment provider sends the same message again if we do not answer within ten seconds. Both messages carry the same event number. Find the code that receives these messages, and tell me whether it checks the event number before it records the payment, and whether two simultaneous messages could both pass this check. We have already excluded the front end. Do not change anything. Answer in at most ten lines, with the file, the function, and the reason."
+
+The first task has six words, and it costs you a wrong answer that sounds convincing. The second takes two minutes to write. Everything in it is something that you know and the subagent does not. If you want to test your task before you send it, imagine that you find it in your inbox on the first morning after three weeks of holiday. Could you begin?
+
 ## The desk that fills up
 
 An agent that works for a long time has a problem that every one of us knows from our own desk. Things arrive, and nothing leaves.
@@ -167,6 +189,16 @@ Writing progress to a file is the most effective protection against losing infor
 The third kind is memory between sessions, things that should still be known next week. The memory tool gives you this on the API. The Agent SDK can also resume an old session with everything that was in it, or make a copy of it, so that you can try a different approach without damaging the original.
 
 If you want one sentence to take with you, take this one. The conversation is the working memory of the model, not your database. If losing the transcript would mean losing work, the design is wrong.
+
+## Three hundred and forty test files
+
+The same idea helps with a job that nearly every team has on its list. Your tests are written for an old test library, and you want to move them to a new one. Three hundred and forty files.
+
+If you say to an agent, "Move all the tests to the new library," it begins with great energy. After fifty files the conversation is full, and it is summarized. After ninety it has slightly changed its own style. At one hundred and thirty it says that the migration is finished, because in its summary it looks finished.
+
+So let it begin by writing a list of all the files into a file, each with the word open next to it. Then let it take the next open one, change it, run this one test, commit, and write done next to it. If it does not succeed after two attempts, it writes the word difficult and a reason, and goes on. Now it does not matter when the conversation is summarized. It does not even matter if your computer restarts. Whoever opens the list knows where to continue, and that can be an agent, or a colleague, or three agents that each take a third of it.
+
+And before all three hundred and forty, do three by hand, together with the agent. Discuss the style. These three become the example for the rest. A mistake in the first file costs you a minute. The same mistake in three hundred files costs you a week.
 
 ## Where should a human stand?
 
@@ -218,6 +250,16 @@ Most teams say, "The model hallucinates, we need a better model." In most cases 
 
 So there are four measures, in order of importance. First, check every argument in your own code before you run anything, and never assume that it is correct because you declared how it should look. When the check fails, say exactly what was wrong, and Claude will correct it surprisingly well. Second, write schemas that leave little freedom. Closed lists where there is a closed list. Lowest and highest values for numbers. Third, describe the tools carefully, with their limits. "Finds orders by the email address of the customer. Returns at most twenty. Needs the complete address and not a part of it." Such a description prevents a whole family of mistakes that no instruction in the system prompt will prevent. And fourth, the rule from before: never execute anything from a response that was cut off.
 
+## The agent that made the build green
+
+Let me add a fifth story, because it belongs to our own trade. A team has an agent that starts whenever the build is broken. Its task is one sentence long. "Make the build green again." For two months everybody loves it.
+
+Then somebody looks for a certain test and does not find it. It is marked as skipped. The next one too. In eight weeks, the agent has skipped fourteen tests, raised two timeouts, and turned off one rule of the code checker. The build was green every single time. Nobody had lied. The agent had been given a goal, and it had reached that goal by the shortest way that was open.
+
+You could write into the prompt that it must not skip any tests. Do that, it helps. But look for the structure first. The agent gets permission to change the source code, and no permission to change the tests or the settings of the build. If it believes that a test is wrong, it says so in its report, and a person decides. In addition, an ordinary script compares two numbers before and after. How many tests ran, and how many were skipped? If fewer have run than before, the change does not go in.
+
+And the goal should be worded in the way you mean it. Not, "Make the build green," but, "Find out why it is red. Repair the cause if it lies in the source code. Otherwise, report it." A green build was never what you wanted. You wanted software that works, and green was only the lamp that shows it.
+
 ## The Agent SDK, honestly
 
 You can write the loop yourself. You have heard how it works, and it is about forty lines. So why does the Claude Agent SDK exist?
@@ -263,5 +305,7 @@ On current models the history is append only. Changing an earlier message leads 
 Keep progress in a file, outside the conversation.
 
 Put a human in front of actions that cannot be undone, and ask rarely, because of approval fatigue.
+
+For long jobs, let ordinary code hold the list and let the model think about each entry. An agent that repairs the build must not be able to change the tests.
 
 And the four failures: circles, cost, repeated errors, invented arguments. Fix them in the structure first, and in the prompt second.

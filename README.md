@@ -7,7 +7,7 @@ Markdown sources for the three-volume study handbook for the **Claude Certified 
 | `vol1/` | *A Study Handbook for the CCDV-F Exam* | 12 chapters across the eight exam domains, chapter questions, a 53-question mock exam, answer keys, glossary, resources |
 | `vol2/` | *Volume II — Depth in the Heavy Domains* | 5 advanced chapters, a 60-question advanced mock exam, answer keys |
 | `vol3/` | *Volume III — Twelve Advanced Mock Exams* | 12 full-length exams of 53 questions each, answer keys, results guide |
-| `audio/` | *The Listening Edition* | Volume I from model choice to evaluation, retold as about five hours of narration for a phone's read-aloud voice: no tables, code or questions, and a spoken recap after each part |
+| `audio/` | *The Listening Edition* | Volume I from model choice to evaluation, retold for developers as about six and a half hours of narration for a phone's read-aloud voice, with an extra part on prompting for developers: no tables, code or questions, and a spoken recap after each part |
 
 1,016 questions in total, every one checked against its answer key by `preflight.py`.
 
@@ -78,5 +78,5 @@ In `audio/` it reports anything a read-aloud voice cannot say well: tables, list
 - Recompute every calculation question independently after changing any figure it depends on.
 - Keep calculation questions in the chapters. The mock exams have none: they ask for the decision and the reason.
 - Keep the correct option about as long as the wrong ones, and put the extra detail in the explanation. Otherwise the length gives the answer away.
-- When a fact changes in Volume I chapters 6 to 12, change it in `audio/` too. There, write headings and plain paragraphs only, spell out prices and identifiers as words, and never refer to something the listener would have to see.
+- When a fact changes in Volume I chapters 6 to 12, change it in `audio/` too. There, write headings and plain paragraphs only, spell out prices and identifiers as words, and never refer to something the listener would have to see. The listener is a software developer: give each new idea a developer example (what was asked, what went wrong, what to ask instead) beside the everyday story.
 - Don't edit the same file from two places at once; commit after each set of changes.

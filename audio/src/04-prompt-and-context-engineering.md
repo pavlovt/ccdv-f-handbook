@@ -164,6 +164,18 @@ The fourth is timing. Do not carry what you can pick up on the way. Give the mod
 
 And the fifth is isolation. Do not pack somebody else's things. The data of one customer must never appear in the context of another. And text from strangers must be fenced off clearly.
 
+## Packing for a bug
+
+Let us pack once for a developer. A function calculates the wrong tax, and you want Claude to find out why. What goes in?
+
+The beginner puts in the entire folder, sixty files. Everything is there, including four older versions of the tax calculation, of which one is still called "new".
+
+The experienced developer puts in the function, the two functions that it calls, the test that fails, together with its output, and the rule as the tax adviser wrote it down. The version of the language, if it matters. And one sentence about the past: "Since January there has been a second rate, and it was added in this change." That is perhaps two thousand tokens.
+
+Do you notice what is in the second suitcase that is missing from the first? The rule. In sixty files there was a lot of code, and nowhere did it say what the right answer would be. The model could have told you what the code does. It could not have told you that this is wrong. When you pack for a bug, always ask whether the suitcase contains both sides, what happens and what should happen.
+
+And if you do not know which files matter, do not guess, and do not take all of them. Let the model search with a tool, and it will do its own packing.
+
 ## Bringing knowledge to the model
 
 Claude knows a great deal, but it does not know your internal policies, yesterday's tickets, or the price list you changed this morning. If an answer depends on such things, you have to bring them.
@@ -183,6 +195,16 @@ For the second case, a better instruction helps. Say that only the sources count
 It is like shouting at somebody to read a letter that you forgot to put in the envelope.
 
 So the first thing to do with a wrong answer is always the same. Print the complete prompt, exactly as it was sent, after all the parts were filled in, and look for the fact with your own eyes. This takes two minutes. Teams have spent weeks on the wording of an instruction when the search was returning last year's version of the document.
+
+## The same two failures in your own documentation
+
+Imagine that your company has built an assistant for its developers. It knows the internal documentation. A new colleague asks, "How do I get access to the test database?" The assistant explains it, step by step, in a friendly way. The colleague follows the steps, and the third one does not work, because the tool that it mentions was switched off in the spring.
+
+Which of the two failures is it? You open the complete prompt, and there you find three passages. Two describe the old way. One describes the new way, and it is shorter, because the person who wrote it was in a hurry. All three look equally valid. None of them has a date.
+
+So the fact was on the page. But next to it were two others that contradicted it, and nothing on the page showed which one was right. A better instruction alone cannot save that. What helps is to give every passage its date and its source when it is inserted, and to tell the model that in case of a contradiction the newer one counts, and that it should mention the contradiction. What helps even more is to take the old page out of the index. A search that returns outdated pages is a colleague who gives you wrong directions, very politely, over and over again.
+
+There is something here for you as an author too. Documentation used to be read by people who noticed that a page looked old. Now it is also read by something that takes it at its word.
 
 ## The prompt as a form letter
 
@@ -269,6 +291,8 @@ Prefilling the assistant's answer is refused with an error from the 4.6 generati
 For long inputs, from about twenty thousand tokens, put documents first and the question last. This can improve quality by up to thirty percent. Ask for quotes first.
 
 Context engineering is selection, order, compression, timing and isolation.
+
+When you pack for a bug, include both what happens and what should happen. Give inserted documents a date, so that a newer one can win.
 
 Always allow the model to say that the answer was not found. If the fact was never in the prompt, no wording will help.
 

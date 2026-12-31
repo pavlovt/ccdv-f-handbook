@@ -1,4 +1,4 @@
-# Part Five. Claude Code
+# Part Six. Claude Code
 
 Until now we have talked about building. You write the loop, you describe the tools, you set the limits. In this part you will meet an agent that somebody has already built, and your task is a different one. You do not build it. You set it up.
 
@@ -39,6 +39,20 @@ Why is that a problem? You already know both reasons. It costs tokens, in every 
 Contradictions are worse than length. In line forty it says that tests go next to the code. In line three hundred and ten it says that tests go into their own folder. Claude will follow one of them. You do not know which one, and next week it may be the other.
 
 So treat the file like a garden and not like an attic. When Claude makes the same mistake twice, add a line. When a line has become unnecessary, take it out. There is a command, called init, that looks at your project and writes a first version. It is a good start. Then delete everything that Claude could have found out by itself.
+
+## Two letters side by side
+
+Let me read you some lines from two such files, so that you can hear the difference.
+
+The first one says, "This is a web application. It is written in TypeScript. We care about clean code. Please write high quality code with good names. The folder called components contains the components. Test your code thoroughly."
+
+Every sentence is true, and not one of them changes anything. Claude sees within two seconds that it is TypeScript. Nobody has ever planned to write bad code. And a folder called components does not need an introduction.
+
+The second one says, "Run a single test with this command. The complete suite takes fourteen minutes, so run it only at the end. The API client in the folder called generated is built from the specification. Never edit it by hand. Change the specification and run the generator. All times in the database are in universal time, and only the front end converts them. The old orders module and the new one are both in use. New code goes only into the new one. We do not use the date library that you will find in the old module."
+
+Each of these lines prevents a certain mistake, and you can almost see the day on which somebody made it. That is the measure for every line. Which mistake would happen without it? If you cannot think of one, delete it.
+
+The line about the fourteen minutes is my favourite. Without it, Claude would do something sensible, namely run all the tests after every change, and you would spend the day waiting and wondering why it is so slow.
 
 ## Four letters, not one
 
@@ -128,6 +142,18 @@ Now we have three instruments, and the exam will ask you which is right for what
 
 So the letter is for what you would like. Permissions are for who may do what. Hooks are for things that have to happen, or have to be checked, every single time. And if someone says, "We have written in the letter in capital letters that Claude must never do this," you know what is wrong. Capital letters are not a lock.
 
+## Three hooks for a real project
+
+Let me make the hooks concrete, with three from a developer's daily life.
+
+The first protects old database migrations. A migration that has already run in production must not be changed any more, because it will not run a second time there. A new developer does not know that, and an assistant that wants to repair a column may think that the old file is the natural place. The hook looks at the name of the file before each edit. If it is an existing migration, it ends with two and says, "This migration has already run. Create a new one." The message is as important as the number, because Claude reads it and does the right thing in the next step.
+
+The second formats every file after it has been changed. Nobody ever discusses it again, and in the review you see only real changes.
+
+The third runs when Claude wants to finish. It starts the type check and the fast tests. If they fail, it sends Claude back to work, with the error. In this way "finished" is no longer an opinion. Only take the fast tests. If the hook takes ten minutes, somebody will switch it off by Thursday.
+
+And now the fine print. The first hook watches the tool for editing files. But a file can also be changed by a command in the shell, and then this hook sees nothing. So either let it look at the commands as well, or, better, check it a second time where nobody gets past, in the build on the server. The hook on your machine is there so that the mistake is noticed early. The check on the server is there so that it can never get through.
+
 ## Recipes for the shelf
 
 Remember the long procedure for publishing a new version, the one that did not belong in the letter. Its home is a skill.
@@ -200,7 +226,21 @@ In the evening you notice that you have explained three times this week how your
 
 Finally, you let Claude check every new change automatically, at night, in the build system. Nobody is there to answer questions. So you give it a short list of tools that it may use, and everything else is refused.
 
-## What to remember from part five
+## And a day when something burns
+
+That was a good day. Let us also take a bad one. It is four in the afternoon, and since the release at two, some customers no longer see any orders. Their list is empty.
+
+Your first impulse is to describe the panic. "The order list is broken, please fix it fast!" But you take a breath, and first you bring the old version back. That is not a task for an assistant. That is a button, and it should always come first. Now the customers are fine, and you have time.
+
+Then you begin in plan mode, so that nothing is changed while you are still searching. "Between these two versions, the list of orders became empty for some customers. The affected ones all have more than one delivery address. Look at the changes between the two versions, and name the three most likely causes, each with the line and with a way to test it." There are thirty one changes. Claude reads them in two minutes. You would have needed an hour, and by the twentieth you would have been skimming.
+
+The second suspicion sounds good. A query now joins the table of addresses, but only accepts an address that is marked as the main one, and older customers do not have a main address. But a suspicion is not a proof. "Write a test with a customer who has two addresses and no main address. It should fail on the new version and pass on the old one." It does exactly that. Only now do you leave plan mode, and the repair is one line.
+
+Then comes the part that is easily forgotten in the relief. The test stays. You ask, "Where else do we assume that there is a main address?" and two more places turn up that nobody has complained about yet. And you add one line to the letter on the kitchen table. "Not every customer has a main address."
+
+Before you clear the conversation, you let Claude write the first draft of the report for the team. When it began, what the cause was, what will prevent it next time. It has all the facts in front of it, and tomorrow neither of you would remember them this well.
+
+## What to remember from part six
 
 Claude Code is a finished agent that you configure. With the API you build your own.
 
@@ -213,6 +253,8 @@ Permission rules are checked in the order deny, ask, allow. An allow rule cannot
 The six modes: default, accept edits, plan, auto, don't ask, and bypass permissions. "Don't ask" refuses whatever is not already allowed. Bypass is only for isolated containers. A project cannot switch on auto or bypass for you.
 
 Hooks run your code at fixed moments. Exit code zero means no objection, two blocks, and other codes do not block.
+
+A hook that watches edits does not see a file that is changed by a command in the shell. Repeat important checks in the build on the server.
 
 Guidance goes into the letter, access into permissions, and things that must always happen into hooks. Repeatable procedures go into skills, and a skill can be restricted so that only a human starts it.
 

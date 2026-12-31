@@ -1,4 +1,4 @@
-# Part Seven. Evaluation, Testing and Debugging
+# Part Eight. Evaluation, Testing and Debugging
 
 Imagine you run a restaurant, and you want to know whether the soup is good.
 
@@ -47,6 +47,18 @@ There are four good sources. The best is real traffic. Take a sample, and remove
 How many do you need? There is no magic number. With a few dozen you get a first impression. If you want to decide between two versions that are close together, you need several hundred. The smaller the difference that you want to see, the more examples you need. And it is better to have many examples that a program can judge than a few that somebody has to assess lovingly by hand.
 
 Pay attention to rare cases. Suppose two percent of your messages are about a safety problem. In a collection of one hundred examples, these are two. If one of them is wrong, is that fifty percent or bad luck? You cannot know. So collect more from this group on purpose, and look at it separately.
+
+## Measuring a review bot
+
+Let us build such a collection for something from our own world. In part one we had a bot that reads pull requests. Somebody has changed its prompt and says that it is better now. How would you know?
+
+You already have the best examples. They are in your version control. Go through the bugs of the last year. For each one there is a change that repaired it, and usually you can find the earlier change that brought it in. That earlier change is your example. A real change, by a real person, with a real bug that got past a real review. The expected result is, "The bot should point at this place, for this reason." Forty of these are a treasure.
+
+But now comes the part that is easily forgotten. You also need changes that were fine. Take forty of those that have been running for a year without trouble. The expected result here is that the bot says little or nothing. Without this second half, you will reward a bot that complains about everything, because somebody who points at every line will also hit the right one.
+
+So there are two numbers. How many of the real bugs does it find? And how many false alarms does it raise for each change? They pull in opposite directions, and the second one decides whether your bot survives. If seven out of ten comments are nonsense, your colleagues will stop reading after a week, and then it does not matter any more how good the other three are.
+
+One warning about this collection. If you give the bot access to the history of the repository, it can look up the repair. Then you are measuring how well it can search. Let it see only what was known on that day.
 
 ## The sealed envelope
 
@@ -107,6 +119,18 @@ If you can, make the evaluation part of your release process. Whoever changes a 
 When you change the model, test both, the old one and the new one, with the same examples. A newer model is better on average over all the tasks in the world. Whether it is better at your task, with your prompt, is something that nobody can know but you.
 
 And since the results vary, let the important examples run several times. If you try something once and it works, you have learned that it is possible. If you try it twenty times and it works nineteen times, you have learned something about your product.
+
+## How it fits into your pipeline
+
+You will want to know where all of this runs. Let us divide it as you would divide any other tests, by speed and by price.
+
+With every change in the code, the ordinary tests run. The finished prompt is put together and compared with its stored version. The code that reads the answers is tested with stored answers, including one that was cut off, one with a refusal, and one in which the first block is not text. No model is called, it costs nothing, and it takes seconds.
+
+If something has changed in the prompt, in the tools or in the settings of the model, a small evaluation runs as well. Thirty to fifty examples, the most important ones. That takes a few minutes and costs a little. The result appears in the pull request, as a small report. Before, twenty eight of thirty. Now twenty nine. These two were repaired, and this one is new. The person who does the review sees not only the changed words but also their effect.
+
+And at night, or before a release, everything runs, several times, in a batch at half the price.
+
+One thing will annoy you at the beginning. The result varies. Yesterday it was twenty nine, today twenty eight, and nobody has changed anything. If you stop the build at every wobble, the team will learn to press the button for "run it again", and then the test is dead. So leave some room, and set the limit below the normal variation. With thirty examples, one more or one fewer means nothing. But keep a few examples outside this rule, those that must never fail. The bot must not reveal data from another customer. There is no percentage for this. One failure, and the build stops.
 
 ## Quality has two sisters
 
@@ -176,6 +200,20 @@ What was the solution? Not a stronger model. That one would have had the same tw
 
 It took an afternoon. The costs did not double. And the sentence "the model is hallucinating" turned out to be what it so often is: a name for the fact that nobody has looked yet.
 
+## The case that was ordinary code
+
+And a second case, a shorter one, for the sixth suspect, because developers like to overlook this one. It is unpleasant to suspect oneself.
+
+A team has an assistant for technical questions. With short conversations it is excellent. With long ones, it begins to say strange things after a while. It asks for something that the user has already answered. It repeats a suggestion that has just failed. The team is sure that it knows this. The context is getting too long, and the model is losing the thread. There is talk of a larger model, and of summaries.
+
+One of them prints the complete request from the twelfth turn. He does not read the prompt. He only counts the messages. There should be twenty three. There are twenty.
+
+The code that loads the history from the database fetches the last twenty entries. Somebody had written this as a precaution at the very beginning, when nobody could imagine a longer conversation. So the first messages were missing, and these were the ones in which the user had described the problem. The model had not forgotten anything. It had never been told.
+
+The number twenty was in a function that had not been touched for a year. No evaluation had noticed it, because all the examples in it were short. The repair took a minute. After that they wrote an ordinary test, without any model, that stores forty messages, loads them again and counts them. And they added five long conversations to their collection.
+
+If a behavior changes suddenly at a round number, at twenty messages, at four thousand characters, at one hundred entries, then do not think of the model first. Models do not like round numbers. Programmers do.
+
 ## The test with real people
 
 Your evaluation says that the new version is better. Is it really? You know that it is better on your examples, with your judge. Whether it is better for real people is something that only real people can tell you.
@@ -198,19 +236,21 @@ And prepare the way back. The version of the prompt should be a setting that you
 
 ## The circle closes
 
-If you think about the seven parts of this book, you will notice that they all form one circle. You choose a model, and you need an evaluation to know whether it was the right one. You build an agent, and you need traces to see where it goes. You write a prompt, and only the examples show whether it is better than the old one. You design tools, and the errors tell you which description is unclear. You set up Claude Code, and the test you give it is its compass. You protect the system, and your collection of attacks tells you whether the protection holds.
+If you think about the eight parts of this book, you will notice that they all form one circle. You choose a model, and you need an evaluation to know whether it was the right one. You build an agent, and you need traces to see where it goes. You write a prompt, and only the examples show whether it is better than the old one. You ask for a change in your code, and a failing test shows whether you were understood. You design tools, and the errors tell you which description is unclear. You set up Claude Code, and the test you give it is its compass. You protect the system, and your collection of attacks tells you whether the protection holds.
 
 Teams that measure learn from each mistake. Teams that do not measure have the same discussion every month, and the loudest voice wins it. The difference between them is not talent, and it is not the model. It is a file with a few hundred examples, and the discipline to run it after each change.
 
 If you are going to do only one thing tomorrow because of this book, let it be this. Take twenty real cases from your application. Write next to each one what a good answer would be. That is a beginning, and it takes one morning. Everything else grows out of it.
 
-## What to remember from part seven
+## What to remember from part eight
 
 Language models cannot be tested by exact comparison. Use an evaluation: many examples, a way to judge them, and a rate that you compare between versions. Keep the classic tests for the ordinary code.
 
 Define success before you write the prompt, with numbers, and in several dimensions: content, consistency, form, safety, tone, speed and cost.
 
 The examples have to look like reality, including the ugly part of it. The best sources are real traffic, experts and past mistakes. Collect enough examples from rare but important groups.
+
+For anything that raises alarms, such as a review bot, include harmless examples too, and count the false alarms.
 
 Keep one part of the examples in a sealed envelope. Do not tune on it.
 
@@ -234,7 +274,7 @@ And every mistake becomes an example, so that it costs you only once.
 
 That is the end of this book. You have walked a long way, perhaps literally.
 
-If you are preparing for the exam, go back once more to the seven sections called What to remember. Listen to them on different days and not all at once. When a sentence comes and you already know how it ends, that part is done. When a sentence surprises you, go back to its chapter. Then take the printed volume and do the practice questions there, because recognizing something when you hear it is easier than deciding between four answers that all sound reasonable.
+If you are preparing for the exam, go back once more to the eight sections called What to remember. Listen to them on different days and not all at once. When a sentence comes and you already know how it ends, that part is done. When a sentence surprises you, go back to its chapter. Then take the printed volume and do the practice questions there, because recognizing something when you hear it is easier than deciding between four answers that all sound reasonable.
 
 And if you are not preparing for anything, and were simply curious, that is the best reason of all. Models, prices and names will be different a year from now. The questions will be the same. Did you measure it? Who decides what happens next? What is on the page? What does the tool really receive? What enforces this? And how would you know if it got worse?
 

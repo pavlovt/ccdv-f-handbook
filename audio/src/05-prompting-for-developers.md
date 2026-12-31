@@ -256,7 +256,7 @@ Even better is to undo the wrong changes in the code as well, before you begin a
 
 And if the same correction comes up again next week, in a different task, then it does not belong in a request at all. It belongs in the instruction file.
 
-A word on the capital letters. There was a time when it helped to write IMPORTANT or NEVER in large letters. With current models it tends to do harm, because they already take you seriously. A rule that you shout is then applied in places where it was not meant. Say it once, calmly, and add the reason. And if it really must never happen, you need a lock and not a louder voice.
+A word on the capital letters. There was a time when it helped to write "important" or "never" in large letters. With current models it tends to do harm, because they already take you seriously. A rule that you shout is then applied in places where it was not meant. Say it once, calmly, and add the reason. And if it really must never happen, you need a lock and not a louder voice.
 
 ## What does finished mean?
 
@@ -352,6 +352,30 @@ So what is the sentence in the prompt still good for? It saves an attempt that w
 
 That is a good test for every sentence in a prompt that runs in production. Imagine that it is gone. If the answers become less elegant, it was a good place for that sentence. If money is lost, it was in the wrong place.
 
+## One change across two repositories
+
+A lot of real developer work does not fit inside one repository. You add a field to a backend endpoint in one service, update a shared specification, and consume it in a web client or mobile app in another repository. When you ask an agent in the frontend repo to add the feature, it cannot see the backend, so it guesses the field name, the date format and the error codes.
+
+Never let two sessions guess each other's shape. Write the wire contract down first as one small shared artifact: the path, the request fields, the response fields, which fields may be null, and what each error code means. Put that contract into both sessions explicitly.
+
+Order the rollout the same way you would by hand. First ship the backend change so it accepts the new shape while still honoring the old one. Verify the response against the contract. Then update the client against that same contract and test with realistic payloads, including missing optional fields and errors. If you use a shared schema generator, let both sides generate from it instead of trusting prose to stay in sync.
+
+## Measure before you make it faster
+
+"Make this query faster" or "optimize this page" is one of the riskiest requests you can type. Without measurements, the model looks for something that feels slow. It adds a cache that creates stale data bugs, rewrites a readable loop into clever code that saves two milliseconds, or adds an index on the wrong column while the real bottleneck sits untouched.
+
+Bring evidence before asking for speed. Ask the assistant to read the slow path and tell you what to measure first: the query plan from the database, a profile of where the time is spent, the number of calls made per request, or the memory peak. Run that measurement yourself on realistic data sizes, not on five test rows.
+
+Then paste the numbers back. "This endpoint takes two point three seconds at the ninety fifth percentile. One point nine seconds is spent in this single query, which scans four million rows because the filter is not indexed. Propose the smallest change that brings this below three hundred milliseconds without changing the output." Now you are optimizing engineering reality instead of guessing.
+
+## Reviewing code that a model wrote
+
+AI coding assistants have made pull requests bigger and neater. That changes the job of the human reviewer, whether the code came from Claude, Codex, Gemini or another tool.
+
+The old mental warning bells do not ring as loudly anymore. A human author who rushed usually leaves sloppy formatting, inconsistent names or unfinished comments, and those clues tell you to look closely. A model writes spotless formatting and confident comments even when it has quietly duplicated a helper that already exists, swallowed an exception, dropped an edge case or violated a team convention.
+
+When you review a change written with an agent, spend less time on style and more time on five questions. Does this actually solve the problem stated in the ticket? Which existing helper should it have reused instead of inventing a new one? What happens on empty input, duplicate input, permission failure and partial failure? Did it weaken, skip or over-mock any test? And would you feel calm debugging this at three in the morning? If a pull request is too large to answer those five questions honestly, send it back to be split.
+
 ## The habits, in short
 
 If I look at all of these examples together, I see the same few mistakes again and again.
@@ -391,5 +415,7 @@ Let a fresh session do the review. Ask for concrete failures, and separate findi
 If you have corrected the same thing twice, clear the conversation, and write one better request.
 
 Define finished as something that can be checked, and ask for the output and not for an assurance.
+
+Across repositories, write down the wire contract first and roll out backward-compatible server changes before clients. For performance, measure with query plans or profiles before optimizing. And when reviewing AI-written pull requests, look past neat formatting to check intent, reuse, edge cases and tests.
 
 Inside your application, a prompt is a function. Allow null, allow "none of these", keep names in one place, test the finished text, and leave the business rules in the code.

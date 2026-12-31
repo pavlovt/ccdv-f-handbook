@@ -28,4 +28,8 @@ The people and companies in the stories are invented. The mistakes they make are
 
 This is an independent study book, built from public documentation. It is not affiliated with Anthropic or endorsed by it.
 
+## Beyond one model family
+
+One last note before we begin. Although the exam facts, model names and limits in this book belong to Claude, most of the engineering habits do not. Measuring before escalating to a stronger model, knowing when a workflow beats an agent, curating what enters the context window, writing strict tool contracts, enforcing security in code rather than in prose, and testing changes with statistical evaluations apply just as well to OpenAI models, Gemini, open weight models and every modern coding agent. Where a newer developer practice reaches beyond Claude alone, I will point out what transfers.
+
 Now put the phone in your pocket, and let us begin with a decision that every project has to make.

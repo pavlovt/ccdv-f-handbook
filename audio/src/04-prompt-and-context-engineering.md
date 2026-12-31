@@ -270,6 +270,22 @@ Let every change to a prompt run through your test set before it goes live, and 
 
 I like this last habit most of all. A team that adds every real failure to its tests becomes a little harder to surprise each week. After a year, the test set is worth more than the prompt.
 
+## Searching code is not like searching documents
+
+Many teams take the exact retrieval pipeline they built for policy documents and point it at a software repository. They cut every file into chunks of five hundred tokens, turn each chunk into a search vector, and fetch the top five matches for each question. Then they wonder why the answers are subtly wrong.
+
+Code does not behave like prose. If you slice a function in half at token five hundred, the top half has the signature and the bottom half has the return statement, and neither makes sense without the other. Worse, a similarity search matches words, not structure. Ask where a discount is applied and it returns three comments mentioning discounts, while missing the helper function named price adjustment that actually subtracts the money.
+
+For codebases, combine structure with text. Exact text search, symbol definitions, import graphs and file layouts beat naive fixed-size chunking almost every time. Modern coding agents from Anthropic, OpenAI and others lean heavily on searching and reading whole relevant files rather than slicing code blindly. When you do index a large repository for retrieval, split along real syntax boundaries such as functions and classes, keep the file path and imports attached to each piece, and always include the tests that call the code.
+
+## Changing the schema without breaking the receiver
+
+Once you ship structured output inside an application, you discover the same problem database engineers have fought for decades. Requirements change. Last month your extraction pipeline returned a title, a date and a total. This month the finance team wants a tax amount and a purchase order number.
+
+If you change required fields aggressively, remove old names or rename a status in one jump, two things break immediately. Older prompts or cached responses fail validation in your application, and downstream consumers expecting the old shape crash in production.
+
+Evolve output schemas additively, the same way you evolve a public web interface. First make new fields optional or allow null, so existing pipelines keep flowing. Add a small schema version marker if you store extracted records for later replay. Teach the receiver to accept both old and new shapes before switching the writer over. Only retire an old field once your logs show that nothing in production reads it or emits it anymore. That discipline costs ten minutes during design and prevents midnight parser failures across any model provider.
+
 ## What to remember from part three
 
 A prompt is a specification for a capable colleague who has no context. If a contractor without background could not do the job from it, the prompt is not finished.
@@ -295,5 +311,7 @@ Context engineering is selection, order, compression, timing and isolation.
 When you pack for a bug, include both what happens and what should happen. Give inserted documents a date, so that a newer one can win.
 
 Always allow the model to say that the answer was not found. If the fact was never in the prompt, no wording will help.
+
+For codebases, symbol search, exact text search and whole relevant files beat naive fixed-size document chunking. Evolve structured output schemas additively so older readers and writers do not break during rollouts.
 
 Build a test set of twenty to fifty cases, and change one thing at a time. The order of attack is: look at what was sent, then the prompt, then the context, then the effort, and the model last.

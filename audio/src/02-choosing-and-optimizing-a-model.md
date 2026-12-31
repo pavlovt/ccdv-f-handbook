@@ -350,6 +350,24 @@ The last search is for something that gives you no clear error at all. Somewhere
 
 An hour for the search, and an hour for the repair. If you put all of it behind one function in your own code, the next migration is a change in one place.
 
+## When a provider slows down or goes dark
+
+So far we have assumed that the model answers when you call it. In production, sooner or later, it does not. A cloud region has an outage. A sudden burst of traffic hits your rate limit. A safety filter rejects a harmless prompt differently after a serving update. If your whole product hangs on one endpoint of one provider, your product stops with it.
+
+The engineering fix is a fallback chain, and the same principle transfers across every AI provider, whether you back up Anthropic with Amazon Bedrock or Google Cloud, or back up Claude with a model from another family such as OpenAI or Gemini. In your own code, define a small wrapper that calls the primary model, respects short backoff delays on temporary errors such as too many requests or overloaded servers, and after a small number of tries switches to a secondary model or region.
+
+The hidden trap is prompt portability. If your primary prompt leans heavily on one provider's private quirk, such as a special header, a non standard thinking parameter or a format that only one model obeys reliably, then your fallback works in theory and breaks on the exact afternoon when you need it. Keep the core prompt plain and clear. Keep the schema standard. Run your evaluation suite against the fallback model at least once a month, not during an outage. And record in your logs which model actually answered, because if a fallback stays active all weekend and nobody notices, you may be paying twice as much or delivering weaker answers for two days.
+
+## The silence before the first word
+
+Two systems can take the exact same four seconds to finish an answer, and one feels broken while the other feels instant. The difference is when the first word arrives.
+
+For interactive software, such as a chat panel, a coding assistant or a live explanation in an editor, there are two separate clocks. The first is time to first token, which is the silence while the model reads your prompt and starts producing text. The second is total completion time, which is when the last word lands. A developer staring at an empty screen for four seconds wonders whether the button worked. A developer who sees the first sentence after four hundred milliseconds reads comfortably while the rest arrives.
+
+Streaming solves the first clock by sending pieces of the answer as they are generated, rather than holding everything in a buffer until the end. The rule of thumb is simple and holds across every provider. Stream whenever a human is watching the screen. Do not bother streaming in a background worker, a nightly job or a step that feeds straight into a strict validator where you need the whole object anyway.
+
+One warning about streaming with reasoning models. If the model spends three seconds thinking before it emits a single visible word, streaming alone does not remove that silence. You either lower the effort for interactive lookups, stream a short thinking summary when the platform allows it, or show a clear progress indicator so the user knows work is happening.
+
 ## What to remember from part one
 
 Let us gather the important things.
@@ -379,5 +397,7 @@ From 4.6 onwards, a model name without a date is a fixed version. Before 4.6, a 
 Temperature, top p and top k are gone on current models. Use clear instructions, structured output, validation and effort.
 
 A router is judged by its escalation rate. A model is judged by the cost of a finished, correct job.
+
+In production, keep a tested fallback path across regions or providers, with prompts plain enough to stay portable. Stream responses whenever a human is waiting, because time to first token governs how fast the product feels.
 
 And a retirement comes with at least sixty days of notice. Be the team that needs only one afternoon.

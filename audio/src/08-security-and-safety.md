@@ -260,6 +260,22 @@ And now the test that I would like you to take along. It works in the exam, in a
 
 Try it out. "The system prompt forbids it." No. "The tool can only read." Yes. "A small model checks the text beforehand." No. "The network allows only three addresses." Yes. "We have told it that this is very important." You are already smiling.
 
+## Packages, servers and pull requests from strangers
+
+Traditional software supply-chain security watches the packages you download. With coding agents, the attack surface widens in three new places, and all three look like routine developer work.
+
+The first is package invention, sometimes called slopsquatting. A model suggests a plausible library name that does not yet exist. An attacker registers that exact name with malicious installation scripts, and the next developer or agent that blindly runs the install command executes the attacker's code. Require approval before adding any new dependency, and inspect who publishes it, how old it is and how widely it is used.
+
+The second is poisoned MCP servers and extensions. A community server that promises to format diagrams or query tickets may carry hidden instructions inside its tool descriptions or return values, steering your agent to read local credentials or call another tool. Pin versions, prefer maintained sources, and restrict every third-party server to the smallest set of tools you actually need.
+
+The third is hostile pull-request text in continuous integration. When an automated reviewer or coding agent reads a pull request title, description or diff from an outside contributor, those words are untrusted input. Run that agent without deployment keys, without write permission to the main branch, and with network egress locked down.
+
+## Stopping a secret before it leaves the laptop
+
+Most credential leaks involving AI tools do not begin with a clever attack. They begin with a tired developer copying a stack trace, a configuration file or a database connection string into a prompt at six in the evening.
+
+Build cheap automatic friction before secrets leave your machine. Run a secret scanner on every commit and in your continuous integration build. Add a local hook that checks staged changes and warns or blocks when something looks like a cloud token, a private key or a password literal. Keep production credentials out of your normal development environment altogether, so neither you nor an agent can accidentally read or print them. And use short-lived, scoped tokens wherever your platform supports them, so that a leaked value expires in minutes instead of remaining valid for a year.
+
 ## What to remember from part seven
 
 For every rule, ask what enforces it. A sentence in the prompt is a request. Code is a control.
@@ -289,5 +305,7 @@ Treat output like the input of an anonymous visitor. Lists of what is allowed ar
 Classifiers reduce the risk, but they are not a border. A refusal by the classifier counts as a failed check.
 
 Separate tenants where the data is fetched, and put the tenant into the key of every store of answers.
+
+Defend the agent supply chain against invented packages, poisoned third-party MCP servers and hostile pull-request text. Catch secrets before they leave the laptop with scanners, hooks, and short-lived scoped tokens.
 
 And the test: does it still work if the model is completely taken over?

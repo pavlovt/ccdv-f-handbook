@@ -7,7 +7,7 @@ Markdown sources for the three-volume study handbook for the **Claude Certified 
 | `vol1/` | *A Study Handbook for the CCDV-F Exam* | 12 chapters across the eight exam domains, chapter questions, a 53-question mock exam, answer keys, glossary, resources |
 | `vol2/` | *Volume II — Depth in the Heavy Domains* | 5 advanced chapters, a 60-question advanced mock exam, answer keys |
 | `vol3/` | *Volume III — Twelve Advanced Mock Exams* | 12 full-length exams of 53 questions each, answer keys, results guide |
-| `audio/` | *The Listening Edition* | Volume I from model choice to evaluation, retold for developers as about six and a half hours of narration for a phone's read-aloud voice, with an extra part on prompting for developers: no tables, code or questions, and a spoken recap after each part |
+| `audio/` | *The Listening Edition* | Volume I from model choice to evaluation, retold for developers as about seven hours of narration for a phone's read-aloud voice, with an extra part on prompting for developers and cross-AI developer examples: no tables, code or questions, and a spoken recap after each part |
 
 1,016 questions in total, every one checked against its answer key by `preflight.py`.
 

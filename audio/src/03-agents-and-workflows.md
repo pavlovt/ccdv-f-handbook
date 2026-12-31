@@ -284,6 +284,30 @@ A request arrives. "I sent the shoes back two weeks ago and I still have no mone
 
 Six turns, a few cents. Now look at what stood ready and was not needed. A limit of twenty five turns. A limit on tokens. A clock of two minutes. A counter for failing tools. A check on every argument. A note in the log with the reason for the ending. On this day none of these did anything. They are like the brakes of a car that is driving slowly on an empty road. You do not judge them by that day. You judge them by the other one, when the shipping system is down, the customer's message contains three contradicting numbers, and nobody is in the office.
 
+## Two agents in the same folder
+
+Once developers see how well one coding agent works, their next idea is always the same. Run three of them at once. One fixes the login bug, one writes tests for billing, and one updates the documentation.
+
+If all three share the same working directory on your laptop, they step on each other within five minutes. One runs the test suite while another has half edited a shared configuration file. One switches branches while another is staging its changes. One installs a package and rewrites the lock file underneath the other two. The failures look completely bizarre, because each agent sees changes that it never made.
+
+The solution is old and clean. Give every parallel agent its own copy of the repository, using separate branches and git worktrees, or separate containers in the cloud. Think of three mechanics working on three cars in three bays, rather than six hands reaching into the same bonnet. Each bay has its own working tree, its own temporary files, and its own test run. When an agent finishes, its work arrives as a small, focused branch that you can inspect and merge cleanly. And never let two agents edit the same database migration sequence or the same central contract file in parallel without a coordinator.
+
+## When the job restarts halfway through
+
+A long developer job rarely fails neatly at the end. The network blinks on file seventy. Your laptop goes to sleep on record four thousand. A rate limit stops the worker just after it charged a customer, posted a comment, or opened a pull request, and just before it wrote down that it was done.
+
+When you restart the job, what happens? If the steps are not safe to repeat, you get duplicate pull requests, double comments, duplicate rows, or two charges for one order. Engineers call the opposite property idempotency. An operation is idempotent when running it twice leaves the world in the same state as running it once.
+
+Build it into the tools around the agent, not into a wish in the prompt. Before creating a branch or a pull request, check whether one with that task identifier already exists. Attach a stable idempotency key to every payment, email, or ticket creation. Record each finished item atomically in your progress file or database, only after the external call confirms success. Think of this as making every step safe to replay after a power cut. That habit matters with any agent framework from any provider.
+
+## When more agents make the work slower
+
+Multi-agent diagrams look impressive on a whiteboard. A planner talks to a researcher, who talks to an architect, who hands off to a coder, who hands off to a tester, who reports to a reviewer. In practice, teams often discover that this committee of six performs worse than one focused agent with good tools.
+
+Every handoff carries a coordination tax. Context gets summarized, subtle constraints get dropped, assumptions drift, and the exact edge case that mattered disappears between agent two and agent three. On top of that, you pay for repeated system prompts, repeated reading of the same files, and waiting while agents stand in line for each other.
+
+Multi-agent designs pay off when the pieces are genuinely independent, such as reviewing twenty modules in parallel, or when context isolation truly protects the main agent from reading mountains of raw logs. When every step depends tightly on the last one and requires holding the same fragile mental model together, keep it in one strong session. Add a second agent only when you can measure that the split beats the single run on accuracy, cost or speed.
+
 ## What to remember from part two
 
 In a workflow, your code decides what happens next. In an agent, the model decides. That is the whole difference.
@@ -307,5 +331,7 @@ Keep progress in a file, outside the conversation.
 Put a human in front of actions that cannot be undone, and ask rarely, because of approval fatigue.
 
 For long jobs, let ordinary code hold the list and let the model think about each entry. An agent that repairs the build must not be able to change the tests.
+
+Run parallel coding agents in isolated branches or worktrees, never in the same working folder. Make side-effecting steps idempotent so restarts do not double-apply work. And split across multiple agents only when the pieces are truly independent, because every handoff carries a coordination tax.
 
 And the four failures: circles, cost, repeated errors, invented arguments. Fix them in the structure first, and in the prompt second.

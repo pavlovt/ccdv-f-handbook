@@ -23,7 +23,7 @@ from collections import Counter, defaultdict
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 VOLUMES = ["vol1", "vol2", "vol3"]
-AUDIO = "audio"
+AUDIO_VOLUMES = ["audio", "ai-dev-audio"]
 QID = r"[A-Z]+\d+(?:\.\d+)?"
 Q_RE = re.compile(r"^\*\*(" + QID + r")\.?(?: \((Select (?:TWO|THREE|FOUR))\))?\.?\*\*(.*)$")
 K_RE = re.compile(r"^\*\*(" + QID + r")\.? — ([A-H](?:(?:, and |, | and )[A-H])*)\.\*\*\s*(?:\*\(([^)]*)\)\*)?(.*)$")
@@ -153,17 +153,31 @@ UNSPEAKABLE = [
     (re.compile(r"^\s*-{3,}|\|"), "table or rule"),
     (re.compile(r"https?:|www\."), "web address"),
     (re.compile(r"[`*_{}<>\[\]()$%/\\=&#@~^+\u2013\u2014\u2026\u2192]"), "symbol or markup"),
-    (re.compile(r"\b\w+\.(?:md|json|py|yaml|js|ts)\b"), "file name"),
-    (re.compile(r"\b(?:table|code|figure|list) (?:above|below)\b", re.I), "refers to something on the page"),
+    (re.compile(r"\b\w+\.(?:md|json|py|yaml|yml|js|ts|tsx|jsx|sh|env|sql|csv|txt|html|css|toml|lock)\b"), "file name"),
+    (re.compile(r"\b(?:table|code|figure|list|diagram|chart|screenshot|column|row) (?:above|below)\b", re.I), "refers to something on the page"),
+    (re.compile(r"\b(?:IMPORTANT|NEVER|ALWAYS|CRITICAL|WARNING|MUST|NOTE)\b"), "all-caps emphasis word"),
 ]
 
 
-def check_audio():
-    """The listening edition is only headings and plain paragraphs."""
+def check_audio(vol):
+    """A listening edition is only headings and plain paragraphs."""
     defects, words = [], 0
-    for path in sorted(glob.glob(os.path.join(ROOT, AUDIO, "src", "*.md"))):
+    meta_path = os.path.join(ROOT, vol, "meta.yaml")
+    if not os.path.isfile(meta_path):
+        defects.append(f"{vol}/meta.yaml: missing metadata file")
+    else:
+        meta = open(meta_path, encoding="utf-8").read()
+        if not re.search(r"^output:\s*\S+", meta, re.M):
+            defects.append(f"{vol}/meta.yaml: missing 'output:' field")
+    files = sorted(glob.glob(os.path.join(ROOT, vol, "src", "*.md")))
+    if not files:
+        defects.append(f"{vol}/src: no source files found")
+    for path in files:
         name = os.path.basename(path)
-        for n, line in enumerate(open(path, encoding="utf-8"), 1):
+        lines = open(path, encoding="utf-8").readlines()
+        if not lines or not lines[0].startswith("# "):
+            defects.append(f"{name}:1: missing level-1 '# ' heading on first line")
+        for n, line in enumerate(lines, 1):
             line = line.rstrip("\r\n")
             words += len(line.split())
             text = re.sub(r"^#{1,2} ", "", line)
@@ -171,12 +185,14 @@ def check_audio():
                 m = rx.search(text)
                 if m:
                     defects.append(f"{name}:{n}: {what}: {text[max(0, m.start() - 25):m.end() + 25]!r}")
-    print(f"{AUDIO}: {words} words, about {words / 150 / 60:.1f} hours at 150 words a minute, {len(defects)} defects")
+    print(f"{vol}: {words} words, about {words / 150 / 60:.1f} hours at 150 words a minute, {len(defects)} defects")
     for d in defects:
         print("  DEFECT  " + d)
     return len(defects)
 
 
 if __name__ == "__main__":
-    vols = [a for a in sys.argv[1:] if a in VOLUMES + [AUDIO]] or VOLUMES + [AUDIO]
-    sys.exit(1 if sum(check_audio() if v == AUDIO else check(v) for v in vols) else 0)
+    known = VOLUMES + AUDIO_VOLUMES
+    default = VOLUMES + [v for v in AUDIO_VOLUMES if os.path.isdir(os.path.join(ROOT, v, "src"))]
+    vols = [a for a in sys.argv[1:] if a in known] or default
+    sys.exit(1 if sum(check_audio(v) if v in AUDIO_VOLUMES else check(v) for v in vols) else 0)

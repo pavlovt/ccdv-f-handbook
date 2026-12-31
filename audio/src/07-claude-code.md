@@ -192,7 +192,7 @@ Effort decides how thoroughly one Claude works. Ultracode decides how the work i
 
 When do you need an orchestra? When the work is too large for one conversation. Checking every file of a large project for the same mistake. Changing four hundred files in the same way. Research in which every source has to be checked against others. For a small correction it is absurd, and expensive.
 
-It costs more than it seems, because some protections do not apply when it is on. The warning before very large runs does not appear. The limit on how many subagents may run at once does not apply. The reasoning is that by switching it on, you have agreed to large runs. What does stay in force are your normal permission rules. So switch it on for the big job, and then switch it off. If you want it only once, leave the switch off and write the word ultracode into your request, or simply ask for a workflow. It works only when a human types it. In an automatic script the word has no effect.
+It costs more than it seems, because some protections do not apply when it is on. The warning before very large runs, which normally appears above twenty five agents or about one and a half million projected tokens, does not appear. The limit on how many subagents may run at once does not apply. In auto permission mode, the approval prompt before the first workflow launch is skipped too. The reasoning is that by switching it on, you have agreed to large runs. What does stay in force are your normal permission rules and sandboxing, and administrators cannot block Ultracode alone separately from workflows as a whole. Also note how the effort level behaves: toggling Ultracode on or off in the effort menu leaves your chosen effort level unchanged, whereas starting Claude Code from the command line with the ultracode effort option sets effort to extra high. So switch it on for the big job, and then switch it off. If you want it only once, leave the switch off and write the word ultracode into your request, or simply ask for a workflow. It works only when a human types it. In an automatic script the word has no effect.
 
 The word workflow is used in two senses now, so let us be careful. In part two, a workflow was a fixed path that you wrote in code. Here it is a program that Claude writes itself, for one single task, in order to direct agents.
 
@@ -240,6 +240,18 @@ Then comes the part that is easily forgotten in the relief. The test stays. You 
 
 Before you clear the conversation, you let Claude write the first draft of the report for the team. When it began, what the cause was, what will prevent it next time. It has all the facts in front of it, and tomorrow neither of you would remember them this well.
 
+## One repository, several assistants
+
+Most real engineering teams do not standardize on one single coding assistant. One developer uses Claude Code in the terminal, another uses Codex or Cursor in an editor, and a third uses Gemini in the cloud. Soon the repository collects three different instruction files, and within two months they disagree on how to run the tests.
+
+Treat your repository rules as shared team documentation with one source of truth. Keep the common facts, build commands, test rules, forbidden folders and architecture notes in one concise, tool-neutral file such as an agents instruction file at the root of the repository. Then keep each tool's own file, such as the Claude M D file, tiny and pointed at those shared facts, holding only the parts that are specific to that tool, such as its hooks or subagents. That way a rule you add after an incident reaches every developer and every assistant on the same afternoon.
+
+## The assistant in the build pipeline
+
+One of the highest-value ways to use a coding agent is outside anyone's laptop, running headless inside your continuous integration pipeline. Triage a failing pull request by summarizing the root cause. Bisect a flaky test across recent commits. Draft a routine dependency upgrade with its changelog notes and test output.
+
+Unattended runs invert the rules you use at your desk. Nobody is sitting there to click approve, so run in "don't ask" mode, where everything not explicitly allowed is denied. Give the job a tiny allowlist of tools: reading files, running the test suite, and writing a comment or opening a draft pull request, never merging to the main branch or touching production secrets. Cap both turns and spend tightly. And remember that a pull request opened by an outside contributor carries untrusted text, so treat CI agents that read external pull requests as exposed to prompt injection from day one.
+
 ## What to remember from part six
 
 Claude Code is a finished agent that you configure. With the API you build your own.
@@ -260,8 +272,10 @@ Guidance goes into the letter, access into permissions, and things that must alw
 
 Subagents have their own context. Limiting their tools is the best protection.
 
-Effort says how thoroughly one Claude works. Ultracode is not an effort level. It turns large tasks into workflows with many agents.
+Effort says how thoroughly one Claude works. Ultracode is not an effort level. It turns large tasks into workflows with many agents, leaves the effort level unchanged when toggled in the menu, and sets extra high only when passed at launch.
 
 MCP servers can be added locally, for the project, or for the user. The project file is shared and needs each person's consent. Secrets stay outside.
+
+In mixed-tool teams, keep shared repository conventions in one source of truth so instruction files do not drift. In headless build pipelines, use "don't ask" mode, narrow allowlists, strict budgets and no production secrets.
 
 Explore, plan, let it verify its own work, go in small steps, and clear the conversation between tasks.

@@ -300,6 +300,20 @@ So treat foreign servers as you would treat any foreign package that you install
 
 This is a good bridge to the subject of security, but before we go there, we will visit a program in which all of this comes together. An agent with a loop, with tools, with permissions and with servers. It is called Claude Code.
 
+## Dry runs and small blast radii
+
+When you build tools for operations, version control or issue trackers, think about what happens when a sensible instruction lands at the wrong scale. "Close all stale tickets." "Update the tags on matching records." "Remove unused branches." One overly broad filter turns a housekeeping request into a messy afternoon.
+
+Design write tools with a small blast radius and a preview mode. First, separate reading from writing, and separate previewing from applying. Give destructive or bulk tools a dry-run option that returns the exact count and sample identifiers of what would change, without changing anything. Second, enforce a hard cap inside the tool itself. A cleanup tool that may archive at most twenty five items per call forces a conversation before it can wipe out three thousand. And third, return the undo handle, such as the commit hash, the previous version or the backup identifier, so recovery takes one step instead of an excavation.
+
+## When fifty servers become a burden
+
+Connecting your first two MCP servers feels magical. Connecting your fifteenth quietly makes your agent worse.
+
+Every connected server contributes its tool names, descriptions and schemas to the request. Fifty tools across six servers can consume tens of thousands of tokens before the user types a single word. You pay for that overhead on every turn, and worse, the model has to pick the right needle from a growing haystack of overlapping verbs. One server calls it create issue, another calls it open ticket, a third calls it file bug.
+
+The discipline is the same across Claude, OpenAI, Gemini and every MCP host. Enable only the servers and tools that belong to the task, using explicit allowlists rather than connecting everything globally. Give overlapping tools clear system prefixes and sharp boundary sentences. And when an agent genuinely needs access to a large catalog of tools, keep most definitions out of the prompt and expose a tool search step so only the matching definitions load on demand.
+
 ## What to remember from part five
 
 The model asks, and your code acts. A tool receives only the form that the model has filled in, never the conversation.
@@ -323,5 +337,7 @@ Put the approval inside the tool, right before the effect. The default is no. A 
 In MCP there are hosts, clients and servers. The two transports are standard I O for local servers and streamable HTTP for remote ones. Tools are controlled by the model, resources by the application, prompts by the user.
 
 The connector in the API reaches only remote servers and only tools.
+
+Give bulk and operations tools a dry-run mode, a hard cap on affected items and an undo handle. Prevent schema bloat with strict allowlists and on-demand tool search when connecting many MCP servers.
 
 And everything that comes from a foreign server, including its descriptions, is untrusted text.

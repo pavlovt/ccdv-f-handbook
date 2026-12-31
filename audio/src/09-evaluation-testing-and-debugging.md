@@ -242,6 +242,22 @@ Teams that measure learn from each mistake. Teams that do not measure have the s
 
 If you are going to do only one thing tomorrow because of this book, let it be this. Take twenty real cases from your application. Write next to each one what a good answer would be. That is a beginning, and it takes one morning. Everything else grows out of it.
 
+## Testing a coding agent on real repositories
+
+Evaluating a text summary is one thing. Evaluating a coding agent that edits files, runs tests and opens pull requests is harder, because a single lucky run proves very little.
+
+The reliable pattern is a small benchmark built from your own repository. Pick twenty or thirty past tasks or bug fixes whose real answer you already know. Pin each task to the exact starting commit inside a clean, reproducible container. Give the agent only the problem description and the repository at that commit, never the later fix. Grade the outcome automatically by applying a hidden test suite that the agent cannot see or edit.
+
+Run each task several times and track the pass rate, not just a single pass or fail. Engineers often call the probability that at least one of k attempts succeeds pass at k, and also measure how reliably every attempt succeeds. The gap between those two numbers tells you whether the agent is genuinely dependable or merely lucky occasionally. And always distinguish an environment failure, such as a broken package mirror or a flaky container, from a failure of the agent itself.
+
+## When a quiet upgrade breaks step seven
+
+The hardest regressions to notice are not sudden crashes. They are multi-turn agent runs that used to finish cleanly in six steps and now wander off at step seven after a model upgrade, a changed tool description or a tweaked system prompt.
+
+The final answer may still look polite. Your single-turn evaluations may still be green. The damage hides inside the trajectory: which tools were called, in what order, with which arguments, and how many retries it took.
+
+Keep a small set of golden traces from real tasks that your agent handles well. After any model change, tool edit or prompt change, replay the same tasks and compare the trajectories side by side. Watch for three early warning signs: more turns to finish the same job, a jump in invalid tool arguments, and a sudden drop in how often the model reaches for the right lookup tool first. Finding a drift at step seven on a benchmark takes five minutes. Finding it from a month of inflated invoices takes five weeks.
+
 ## What to remember from part eight
 
 Language models cannot be tested by exact comparison. Use an evaluation: many examples, a way to judge them, and a rate that you compare between versions. Keep the classic tests for the ordinary code.
@@ -267,6 +283,8 @@ Log identifiers, versions, tokens, duration, stop reasons, tools and found docum
 When debugging, capture the exact request, repeat it, and question the six suspects: context, prompt, tools, model, settings, and your own code. Insert the perfect context by hand in order to test the search.
 
 In an A B test, divide by users, choose the main number beforehand, start small, run whole weeks, and keep the way back open.
+
+Evaluate coding agents on pinned repository commits with hidden tests and repeated runs, separating environment flakes from model failures. Save golden traces so you can spot multi-turn trajectory regressions after quiet model or tool upgrades.
 
 And every mistake becomes an example, so that it costs you only once.
 

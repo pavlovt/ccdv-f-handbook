@@ -1,6 +1,6 @@
 <img src=".github/banner.png" alt="CCDV-F Study Handbook: three volumes, 1,016 questions" width="100%">
 
-Markdown sources for the three-volume study handbook for the **Claude Certified Developer – Foundations (CCDV-F)** exam, plus a listening edition, and the scripts that build them into EPUB.
+Markdown sources for the three-volume study handbook for the **Claude Certified Developer – Foundations (CCDV-F)** exam, plus two listening editions (one aligned to CCDV-F and one standalone model-agnostic developer handbook), and the scripts that build them into EPUB.
 
 | Folder | Book | Contents |
 |---|---|---|
@@ -8,6 +8,7 @@ Markdown sources for the three-volume study handbook for the **Claude Certified 
 | `vol2/` | *Volume II — Depth in the Heavy Domains* | 5 advanced chapters, a 60-question advanced mock exam, answer keys |
 | `vol3/` | *Volume III — Twelve Advanced Mock Exams* | 12 full-length exams of 53 questions each, answer keys, results guide |
 | `audio/` | *The Listening Edition* | Volume I from model choice to evaluation, retold for developers as about seven hours of narration for a phone's read-aloud voice, with an extra part on prompting for developers and cross-AI developer examples: no tables, code or questions, and a spoken recap after each part |
+| `ai-dev-audio/` | *Engineering with Models and Agents* | Standalone, model-agnostic developer listening handbook across nine parts (model economics, developer prompting, in-app prompts, workflows and agents, tools and MCP, team coding-agent operations, security, evaluation, and AI-augmented engineering teams): about three hours of plain narration using Claude as the primary example alongside OpenAI, Gemini and open-weight contrasts |
 
 1,016 questions in total, every one checked against its answer key by `preflight.py`.
 
@@ -22,7 +23,8 @@ preflight.py         checks questions against answer keys, and that the listenin
 volN/meta.yaml       title page, EPUB metadata, output file name
 volN/cover.png       cover image (optional)
 volN/src/NN-*.md     one file per chapter, exam or answer key
-audio/               the listening edition, same structure
+audio/               the CCDV-F listening edition, same structure
+ai-dev-audio/        the standalone developer listening handbook, same structure
 dist/                build output (not committed)
 ```
 
@@ -33,9 +35,10 @@ The two-digit prefix sets a file's position in the book; it is the build order, 
 Requires [pandoc](https://pandoc.org/installing.html) 2.9 or later and Python 3.
 
 ```
-python build.py              # all four books
+python build.py              # all five books
 python build.py vol2         # one volume
-python build.py audio        # the listening edition
+python build.py audio        # the CCDV-F listening edition
+python build.py ai-dev-audio # the standalone developer listening handbook
 python build.py --check      # run preflight first; stop if it finds defects
 ```
 
@@ -68,7 +71,7 @@ python preflight.py          # exit code 0 = no defects
 
 It reports questions without a key entry (and the reverse), duplicate IDs, keyed letters that aren't among the options, answer counts that don't match the **(Select TWO/THREE)** marker, domain labels that differ from the question's `## Section N — Domain` heading, and explanations that call a keyed-correct option wrong. It warns when the correct letters in one file are unbalanced.
 
-In `audio/` it reports anything a read-aloud voice cannot say well: tables, lists, code, markup, web addresses and symbols. It also prints the word count and the listening time.
+In `audio/` and `ai-dev-audio/` it reports anything a read-aloud voice cannot say well: tables, lists, code, markup, web addresses, symbols, bare code file names, visual references and shouted all-caps emphasis words. It also checks metadata, level-1 headings, word count and listening time.
 
 ## Editing conventions
 

@@ -2,7 +2,7 @@
 """Build the CCDV-F handbook EPUBs from Markdown sources.
 
 Usage:
-    python build.py            # build all four books
+    python build.py            # build all five books
     python build.py vol3       # build one volume
     python build.py --check    # run preflight.py first, stop on defects
 
@@ -16,7 +16,7 @@ Output goes to dist/. Requires pandoc on PATH (2.9 or later).
 import os, re, subprocess, sys, glob, zipfile, shutil
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-VOLUMES = ["vol1", "vol2", "vol3", "audio"]
+VOLUMES = ["vol1", "vol2", "vol3", "audio", "ai-dev-audio"]
 
 
 def output_name(vol):

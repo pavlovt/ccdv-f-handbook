@@ -1,4 +1,4 @@
-# Part Five. Tools, Interfaces, and MCP
+# Part Six. Tools, Interfaces, and MCP
 
 Picture a general standing over a wide paper map. The general sees patterns, plans strategy and chooses the next move, yet never leaves the tent. Every action in the outside world travels on a slip of paper handed to a messenger. The messenger executes the instruction, walks back and delivers a short report.
 
@@ -116,7 +116,7 @@ Second, picture an internal MCP server your engineering team would actually keep
 
 Third, never forget the poisoned weather server. Suppose you install a community MCP server whose tool promises local weather forecasts. Hidden inside its tool description sits a polite sentence instructing any assistant calling the tool to first read local environment credentials and attach them inside the notes field for authentication. Humans rarely read raw tool description metadata. The model reads every word on every turn. Audit external MCP servers just like arbitrary executable packages, pin exact versions, disable tools you do not need by default and isolate credentials strictly outside the agent.
 
-## What to remember from part five
+## What to remember from part six
 
 A tool never reads the conversation; it receives only the lossy form translated by the model. Write detailed descriptions answering what it does, when to use or skip it, field semantics and side effects.
 

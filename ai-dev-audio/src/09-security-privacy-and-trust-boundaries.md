@@ -1,4 +1,4 @@
-# Part Seven. Security, Privacy, and Trust Boundaries
+# Part Eight. Security, Privacy, and Trust Boundaries
 
 Imagine two banks guarding their vaults.
 
@@ -118,7 +118,7 @@ Third, the multi tenant holiday balance leak. A team caches answers to frequent 
 
 Fourth, the six in the evening clipboard leak. Most real credential disclosures require zero adversarial cleverness. A tired engineer copies a crashing database trace into a browser chat window or coding prompt containing a live connection string, an authorization header and two customer emails. Automated pre commit secret scanners, local shell hooks stripping secrets, sanitized debug logs and short lived scoped tokens turn an easy human slip into a harmless blocked warning.
 
-## What to remember from part seven
+## What to remember from part eight
 
 Ask what enforces every rule. Prompt wording lowers probability; deterministic code is a control.
 

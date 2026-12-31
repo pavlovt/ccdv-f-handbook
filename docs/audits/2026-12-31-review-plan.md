@@ -110,6 +110,11 @@ Done on 2026-12-31. Final check: `python preflight.py` reports 0 defects in all 
 - Not done: nobody has listened to the result with a read-aloud voice. Preflight checks symbols and structure, not rhythm.
 - One correction to my own text: a forward reference in part two of `audio/` promised a passage on worktrees in part six that volume one does not support; it was removed.
 
-### Proposal that is still open
+### Two new parts in the developer handbook
 
-`ai-dev-audio/` has no part on retrieval, knowledge and memory (one section in part three covers it), and none on shipping a model feature to users: design for uncertainty, fallbacks and degraded modes, human handoff, feedback capture, and the decision not to use a model. Both are worth a part of their own.
+Added on request after the review, as v1.6.0. `ai-dev-audio/` now has eleven parts, 40,530 words, about 4.5 hours.
+
+- Part four, Retrieval, Knowledge, and Memory: when a search is needed at all, cutting and indexing, search by meaning and by words, reranking, query rewriting, freshness, permissions on retrieved text, measuring the search apart from the answer, memory about a user, and why training is rarely the way to teach facts.
+- Part ten, Shipping a Model Feature to Users: whether a model is needed, designing for wrong answers, levels of freedom, waiting, failure of the provider, the door to a human, feedback, rollout in the shadow, cost per user, and what the rest of the company is told.
+
+The former parts four to eight are now five to nine, and the part for team leads is part eleven. Cross-references were checked by search; the files were renamed with `git mv`.

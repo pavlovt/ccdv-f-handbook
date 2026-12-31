@@ -1,4 +1,4 @@
-# Part Nine. AI-Augmented Engineering Teams
+# Part Eleven. AI-Augmented Engineering Teams
 
 Most advice about artificial intelligence stops at the individual developer: better prompts, faster scripts, sharper tools. Yet software is rarely shipped by one person sitting alone. It is built by a team over years, with changing members, evolving architecture, shared on call rotations and real business consequences.
 
@@ -166,7 +166,7 @@ Team A measures success by weekly pull request count and share of code authored 
 
 Team B starts more slowly. Week one sets lean shared repository instructions, a twenty line verification note template for pull requests, three fast hooks protecting migrations, formatting and type checks, and a strict norm splitting changes under a few hundred lines. Week four builds a twenty five case evaluation set drawn from real bugs and clean past pull requests. Six months later, Team B merges slightly fewer raw lines of code than Team A, while shipping meaningful customer features markedly faster, rolling back fewer releases and onboarding new engineers with far stronger mental models. Speed multiplied by discipline compounds; speed multiplied by noise decays.
 
-## What to remember from part nine
+## What to remember from part eleven
 
 Decide what to delegate by two questions, how easily the result can be checked and how easily it can be undone. Introduce agents with a baseline, a small pilot on real tickets and shared files, and expect review to become the next constraint.
 

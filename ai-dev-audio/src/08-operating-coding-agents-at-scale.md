@@ -1,4 +1,4 @@
-# Part Six. Operating Coding Agents Across a Team
+# Part Seven. Operating Coding Agents Across a Team
 
 Up to here, much of our attention went into building systems around a model API. Now we look at a different engineering task: operating finished coding agents across a real software team.
 
@@ -96,7 +96,7 @@ When a test flakes across recent commits on the main branch, a scheduled job sta
 
 Compare that with pointing an unrestricted agent carrying deployment tokens at arbitrary pull requests from public forks. Safe automation comes from trimming authority to match the exact narrow job, never from trusting good intentions.
 
-## What to remember from part six
+## What to remember from part seven
 
 Coding agents are configured, not hand built. Keep root instruction files under two hundred lines, non obvious and pruned like a garden.
 

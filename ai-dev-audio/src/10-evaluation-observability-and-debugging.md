@@ -1,4 +1,4 @@
-# Part Eight. Evaluation, Observability, and Debugging
+# Part Nine. Evaluation, Observability, and Debugging
 
 Suppose you run a restaurant and want to know whether your soup is good.
 
@@ -108,7 +108,7 @@ Diffing saved golden trajectories reveals the hidden drift inside two minutes. B
 
 Nothing crashed. No unit test blinked. Golden trace replay caught a step seven drift in five minutes that monthly invoicing would have hidden for five weeks.
 
-## What to remember from part eight
+## What to remember from part nine
 
 Replace exact string checks on model outputs with statistical evaluations, while keeping classic unit tests for all deterministic wrapper code.
 

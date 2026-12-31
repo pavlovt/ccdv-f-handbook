@@ -1,4 +1,4 @@
-# Part Four. Workflows, Agents, and Multi-Agent Systems
+# Part Five. Workflows, Agents, and Multi-Agent Systems
 
 Picture two ways to explore an unfamiliar city.
 
@@ -148,7 +148,7 @@ A customer asks why the shoes they returned have still not been refunded. The ag
 
 Notice what stood silently ready, although that happy run used none of it. A turn cap of twenty five, a token budget, a wall clock limit of two minutes, a breaker for consecutive errors, strict checks on every argument, and a log entry that records why each run ended. You never judge brakes on an empty straight road. You judge them when the shipping service stalls and the customer's message contradicts itself.
 
-## What to remember from part four
+## What to remember from part five
 
 In a workflow, code chooses what happens next; in an agent, the model chooses. Use the simplest approach that fits, and let code hold large item lists while models handle judgment per item.
 

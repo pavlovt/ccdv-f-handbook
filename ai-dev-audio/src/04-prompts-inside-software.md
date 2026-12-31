@@ -58,7 +58,7 @@ When an answer depends on your internal knowledge, current prices or private rep
 
 When a retrieval system fails, print the exact assembled prompt first. Two totally different bugs look identical from the outside: either the right passage was never retrieved, or it was retrieved alongside noisy or outdated pages and got ignored. Adding "be extra accurate" in capitals fixes neither when the missing fact was never in the envelope.
 
-Internal documentation adds a third failure, which is age. You will hear a whole story about that near the end of this part.
+Internal documentation adds a third failure, which is age. You will hear a whole story about that near the end of this part, and the next part is about the search machinery itself.
 
 Codebases add a crucial twist that trips up teams copying document pipelines blindly. Naive fixed size chunking splits a function across two chunks, separating its signature from its return statement, and semantic similarity matches prose comments instead of actual callers. For software repositories, exact text search, symbol definitions, import graphs and whole relevant files routinely beat blunt text chunking. When you do index a large repository for retrieval, split cleanly along syntax boundaries such as functions and classes, keep file paths and imports attached, and bring along the tests that exercise that code.
 

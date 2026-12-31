@@ -118,3 +118,7 @@ Added on request after the review, as v1.6.0. `ai-dev-audio/` now has eleven par
 - Part ten, Shipping a Model Feature to Users: whether a model is needed, designing for wrong answers, levels of freedom, waiting, failure of the provider, the door to a human, feedback, rollout in the shadow, cost per user, and what the rest of the company is told.
 
 The former parts four to eight are now five to nine, and the part for team leads is part eleven. Cross-references were checked by search; the files were renamed with `git mv`.
+
+### A part on code review and approval
+
+Added on request as v1.7.0. Part eleven, Code Review and Approval: People, Machines, and Who Signs. Review material existed only in pieces (parts one, two and nine, and the team part); none of it answered who reviews and who approves. The team part is now part twelve and points back to the new part.

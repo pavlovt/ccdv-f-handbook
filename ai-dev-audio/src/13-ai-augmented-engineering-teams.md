@@ -1,4 +1,4 @@
-# Part Eleven. AI-Augmented Engineering Teams
+# Part Twelve. AI-Augmented Engineering Teams
 
 Most advice about artificial intelligence stops at the individual developer: better prompts, faster scripts, sharper tools. Yet software is rarely shipped by one person sitting alone. It is built by a team over years, with changing members, evolving architecture, shared on call rotations and real business consequences.
 
@@ -40,7 +40,7 @@ At ninety days, look at the baseline again, and expect a mixed picture. Usually 
 
 When writing code gets cheap, human attention becomes the scarce bottleneck. Old code review norms assumed authors typed slowly enough that pull requests naturally stayed modest and thoughtful. Coding agents break that assumption overnight.
 
-Reset team norms explicitly. First, cap reviewable change size. An agent can generate fifteen hundred lines in three minutes, yet no tired teammate can review fifteen hundred lines safely at four in the afternoon. Split features into small vertical slices, separating structural refactors from behavioral edits and generated files from hand logic.
+Part eleven dealt with who reviews and who approves. Here are the habits around that decision, and you should reset them explicitly. First, cap reviewable change size. An agent can generate fifteen hundred lines in three minutes, yet no tired teammate can review fifteen hundred lines safely at four in the afternoon. Split features into small vertical slices, separating structural refactors from behavioral edits and generated files from hand logic.
 
 Second, ask authors to attach a brief verification note alongside the diff: what changed, what was run with exact output, which assumptions remain, and which parts an agent drafted that deserve extra scrutiny. The person opening the pull request still owns every single line. "The agent wrote it" is never an explanation during a postmortem.
 
@@ -58,7 +58,7 @@ First, limit the work in progress. Nobody opens a new pull request while two of 
 
 Second, let a machine make the first pass and a human the second. An automated reviewer in a fresh context, with the adversarial brief from part two, catches a good share of plain defects before a person spends any attention. The author deals with those findings first. The human then reviews for what the machine is bad at, which is whether this is the right change at all.
 
-Third, match the review to the risk and not to the size. A change that renames a variable in forty files needs a glance and a green build. A change of twelve lines in the permission check needs the most careful reader on the team and half an hour. If your process gives both of them the same single approval, it is too heavy for the first and far too light for the second.
+Third, match the review to the risk and not to the size, which is what the four lanes from part eleven are for. A change that renames a variable in forty files needs a glance and a green build. A change of twelve lines in the permission check needs the most careful reader on the team and half an hour. If your process gives both of them the same single approval, it is too heavy for the first and far too light for the second.
 
 ## Anatomy of a healthy AI assisted pull request
 
@@ -166,7 +166,7 @@ Team A measures success by weekly pull request count and share of code authored 
 
 Team B starts more slowly. Week one sets lean shared repository instructions, a twenty line verification note template for pull requests, three fast hooks protecting migrations, formatting and type checks, and a strict norm splitting changes under a few hundred lines. Week four builds a twenty five case evaluation set drawn from real bugs and clean past pull requests. Six months later, Team B merges slightly fewer raw lines of code than Team A, while shipping meaningful customer features markedly faster, rolling back fewer releases and onboarding new engineers with far stronger mental models. Speed multiplied by discipline compounds; speed multiplied by noise decays.
 
-## What to remember from part eleven
+## What to remember from part twelve
 
 Decide what to delegate by two questions, how easily the result can be checked and how easily it can be undone. Introduce agents with a baseline, a small pilot on real tickets and shared files, and expect review to become the next constraint.
 

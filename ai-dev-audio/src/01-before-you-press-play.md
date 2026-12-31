@@ -16,9 +16,9 @@ Every concrete example needs a real home. Throughout this book I use Claude as m
 
 At the same time, most teams do not live inside one single vendor forever. You might use Claude for deep architecture work, an OpenAI model or Codex for a second opinion or a fallback, Gemini when you want another model family or massive media inputs, and an open weight model on your own hardware when data cannot leave your building. So whenever an idea behaves differently across ecosystems, I will name the contrast plainly. Prompt caching works slightly differently across providers. Reasoning effort dials carry different names. Repository instruction files are shared across tools under different file names. Evaluation judges work best across different model families. Learning the principle once lets you switch tools without relearning your craft.
 
-## How the eleven parts are organized
+## How the twelve parts are organized
 
-There are eleven parts, arranged in the order a working developer actually meets these decisions.
+There are twelve parts, arranged in the order a working developer actually meets these decisions.
 
 Part one covers model economics, capability tiers, context windows, caching, batching, reasoning effort, latency, fallbacks and the true cost of a finished job.
 
@@ -40,7 +40,9 @@ Part nine covers evaluation, observability and debugging. You will learn how to 
 
 Part ten is about shipping a feature with a model in it to real users. It covers deciding whether a model is needed at all, designing for wrong answers, levels of freedom, waiting, what happens when the provider is not there, the door to a human, feedback you can use, a careful rollout, and what one user costs.
 
-Part eleven is for the person who leads the team. It covers which work to hand to an agent and which to keep, the first ninety days of a rollout, the review queue, who is responsible when an agent's change fails, architectural drift, documentation that agents read, onboarding and hiring, honest metrics and estimates, licenses and audit, and a shared team library of evaluations, skills and hooks.
+Part eleven is about code review and approval, and the argument over whether people or machines should do it. It takes review apart into five jobs, shows where machine reviewers and human reviewers each fail, sorts changes into four lanes by risk, and ends with a way to settle the question in your own team with four weeks of measurement.
+
+Part twelve is for the person who leads the team. It covers which work to hand to an agent and which to keep, the first ninety days of a rollout, the review queue, who is responsible when an agent's change fails, architectural drift, documentation that agents read, onboarding and hiring, honest metrics and estimates, licenses and audit, and a shared team library of evaluations, skills and hooks.
 
 You can listen straight through, or jump straight to the part that solves the problem sitting in your backlog today. Each part ends with a short section called What to remember, which gathers the core habits so you can revisit them on a short walk.
 

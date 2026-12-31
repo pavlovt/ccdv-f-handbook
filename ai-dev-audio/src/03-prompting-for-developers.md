@@ -66,6 +66,18 @@ First, flip the direction and ask to be interviewed. "I want to add a customer l
 
 Second, point to a good sibling inside your own codebase. "Build this following the invoice export: same permission guard, same background job runner, same date formatting. Columns are name, email, city and last order date, scoped to the active filter, with no new dependencies." That sentence, "do it like this one," may be the highest leverage phrase in developer prompting. Just make sure you point to your cleanest modern sibling, not the oldest hack in the repository.
 
+## Test the design before you build it
+
+The most expensive mistakes a senior engineer makes are not in code. They are in the design that forty pull requests are then built on. A coding assistant is very good at testing a design, and most people never ask it to, because they open the tool only when it is time to type.
+
+The request that does not work is this one. "Here is my design for the new notification service. What do you think?" You get three compliments and two suggestions about naming. The model is agreeable by default, and you asked for an opinion.
+
+Ask for an attack instead, and give it something to attack with. "Here is the design, and here are the numbers. Two million notifications a day, with peaks of three hundred a second, and a promise that nobody gets the same message twice. You are the engineer who will be on call for this in a year. Describe the three incidents most likely to wake you, with the sequence of events that leads to each one. Then tell me which part of the design you would change first, and what that change would cost." Now the answer is about a queue that fills up when the email provider is slow, and about a message that was sent while its confirmation was lost.
+
+Two more questions earn their place in every design review. The first is, "What is the simplest design that meets these numbers, and what would I give up compared with mine?" Quite often you find that the simple one is enough for the next two years. The second is, "Which decisions here are hard to reverse once real data exists?" That one tells you where to spend your own careful hours, and where you can afford to be wrong.
+
+When the design has survived, ask for one last thing, a decision record of half a page. What we chose, which alternatives we looked at, why we rejected them, and what would make us think again. It takes the assistant a minute, because the whole discussion is still in the conversation. In a year, when somebody asks why the service uses a queue here, the answer exists. The next agent that works in this repository can read it too, and that keeps it from helpfully undoing your decision.
+
 ## Say where the work ends
 
 You ask to fix a rounding bug in discounts. You receive the rounding fix, plus the function split into three helpers, a new discount class, renamed variables, updated comments in an unrelated file and a configuration flag nobody requested. Now your reviewer stares at four hundred lines instead of four, and the tiny mistake in the actual fix hides in plain sight.
@@ -81,6 +93,24 @@ Deep in every mature codebase lives a nine hundred line function written fourtee
 Refactoring means changing structure without changing behavior. When behavior is undocumented, nobody can tell whether a rewrite preserved it.
 
 Split legacy refactors into three distinct steps. First, discovery only: "Read this function and list every business rule it implements, flagging anything that looks unusual or accidental. Change nothing." Bring that list to the teammate who knows the domain best. Second, characterization tests: "Write tests that lock down what this function actually does today, quirky rules included. Do not fix suspected bugs yet; record current behavior and point them out." Third, restructure incrementally: "Now refactor in small steps, running the tests after each step without modifying the tests. If a test fails, revert the step and tell me why." Whenever possible, replay ten thousand real historical orders through old and new versions side by side and demand zero differences. Fix real bugs later in a separate commit so structure and behavior never tangle.
+
+## One change in four hundred files
+
+Sooner or later a senior engineer owns a change that is simple in each place and large in total. Replace the old logging library. Move every handler to the new way of checking permissions. Four hundred files.
+
+The request that goes wrong is the obvious one. "Migrate the whole repository to the new permission check." The agent starts well. Around file sixty its context is full of earlier files, and it begins to improvise. Around file two hundred it reports that it is finished. You get one pull request with nine thousand changed lines that nobody can review. Three hundred and seventy files are right, thirty are subtly different, and you do not know which thirty.
+
+Do it in four steps, the way you would plan it for a team of people.
+
+First, do five files by hand with the assistant, and choose five that differ from each other. The easy one, the one with a custom check, the one with no tests. This is where you discover the three cases that the simple rule does not cover.
+
+Second, turn what you learned into a written recipe. The rule, the three special cases and what to do in each, and one instruction that matters more than the others. "When a file does not fit any of these cases, do not improvise. Leave it alone and put it on a list with the reason."
+
+Third, let ordinary code hold the list of four hundred files, and give each file or each small folder to a fresh agent that has the recipe and nothing else. If a mechanical tool can do the simple cases, such as a script that rewrites the syntax tree, let it, and keep the agents for the files that the tool refuses. A script makes the same change four hundred times. A model makes it four hundred times, each a little differently.
+
+Fourth, land it in pieces that a person can review, twenty or thirty files at a time, each piece passing the tests on its own. And define finished with a search, not with a feeling. The migration is done when a search for the old call finds nothing outside the list of exceptions.
+
+That list of exceptions is the real result. Out of four hundred files, three hundred and eighty were boring. The twenty on the list are where a senior engineer's afternoon should go.
 
 ## Invented APIs and slopsquatted packages
 
@@ -130,7 +160,7 @@ Every production prompt needs the world's physical numbers. "This table holds ei
 
 "Write a script deleting backups older than thirty days" looks harmless until the backup job silently breaks for thirty days and the tidy script faithfully erases your very last good backup, or an empty environment variable resolves a delete path to root.
 
-Whenever a script deletes, overwrites, moves or sends, bake four safeguards into your request: default to dry run and require an explicit apply flag to mutate anything; fail loudly on empty, missing or suspicious inputs; enforce a safety floor such as always keeping the seven newest backups regardless of age; and print a summary returning a clear nonzero exit code on failure. Give your coding agent similar clear lines on your laptop between routine local actions and destructive or shared actions like force pushing or mutating shared databases.
+Whenever a script deletes, overwrites, moves or sends, put four safeguards into your request. It runs as a dry run by default, and changes something only when an explicit apply flag is given. It fails loudly when an input is empty, missing or suspicious. It keeps a safety floor, such as the seven newest backups whatever their age. And it prints a summary and returns a nonzero exit code when anything failed. Give your coding agent similar clear lines on your laptop between routine local actions and destructive or shared actions like force pushing or mutating shared databases.
 
 ## Fresh session adversarial reviews
 
@@ -154,7 +184,7 @@ The problem is no longer the model's capability. Three wrong designs and your an
 
 ## One change across two repositories
 
-Modern software often spans a backend service, a shared API schema and a web or mobile client living in separate repositories. Ask an agent inside the frontend repo to wire up a new field and it cannot see the backend, so it invents field names, nullability rules and error shapes.
+Modern software often spans a backend service, a shared API schema and a web or mobile client living in separate repositories. Ask an agent inside the frontend repository to wire up a new field and it cannot see the backend, so it invents field names, nullability rules and error shapes.
 
 Never let two isolated sessions guess each other's contract. Write the wire contract down first: endpoint path, request and response shapes, nullable fields and error codes. Feed that exact artifact into both sessions. Sequence the rollout backward compatibly: update the server so it emits the new shape without breaking old callers, verify real responses against the contract, then update the client and test error paths and missing optional fields. Better still, generate types or clients directly from a single shared schema rather than relying on prose staying aligned.
 
@@ -183,6 +213,10 @@ Code is verifiable by running it, wrong code looks just as tidy as right code, a
 Give bugs symptoms, exact errors, timing and reproduction steps. Demand the root cause and evidence before the edit, blocking null check bandages and speculative retries.
 
 Label theories as theories, ask for citations to actual opened code, and interview the model or point to a clean sibling file when building new features.
+
+Before you build, ask the model to attack the design with your real numbers, and keep the decision in a short record that people and agents can read later.
+
+For a change across hundreds of files, pilot a few by hand, write the recipe, let code hold the list, and land it in pieces that a person can review.
 
 Bound the scope explicitly so unrelated code stays untouched. For legacy code, document rules, write characterization tests, and only then refactor in small verified steps.
 

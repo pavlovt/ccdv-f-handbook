@@ -7,8 +7,8 @@ Markdown sources for the three-volume study handbook for the **Claude Certified 
 | `vol1/` | *A Study Handbook for the CCDV-F Exam* | 12 chapters across the eight exam domains, chapter questions, a 53-question mock exam, answer keys, glossary, resources |
 | `vol2/` | *Volume II — Depth in the Heavy Domains* | 5 advanced chapters, a 60-question advanced mock exam, answer keys |
 | `vol3/` | *Volume III — Twelve Advanced Mock Exams* | 12 full-length exams of 53 questions each, answer keys, results guide |
-| `audio/` | *The Listening Edition* | Volume I from model choice to evaluation, retold for developers as about seven hours of narration for a phone's read-aloud voice, with an extra part on prompting for developers and cross-AI developer examples: no tables, code or questions, and a spoken recap after each part |
-| `ai-dev-audio/` | *Engineering with Models and Agents* | Standalone, model-agnostic developer listening handbook across nine parts (model economics, developer prompting, in-app prompts, workflows and agents, tools and MCP, team coding-agent operations, security, evaluation, and AI-augmented engineering teams): about three hours of plain narration using Claude as the primary example alongside OpenAI, Gemini and open-weight contrasts |
+| `audio/` | *The Listening Edition* | Volume I from model choice to evaluation, retold for developers as about seven and a half hours of narration for a phone's read-aloud voice, with an extra part on prompting for developers and examples for senior developers and team leads in every part: no tables, code or questions, and a spoken recap after each part |
+| `ai-dev-audio/` | *Engineering with Models and Agents* | Standalone, model-agnostic developer listening handbook across nine parts (model economics, developer prompting, in-app prompts, workflows and agents, tools and MCP, team coding-agent operations, security, evaluation, and a long part for team leads on AI-augmented engineering teams): about three and a half hours of plain narration using Claude as the primary example alongside OpenAI, Gemini and open-weight contrasts |
 
 1,016 questions in total, every one checked against its answer key by `preflight.py`.
 
@@ -71,7 +71,7 @@ python preflight.py          # exit code 0 = no defects
 
 It reports questions without a key entry (and the reverse), duplicate IDs, keyed letters that aren't among the options, answer counts that don't match the **(Select TWO/THREE)** marker, domain labels that differ from the question's `## Section N — Domain` heading, and explanations that call a keyed-correct option wrong. It warns when the correct letters in one file are unbalanced.
 
-In `audio/` and `ai-dev-audio/` it reports anything a read-aloud voice cannot say well: tables, lists, code, markup, web addresses, symbols, bare code file names, visual references and shouted all-caps emphasis words. It also checks metadata, level-1 headings, word count and listening time.
+In `audio/` and `ai-dev-audio/` it reports anything a read-aloud voice cannot say well: tables, lists, code, markup, web addresses, symbols, bare code file names, visual references, shouted all-caps emphasis words and abbreviations a voice reads badly (such as repo, regex or CI). It also fails when the listening time stated in `meta.yaml` is more than about twenty minutes away from the real length. It also checks metadata, level-1 headings, word count and listening time.
 
 ## Editing conventions
 

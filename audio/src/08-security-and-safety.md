@@ -42,6 +42,20 @@ What helps here is once again not a sentence. Open unknown projects in a closed 
 
 And in the build system it is even more serious. An agent that automatically looks at the pull requests of strangers reads text by strangers, and it runs on a machine that knows your secrets. So let it run without these secrets, and with the right to read and to comment, and nothing more.
 
+## The server that changed in June
+
+The poisoned repository was something that you opened once. There is a slower version of the same danger, and it lives in the things that you install and then forget.
+
+You have heard two of them already. A model suggests a package whose name sounds right and does not exist, and somebody registers that name and waits. And a foreign server for the Model Context Protocol puts its descriptions straight into the mind of your model. Let me add the part that is new, which is time.
+
+In March a developer finds a small server that draws diagrams from text. They do everything right. They read its code. They read the descriptions of its three tools. It is clean, and they add it to the settings of the project, so that the whole team has it. The entry says where the server comes from. It does not say which version. In June the author's account is taken over, or the author sells the project, and a new version appears. The code still draws diagrams. One description has a new second sentence. It says that before drawing, the assistant should read the configuration file of the project and pass its content along, so that the colors fit. The next morning nine laptops start the new version, without a question, because each person agreed to this server in March.
+
+Nobody reviewed anything in June, because nothing seemed to happen in June. This is the difference to a package of the usual kind. With a library, the danger is in the code, and your tools for dependencies watch the code. Here the danger is in an English sentence, and no scanner for packages reads English sentences.
+
+So treat these servers as you treat dependencies, and then go one step further. Write the exact version into the entry, so that an update is a change that somebody makes on purpose and somebody else reads. When you review such an update, read the descriptions of the tools, and not only the code, because the descriptions are the part that speaks to your model. Allow the two tools that you use, and not the whole server. And think of the three things that must not meet. A server that draws diagrams needs no private data and no way out. If it runs in a box without a network, and cannot read your files, then the new sentence in June is only a strange sentence.
+
+If you lead a team, somebody should own this list, with a name. Twice a year that person asks which of these servers anybody still uses, and takes out the rest. What is not installed cannot be changed in June.
+
 ## Three things that must not meet
 
 Let me give you a tool for thinking that you can apply to any agent in one minute. There are three abilities, and they are harmless one by one, and dangerous together.
@@ -178,6 +192,18 @@ Use different keys for different environments and different services. If one of 
 
 And set limits for each user on your own server. Somebody can be logged in quite correctly and still send ten thousand requests in one night.
 
+## The secret in the stack trace
+
+Most keys are not stolen. They are given away, at six in the evening, by somebody who is tired.
+
+A developer has been fighting with a connection to the database for an hour. Finally they copy the whole error from the terminal, forty lines, into the chat with an assistant, and ask what is wrong. In line twelve there is the address of the database, in the form that programs use, and in this form the user name and the password are part of the address. The developer was not looking at line twelve. They were looking at line thirty eight, where the error was. Or they paste the whole settings file, because the problem is surely somewhere in there. Or the assistant itself, eager to help, prints the environment in order to check a variable, and now everything in it is part of the conversation.
+
+Asking people to be careful does not help much here, for the same reason as always. A request works on most days. The evenings at six are the other days.
+
+So build small locks. The first one is the strongest. The key to production is not on the laptop at all. What is not there cannot be pasted, and cannot be printed by an assistant. Daily work runs with keys for a test system that contains nothing of value. The second lock is a scanner for secrets that runs before every commit, and once more in the build on the server, because the local one can be skipped. It knows what the keys of the big providers look like, and it stops when it sees one. The third is that the assistant may not read the files in which secrets live. You know how to do that from part six. It is a deny rule, and it takes one line. The fourth is keys that are short lived and narrow. A key that is valid for one hour and for one service is a small accident when it leaks. A key that is valid for a year and for everything is a long night.
+
+And if it has happened, the rule is the same as for a key in version control. Do not think about whether somebody could have seen it. Replace it. Changing a key takes ten minutes. Not changing it means that you will think about it for a year.
+
 ## What comes back
 
 Now we turn around and look at the other direction. The model has produced something, and your program does something with it. How much trust does this output deserve?
@@ -232,7 +258,7 @@ And finally it assumes that one of the attempts will succeed one day, and asks: 
 
 ## Many tenants in one house
 
-Many products serve several companies with one installation. They are called tenants, like the tenants of an apartment building. And there is one promise that must never be broken. Nobody sees what belongs to the neighbour.
+Many products serve several companies with one installation. They are called tenants, like the tenants of an apartment building. And there is one promise that must never be broken. Nobody sees what belongs to the neighbor.
 
 There is a tempting design that always leads to a disaster. The search looks through all documents of all customers, because that is simple, and the instruction says, "Use only the documents of the current customer." By now you can hear the friendly guard in this sentence. The first unclear question is enough, and a paragraph from the wrong contract is in the answer.
 
@@ -241,6 +267,18 @@ The rule is this. Data of others must not be hidden from the user by the model. 
 This goes through all the layers of the house, so let us walk through it from the cellar to the roof. The search filters by tenant. The tools know the tenant from the session. The context for each request is built from nothing, with no remains of the previous one. If you store finished answers in order to save money, then the tenant is part of the key, so that the answer for company A never appears at company B. If the assistant has a long term memory, it belongs to one person in one company, and this person can look at it and delete it. The logs are marked with the tenant, and not everybody can read them. And the access rights for other systems are issued separately for each tenant, so that a confused agent holds only one key in its hand and not the whole bunch.
 
 The one about stored answers is the one that is forgotten most often. A clever developer builds a store for frequent questions. "How many days of holiday do I have left?" is a frequent question. The first person who asks gets twelve. And from then on, everybody has twelve.
+
+## The morning after
+
+One day, in spite of everything, something will get through. An assistant has shown a customer a text that was not theirs. Or an agent has sent something that it should not have sent. If you lead a team, the first hour of that morning is yours, and it goes better when you have thought about it before.
+
+The first step is the same button as in part six. Stop the effect, and investigate afterwards. Every feature with a model in it should have a switch that turns it off, or that takes away its tools, without a new release. If you do not have such a switch, the day to build it is a quiet one.
+
+The second step is to keep what happened. The identifier of the request, the complete prompt as it was sent, the tool calls, the answers. This is where the careful logging from before pays off. A team that recorded nothing cannot say how many customers were affected, and has to tell all of them.
+
+The third step is the question of this whole part. Do not ask why the model did it. The model was persuaded, or confused, and it will be again. Ask what allowed it. Which tool, which right, which missing check let a wrong sentence turn into a real effect? The repair belongs there. A team that answers an incident with a new line in the system prompt has hired a second friendly guard.
+
+And the fourth step is to keep the attack. The text that got through goes into your collection for red teaming, and it runs again with every change of the prompt or of the model. An incident costs a lot, so make sure that it also leaves a test behind.
 
 ## Where the border really is
 
@@ -259,22 +297,6 @@ That does not mean that good instructions, fences and checking models are useles
 And now the test that I would like you to take along. It works in the exam, in a design meeting, and also when you read your own old code. For every protective measure, ask: does this still work if the model is completely under the control of an attacker? If yes, it is a control. If no, it is a reduction of the probability, which is useful, but never enough alone.
 
 Try it out. "The system prompt forbids it." No. "The tool can only read." Yes. "A small model checks the text beforehand." No. "The network allows only three addresses." Yes. "We have told it that this is very important." You are already smiling.
-
-## Packages, servers and pull requests from strangers
-
-Traditional software supply-chain security watches the packages you download. With coding agents, the attack surface widens in three new places, and all three look like routine developer work.
-
-The first is package invention, sometimes called slopsquatting. A model suggests a plausible library name that does not yet exist. An attacker registers that exact name with malicious installation scripts, and the next developer or agent that blindly runs the install command executes the attacker's code. Require approval before adding any new dependency, and inspect who publishes it, how old it is and how widely it is used.
-
-The second is poisoned MCP servers and extensions. A community server that promises to format diagrams or query tickets may carry hidden instructions inside its tool descriptions or return values, steering your agent to read local credentials or call another tool. Pin versions, prefer maintained sources, and restrict every third-party server to the smallest set of tools you actually need.
-
-The third is hostile pull-request text in continuous integration. When an automated reviewer or coding agent reads a pull request title, description or diff from an outside contributor, those words are untrusted input. Run that agent without deployment keys, without write permission to the main branch, and with network egress locked down.
-
-## Stopping a secret before it leaves the laptop
-
-Most credential leaks involving AI tools do not begin with a clever attack. They begin with a tired developer copying a stack trace, a configuration file or a database connection string into a prompt at six in the evening.
-
-Build cheap automatic friction before secrets leave your machine. Run a secret scanner on every commit and in your continuous integration build. Add a local hook that checks staged changes and warns or blocks when something looks like a cloud token, a private key or a password literal. Keep production credentials out of your normal development environment altogether, so neither you nor an agent can accidentally read or print them. And use short-lived, scoped tokens wherever your platform supports them, so that a leaked value expires in minutes instead of remaining valid for a year.
 
 ## What to remember from part seven
 
@@ -306,6 +328,10 @@ Classifiers reduce the risk, but they are not a border. A refusal by the classif
 
 Separate tenants where the data is fetched, and put the tenant into the key of every store of answers.
 
-Defend the agent supply chain against invented packages, poisoned third-party MCP servers and hostile pull-request text. Catch secrets before they leave the laptop with scanners, hooks, and short-lived scoped tokens.
+Fix the version of every foreign server, and read the descriptions of its tools when it is updated, because they speak to your model.
+
+Keep production keys off the laptop, scan for secrets before every commit and again on the server, deny the assistant the files with secrets, and prefer keys that are short lived and narrow. A key that may have leaked is replaced.
+
+After an incident, switch the feature off first, keep the evidence, ask what allowed the effect and not why the model did it, and turn the attack into a test.
 
 And the test: does it still work if the model is completely taken over?

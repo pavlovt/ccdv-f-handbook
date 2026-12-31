@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check every question in the CCDV-F handbook against its answer key.
 
-Usage:  python preflight.py [vol1 vol2 vol3 audio]      (default: all books)
+Usage:  python preflight.py [vol1 vol2 vol3 audio ai-dev-audio]      (default: all books)
 Exit code 0 = no defects, 1 = defects found. Warnings never fail the run.
 
 Defects:
@@ -156,7 +156,19 @@ UNSPEAKABLE = [
     (re.compile(r"\b\w+\.(?:md|json|py|yaml|yml|js|ts|tsx|jsx|sh|env|sql|csv|txt|html|css|toml|lock)\b"), "file name"),
     (re.compile(r"\b(?:table|code|figure|list|diagram|chart|screenshot|column|row) (?:above|below)\b", re.I), "refers to something on the page"),
     (re.compile(r"\b(?:IMPORTANT|NEVER|ALWAYS|CRITICAL|WARNING|MUST|NOTE)\b"), "all-caps emphasis word"),
+    (re.compile(r"\b(?:stderr|stdout|stdin|regex|repos?|IDs?|OS|CI|CD|PRs?|UI|UX|QA|vs|etc|eg|ie)\b"), "abbreviation a voice reads badly"),
 ]
+
+NUMBER_WORDS = {w: i for i, w in enumerate(
+    "zero one two three four five six seven eight nine ten eleven twelve".split())}
+
+
+def stated_hours(meta):
+    """The listening time a description promises, e.g. 'About seven and a half hours'."""
+    m = re.search(r"\babout (\w+)( and a half)? hours\b", meta, re.I)
+    if not m or m.group(1).lower() not in NUMBER_WORDS:
+        return None
+    return NUMBER_WORDS[m.group(1).lower()] + (0.5 if m.group(2) else 0)
 
 
 def check_audio(vol):
@@ -185,7 +197,14 @@ def check_audio(vol):
                 m = rx.search(text)
                 if m:
                     defects.append(f"{name}:{n}: {what}: {text[max(0, m.start() - 25):m.end() + 25]!r}")
-    print(f"{vol}: {words} words, about {words / 150 / 60:.1f} hours at 150 words a minute, {len(defects)} defects")
+    hours = words / 150 / 60
+    if os.path.isfile(meta_path):
+        stated = stated_hours(meta)
+        if stated is None:
+            defects.append(f"{vol}/meta.yaml: description does not state the listening time as 'About <number> [and a half] hours'")
+        elif abs(stated - hours) > 0.3:
+            defects.append(f"{vol}/meta.yaml: description says about {stated:g} hours, the text is {hours:.1f} hours")
+    print(f"{vol}: {words} words, about {hours:.1f} hours at 150 words a minute, {len(defects)} defects")
     for d in defects:
         print("  DEFECT  " + d)
     return len(defects)

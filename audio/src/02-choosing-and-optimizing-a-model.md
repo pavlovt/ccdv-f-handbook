@@ -214,6 +214,18 @@ Now the other three. Caching does nothing to quality. It makes the first word ap
 
 So the sensible order is to use the free levers first. Is the repeated part of the prompt cached? Is the work that nobody waits for in a batch? Is the prompt full of things the model does not need? Only when these are done should you start trading quality for money by changing the model or the effort.
 
+## The silence before the first word
+
+Speed has a detail that the triangle hides. Two systems can both need four seconds for an answer, and one feels broken while the other feels quick. The difference is when the first word arrives.
+
+There are two clocks. The first measures the silence until the first word appears, and engineers call it time to first token. The second measures until the last word. A developer who looks at an empty panel for four seconds wonders whether the button worked, and presses it again. A developer who sees the first sentence after half a second starts to read, and hardly notices that the rest takes four seconds to arrive.
+
+Streaming is what stops the first clock early. The answer is sent in pieces while it is being written, and not held back until it is complete. The rule is the one you know from batches, turned around. Is a human being watching? Then stream. Is the answer going to a program that needs the whole thing before it can check it? Then streaming gains you nothing.
+
+Here is the case that surprises people. A team builds an assistant inside their editor that explains a piece of code. They stream the answer, and it still feels slow. They measure, and the silence is three seconds. The cause is not the network. The requests run at high effort, so the model thinks for three seconds before it writes anything, and the thinking is not shown. For a quick explanation that is the wrong setting. They lower the effort for this one feature, and the first word arrives in under a second. Where the thinking really is needed, show the user that work is going on, or ask for the summary of the thinking and show that.
+
+So when you measure speed, measure both clocks. And do not look only at the average. Look at the slow end, at the one request in twenty that takes longest, because that is the one people remember. None of this is special to Claude. It holds for every model that streams.
+
 ## Matching the model to the work
 
 Let me go through some typical jobs, so that you can hear how the pieces fit together.
@@ -274,6 +286,18 @@ Here is the story that goes with it. A team puts Sonnet in front of Opus. In the
 
 And one detail for later. Caches belong to one model. If both models receive the same long instructions, each needs its own cache marker, because Opus cannot read what Haiku has stored.
 
+## When the provider does not answer
+
+A router decides where a request goes when everything works. You need one more decision, for the afternoon when something does not. A region has an outage. A burst of traffic runs into your rate limit. The service is overloaded for ten minutes. If your whole product hangs on one endpoint, your product stops with it.
+
+Here is how that looks. A team runs a support assistant on Opus, directly through Anthropic. One Thursday the requests begin to fail with a message that the service is overloaded. Their code tries again at once, three times, without waiting. So every customer request has become four requests, and the team is adding to the very load that causes the problem. After twenty minutes somebody switches the assistant off by hand.
+
+What was missing is a small piece of ordinary code around every call. On a temporary error it waits a moment and tries again, and it waits longer each time. After two or three attempts it stops knocking on the same door and goes to a second one. The second door can be the same model through a cloud provider, such as Amazon Bedrock or Google Cloud. It can be another model of the family. It can even be a model from another company. This is one of the habits that are not special to Claude, and it works the same with every provider.
+
+The trap is that a second door which nobody has tried is not a second door. The prompt that works well on your first model may lean on something that the second one does not have, a particular setting, a header, a format that only one model follows reliably. Then the fallback exists on the diagram, and it is locked on the afternoon you need it. So keep the main prompt plain. Run your evaluations against the fallback once a month, on a quiet day. And write into your logs which model really answered. Otherwise the fallback switches on during a Friday night and stays on all weekend, and on Monday nobody can explain why the answers were weaker and the bill was higher.
+
+This is practical advice, and you should not expect it in the exam. But it is the difference between an outage at your provider and an outage at your company.
+
 ## What does a finished job cost?
 
 Now I want to replace a number that everybody quotes with a number that almost nobody measures. Everybody quotes the price of a token. The number that matters is the cost of one job, finished and correct.
@@ -295,6 +319,18 @@ The fourth thing is people. If someone has to check every result of the cheap mo
 So here is what to record for each job. Which model, and at which effort. The full usage report, with the cached tokens and the thinking tokens listed separately. The number of turns. Whether it escalated. And how it ended, because a cost without an outcome tells you nothing. Then divide the money by the number of successful jobs.
 
 Teams that do this usually find one of two things. Either there is a workload where a smaller model is just as good, and nobody ever tried. Or there is an agent where a bigger model is cheaper, because it gets to the end sooner. Neither can be seen from the price list.
+
+## The bill that nobody could explain
+
+One more story about cost, for the day when you answer for a team and not only for a program.
+
+Four months after the first feature with Claude goes live, the finance department forwards an invoice. It has doubled. Which team caused that? Nobody can say. Every service uses the same key. The usage export can be broken down by key and by model, and since there is only one key, it shows one long line.
+
+It takes less than a day to prevent this, and the right day is in the first week. Give every service and every environment a key of its own, so that the export does the separating for you. And in your own logs, put three labels on each request. Which feature made the call, which team owns that feature, and which customer it was for. Then you can answer the questions that always come. What does this feature cost for each customer who uses it? Is there a customer who costs more than they pay? And what changed last Tuesday?
+
+Then add limits that act, and not only numbers that report. A limit for each job, so that an agent walking in a circle stops after two dollars. A limit for each customer for each day, in your own code, so that one customer's script cannot use up what belongs to everybody. And an alert when a key has used half of its month, so that the surprise comes on the twelfth and not with the invoice.
+
+And when you plan a feature, ask what it may cost each time it is used. If the answer is two cents, that number decides the model, the effort and the size of the prompt before anyone has written a line. A feature that reads a whole contract on Opus at high effort does not cost two cents. It is better to find that out at the whiteboard than on the invoice.
 
 ## The dial that disappeared
 
@@ -350,24 +386,6 @@ The last search is for something that gives you no clear error at all. Somewhere
 
 An hour for the search, and an hour for the repair. If you put all of it behind one function in your own code, the next migration is a change in one place.
 
-## When a provider slows down or goes dark
-
-So far we have assumed that the model answers when you call it. In production, sooner or later, it does not. A cloud region has an outage. A sudden burst of traffic hits your rate limit. A safety filter rejects a harmless prompt differently after a serving update. If your whole product hangs on one endpoint of one provider, your product stops with it.
-
-The engineering fix is a fallback chain, and the same principle transfers across every AI provider, whether you back up Anthropic with Amazon Bedrock or Google Cloud, or back up Claude with a model from another family such as OpenAI or Gemini. In your own code, define a small wrapper that calls the primary model, respects short backoff delays on temporary errors such as too many requests or overloaded servers, and after a small number of tries switches to a secondary model or region.
-
-The hidden trap is prompt portability. If your primary prompt leans heavily on one provider's private quirk, such as a special header, a non standard thinking parameter or a format that only one model obeys reliably, then your fallback works in theory and breaks on the exact afternoon when you need it. Keep the core prompt plain and clear. Keep the schema standard. Run your evaluation suite against the fallback model at least once a month, not during an outage. And record in your logs which model actually answered, because if a fallback stays active all weekend and nobody notices, you may be paying twice as much or delivering weaker answers for two days.
-
-## The silence before the first word
-
-Two systems can take the exact same four seconds to finish an answer, and one feels broken while the other feels instant. The difference is when the first word arrives.
-
-For interactive software, such as a chat panel, a coding assistant or a live explanation in an editor, there are two separate clocks. The first is time to first token, which is the silence while the model reads your prompt and starts producing text. The second is total completion time, which is when the last word lands. A developer staring at an empty screen for four seconds wonders whether the button worked. A developer who sees the first sentence after four hundred milliseconds reads comfortably while the rest arrives.
-
-Streaming solves the first clock by sending pieces of the answer as they are generated, rather than holding everything in a buffer until the end. The rule of thumb is simple and holds across every provider. Stream whenever a human is watching the screen. Do not bother streaming in a background worker, a nightly job or a step that feeds straight into a strict validator where you need the whole object anyway.
-
-One warning about streaming with reasoning models. If the model spends three seconds thinking before it emits a single visible word, streaming alone does not remove that silence. You either lower the effort for interactive lookups, stream a short thinking summary when the platform allows it, or show a clear progress indicator so the user knows work is happening.
-
 ## What to remember from part one
 
 Let us gather the important things.
@@ -382,7 +400,7 @@ Prices for a million tokens of input: ten cents, two dollars, four dollars, eigh
 
 All four have a window of one million tokens and can write up to one hundred and twenty eight thousand.
 
-Haiku has a border at one hundred thousand input tokens. Above it, the whole request costs five times more, and cached tokens count towards the border.
+Haiku has a border at one hundred thousand input tokens. Above it, the whole request costs five times more, and cached tokens count toward the border.
 
 Writing to the cache costs one and a quarter times the input price for five minutes, and twice the price for one hour. Reading costs a tenth on Haiku and most older models, a twentieth on Opus and Sonnet 5.5 and 5.6, and a fortieth on Fable 5.1 and 5.2. The prompt must have at least five hundred and twelve tokens. You can set four markers. The order is tools, then system, then messages.
 
@@ -398,6 +416,8 @@ Temperature, top p and top k are gone on current models. Use clear instructions,
 
 A router is judged by its escalation rate. A model is judged by the cost of a finished, correct job.
 
-In production, keep a tested fallback path across regions or providers, with prompts plain enough to stay portable. Stream responses whenever a human is waiting, because time to first token governs how fast the product feels.
+Stream whenever a human is watching, and measure the time to the first word as well as the time to the last. Around every call, retry with growing pauses and then fall back to a second path, and test that path before you need it.
+
+Give each service its own key, label each request with its feature, team and customer, and set limits for each job and each customer. Then a bill can be explained.
 
 And a retirement comes with at least sixty days of notice. Be the team that needs only one afternoon.

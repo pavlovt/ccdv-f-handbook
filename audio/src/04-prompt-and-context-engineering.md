@@ -78,11 +78,11 @@ There is a second reason for fences, and it is about safety. Suppose you ask for
 
 Some things are difficult to describe and easy to show. If you have ever tried to explain a tone of voice in an email, you know this. You can write half a page about being warm but not too familiar. Or you can show three emails that got it right.
 
-Examples in a prompt do exactly that. The documentation suggests three to five as a good starting range. What makes examples good? They should look like your real inputs, not like tidy inputs from a textbook. They should be different from each other. They should be in their own fence, so that nobody confuses an example with the real task. And they must be correct. If one example is labelled wrongly, the model will learn your mistake with great care and repeat it for ever.
+Examples in a prompt do exactly that. The documentation suggests three to five as a good starting range. What makes examples good? They should look like your real inputs, not like tidy inputs from a textbook. They should be different from each other. They should be in their own fence, so that nobody confuses an example with the real task. And they must be correct. If one example is labeled wrongly, the model will learn your mistake with great care and repeat it for ever.
 
 The word different is where most people fail. The model learns from your examples what you intended to show, and also what you did not intend. Suppose you give five examples of customer reviews, and by chance all five are negative. You wanted to show the format. The model also learned that reviews are negative. Suppose all your sample answers are two lines long. You did not say anything about length, but you did teach it.
 
-Let me go through the ways in which examples can hurt, because it is a favourite subject for exams.
+Let me go through the ways in which examples can hurt, because it is a favorite subject for exams.
 
 If the answers start to copy phrases from your examples, the examples are too few or too similar. Add variety, and say that they show the form and not the content.
 
@@ -121,6 +121,20 @@ The first is to say it, in positive words. "Answer with an object that has a tit
 The fourth is stronger, and it is called structured output. You give the service a schema, which is a formal description of the shape, and the model is held to that shape while it is writing. This is not a request any more. It is a constraint. If you need a guaranteed form, use this, and do not try to reach it by asking more and more firmly.
 
 The fifth is to check in your own code anyway. A correct form is not a correct content. The model can give you a perfectly shaped invoice with the wrong amount. Never assume that something is right because the prompt asked for it.
+
+## When the shape has to change
+
+A schema is a promise, and a promise is easy to keep until somebody wants more. Here is how it goes wrong in a team.
+
+An extraction step reads invoices and returns three fields: the supplier, the date and the total. It has run for months. Then the finance department asks for the tax amount and the order number. A developer adds both to the schema, marks them as required, and renames the field total to gross total while they are at it, because that is more exact. The change is deployed on Tuesday afternoon.
+
+Three things break before the evening. The service that books the invoices still looks for a field called total, finds nothing, and books zero. The reports of last month are stored as records in the old shape, and the new validation rejects every one of them when somebody opens the archive. And for old invoices that carry no order number at all, the model now has to deliver one, because the field is required. It does what a student does in an oral exam. It delivers something.
+
+That last one is special to our field, so keep it in mind. A required field is an instruction to fill it. If the value may be missing in the real world, the schema has to allow an empty value, and the description has to say that empty is the honest answer when the document does not contain it.
+
+For the rest, you can use what you already know from public interfaces and from databases. Only add, never rename in one step. Make new fields optional at first. Teach the reader to accept both shapes before the writer starts to send the new one. Store a small version number with every record that you keep, so that an old record can be read by the old rules. And remove an old field only when your logs show that nobody reads it any more.
+
+It is ten minutes of thought at the design stage. The alternative is a parser that fails at midnight, and an accountant who asks in the morning why forty invoices have a total of zero.
 
 ## The trick that no longer works
 
@@ -206,6 +220,20 @@ So the fact was on the page. But next to it were two others that contradicted it
 
 There is something here for you as an author too. Documentation used to be read by people who noticed that a page looked old. Now it is also read by something that takes it at its word.
 
+## Searching code is not like searching documents
+
+When a team has built such a search for its policy documents and it works, the next idea is obvious. Point the same machine at the source code, and let the developers ask questions about it. The documents were cut into pieces of five hundred tokens, each piece was turned into numbers that stand for its meaning, and for each question the five most similar pieces were fetched. Why should code be different?
+
+A developer asks, "Where is the discount for loyal customers applied?" The search returns five pieces. Three are comments that mention the word discount. One is a test. One is the lower half of a function, beginning in the middle of a condition. The function that really takes the money off is called adjust price, and it does not contain the word discount anywhere. It was not found. The assistant answers confidently from what it was given, and the answer is wrong.
+
+Two things went wrong, and both follow from the nature of code. First, prose can be cut almost anywhere, and each piece still says something. A function that is cut in the middle is like a recipe torn in two. One half has the ingredients, the other half says, "Then stir it for ten minutes." Second, a search by similarity finds text that sounds like the question. But in code the important connections are not similarities. They are references. This function calls that one. This file imports that one. No comparison of meanings will tell you who calls adjust price. A plain search for the exact name tells you in a moment.
+
+This is why coding agents, from Anthropic and from the other providers, mostly work the way you do. They search for an exact name. They open the whole file. They follow the call to the next file. They look at the test. In part two we called this letting the model do its own packing.
+
+If you do build an index for a large code base, three rules help. Cut along the real borders, which are functions and classes, and never after a fixed number of tokens. Keep with each piece the path of its file and the imports at the top, because a piece of code without them is a sentence without a subject. And index the tests together with the code that they call, because a test is the best description of what the code is supposed to do.
+
+And then measure it like any other search. Take thirty questions that your developers have really asked, write down for each one which file holds the answer, and count how often that file is among the results. If the number is low, no prompt will repair it. We have met this rule before. The fact has to be on the page.
+
 ## The prompt as a form letter
 
 In a real product, nobody writes prompts by hand. There is a template, a fixed text with gaps, and your program fills in the gaps for every request. That is practical, and it brings its own problems.
@@ -246,11 +274,11 @@ Why is the model last? A bigger model can hide a vague prompt for a while. It gu
 
 ## A short case
 
-Let me show you this order at work. A travel company has an assistant that answers questions about booking conditions. A customer asks whether the ticket can be cancelled. The assistant says yes, up to twenty four hours before departure. In reality it is forty eight. The customer cancels thirty hours before departure, loses the money, and is very unhappy.
+Let me show you this order at work. A travel company has an assistant that answers questions about booking conditions. A customer asks whether the ticket can be canceled. The assistant says yes, up to twenty four hours before departure. In reality it is forty eight. The customer cancels thirty hours before departure, loses the money, and is very unhappy.
 
 The team meets. One person says, "The model is not good enough, let us use a larger one." Another says, "We should add a line to the prompt that it must be careful with deadlines." Both are guessing.
 
-A third person opens the log and reads the complete prompt of that request. The search had returned four passages. Three of them were about changing a booking, not about cancelling. There the deadline is twenty four hours. The fourth was about cancelling, but it belonged to a different type of ticket. The correct passage was in the database, but the search had not found it, because the customer had written "get my money back" and the document says "reimbursement."
+A third person opens the log and reads the complete prompt of that request. The search had returned four passages. Three of them were about changing a booking, not about canceling. There the deadline is twenty four hours. The fourth was about canceling, but it belonged to a different type of ticket. The correct passage was in the database, but the search had not found it, because the customer had written "get my money back" and the document says "reimbursement."
 
 So the larger model would have read the same wrong passages, at a higher price. The extra line in the prompt would have made the assistant very careful about the wrong deadline.
 
@@ -270,21 +298,17 @@ Let every change to a prompt run through your test set before it goes live, and 
 
 I like this last habit most of all. A team that adds every real failure to its tests becomes a little harder to surprise each week. After a year, the test set is worth more than the prompt.
 
-## Searching code is not like searching documents
+## Four people and one prompt
 
-Many teams take the exact retrieval pipeline they built for policy documents and point it at a software repository. They cut every file into chunks of five hundred tokens, turn each chunk into a search vector, and fetch the top five matches for each question. Then they wonder why the answers are subtly wrong.
+If you lead a team, there is a human side to this, and it is usually where the trouble begins.
 
-Code does not behave like prose. If you slice a function in half at token five hundred, the top half has the signature and the bottom half has the return statement, and neither makes sense without the other. Worse, a similarity search matches words, not structure. Ask where a discount is applied and it returns three comments mentioning discounts, while missing the helper function named price adjustment that actually subtracts the money.
+A support assistant has been live for a year. Its prompt has grown to three pages. A developer wrote the first version. The product manager added a paragraph about tone. The legal department added two sentences about refunds. And the head of support has access to the settings page, and now and then adds a line there on a Friday, after a bad week. Nobody has ever removed anything. One Monday the assistant begins to refuse every question about delivery times. It takes two days to find the reason, because nobody can say what changed, or when, or who did it.
 
-For codebases, combine structure with text. Exact text search, symbol definitions, import graphs and file layouts beat naive fixed-size chunking almost every time. Modern coding agents from Anthropic, OpenAI and others lean heavily on searching and reading whole relevant files rather than slicing code blindly. When you do index a large repository for retrieval, split along real syntax boundaries such as functions and classes, keep the file path and imports attached to each piece, and always include the tests that call the code.
+The reason was a new line, written with the best intentions. "Do not make promises about dates." The author meant the dates of refunds.
 
-## Changing the schema without breaking the receiver
+What would you do with a piece of code that four people edit without telling each other? The same things help here. The prompt has one owner, with a name. Everybody may propose a change, and nobody may type it into the live system. A change comes with its reason and with the example that caused it, and that example goes into the test set. A second person reads the change before it goes out, and reads it the way the contractor would read it, asking what else this sentence could mean. And once in a quarter, somebody reads the whole prompt from the first line to the last, looks for sentences that contradict each other, and takes out what the tests no longer need.
 
-Once you ship structured output inside an application, you discover the same problem database engineers have fought for decades. Requirements change. Last month your extraction pipeline returned a title, a date and a total. This month the finance team wants a tax amount and a purchase order number.
-
-If you change required fields aggressively, remove old names or rename a status in one jump, two things break immediately. Older prompts or cached responses fail validation in your application, and downstream consumers expecting the old shape crash in production.
-
-Evolve output schemas additively, the same way you evolve a public web interface. First make new fields optional or allow null, so existing pipelines keep flowing. Add a small schema version marker if you store extracted records for later replay. Teach the receiver to accept both old and new shapes before switching the writer over. Only retire an old field once your logs show that nothing in production reads it or emits it anymore. That discipline costs ten minutes during design and prevents midnight parser failures across any model provider.
+That last habit is the one that teams skip. A prompt that only grows is like a kitchen drawer. Everything in it had a reason once.
 
 ## What to remember from part three
 
@@ -294,7 +318,7 @@ Answers that vary from run to run usually mean that something is not specified. 
 
 Say what you want, not only what you do not want. Remove contradictions. Newer models take you literally.
 
-Keep the system prompt stable, because it is the beginning of the cache. Use tags to separate instructions, data and examples. Tags are a first defence against injected instructions, not a complete one.
+Keep the system prompt stable, because it is the beginning of the cache. Use tags to separate instructions, data and examples. Tags are a first defense against injected instructions, not a complete one.
 
 Three to five examples are a good start. They must be relevant, varied, separated and correct.
 
@@ -312,6 +336,10 @@ When you pack for a bug, include both what happens and what should happen. Give 
 
 Always allow the model to say that the answer was not found. If the fact was never in the prompt, no wording will help.
 
-For codebases, symbol search, exact text search and whole relevant files beat naive fixed-size document chunking. Evolve structured output schemas additively so older readers and writers do not break during rollouts.
+A required field is an instruction to fill it, so allow an empty value where the real world has none. Change a schema by adding: new fields optional first, readers before writers, and old fields removed only when nobody reads them.
+
+In code, the connections are references and not similarities. Exact names, whole files and the tests beat pieces of a fixed size. Measure a search over code with real questions, like any other search.
+
+A prompt in production has one owner, every change has a reason and a test case, and somebody reads the whole text from time to time.
 
 Build a test set of twenty to fifty cases, and change one thing at a time. The order of attack is: look at what was sent, then the prompt, then the context, then the effort, and the model last.

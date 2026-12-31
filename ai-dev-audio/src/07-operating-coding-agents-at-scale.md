@@ -30,9 +30,9 @@ Using Claude Code's crisp architecture as our concrete model, three distinct mec
 
 Instructions are guidance. They belong to matters of taste and judgment that a script cannot verify: "write friendly error messages," "prefer small cohesive functions," "check whether an existing helper covers this first."
 
-Permissions are locks enforced by the harness program itself, not the model. Rules divide into deny, ask and allow, typically evaluated strictly in that order: deny first, then ask, then allow. That means a permissive allow rule cannot punch a hole through a broader deny rule; if you need an exception, narrow the denial. Put secret folders, production credentials and forbidden network hosts into deny rules. Remember too that text matching rules over shell commands act as speed bumps rather than airtight sandboxes, because shell commands can be phrased creatively. For hard isolation, pair permission rules with containers or OS sandboxes.
+Permissions are locks enforced by the harness program itself, not the model. Rules divide into deny, ask and allow, typically evaluated strictly in that order: deny first, then ask, then allow. That means a permissive allow rule cannot punch a hole through a broader deny rule; if you need an exception, narrow the denial. Put secret folders, production credentials and forbidden network hosts into deny rules. Remember too that text matching rules over shell commands act as speed bumps rather than airtight sandboxes, because shell commands can be phrased creatively. For hard isolation, pair permission rules with containers or the sandbox of the operating system.
 
-Hooks are deterministic scripts triggered automatically by lifecycle events, such as before a tool runs, after a file edits or when the agent tries to finish. Because ordinary code runs the hook outside the model conversation, it costs zero prompt tokens and never forgets on turn forty. In Claude Code's model, a pre tool hook returning exit code zero permits the action, returning exit code two blocks it and feeds your stderr message straight back to the model so it corrects course, while ordinary exit code one only logs a hook error and fails open. Watch that pitfall whenever you author hooks in any harness: always verify with a real failing test that your blocking hook genuinely blocks.
+Hooks are deterministic scripts triggered automatically by lifecycle events, such as before a tool runs, after a file edits or when the agent tries to finish. Because ordinary code runs the hook outside the model conversation, it costs zero prompt tokens and never forgets on turn forty. In Claude Code's model, a pre tool hook returning exit code zero permits the action, returning exit code two blocks it and hands your error message straight back to the model so that it corrects course. Exit code one, the ordinary code for a failure, only logs a hook error, and the action goes ahead. Watch that pitfall whenever you author hooks in any harness: always verify with a real failing test that your blocking hook genuinely blocks.
 
 Three developer hooks pay for themselves on day one across almost any team. First, protect already applied database migrations from edits, blocking with the message "this migration already ran; generate a new one." Second, auto format edited files right after edits so code reviews show pure logic. Third, run your type checker and fast test subset when the agent claims it is finished, turning "done" from an opinion into a gate. Keep stop hooks fast; a ten minute gate gets disabled by Thursday. And mirror critical hooks inside server side continuous integration, because local edit hooks can be bypassed by shell commands or disabled flags.
 
@@ -40,7 +40,7 @@ Three developer hooks pay for themselves on day one across almost any team. Firs
 
 Harnesses offer modes balancing friction against safety. Interactive exploration belongs in read only plan mode, letting the agent read, search and propose changes before touching a single line. Active implementation fits accept edits mode while you watch diffs roll past. Routine manual mode prompts before unfamiliar commands. Unattended continuous integration demands a strict deny by default mode, often called "don't ask," where anything not explicitly pre allowed fails immediately rather than hanging or guessing. Bypass modes stripping every safeguard belong strictly inside disposable isolated containers with zero real secrets.
 
-Watch for a smart supply chain safeguard in mature tools: a committed repository configuration file should never silently switch you into automatic or bypass permission mode simply because you cloned an unknown repo. High autonomy modes must come from you or your organization's managed policy.
+Watch for a smart supply chain safeguard in mature tools: a committed repository configuration file should never silently switch you into automatic or bypass permission mode simply because you cloned an unknown repository. High autonomy modes must come from you or your organization's managed policy.
 
 ## Skills, specialized subagents and multi agent scaling
 
@@ -50,9 +50,27 @@ Define a small bench of focused subagents with narrow tool lists. A test triage 
 
 Scale thoughtfully from one session to many. Turn up reasoning effort when one agent needs deeper analysis on a tangled problem. Reach for orchestrated multi agent workflows, such as Claude Code's Ultracode mode or parallel background task harnesses in other ecosystems, only when work genuinely spans dozens or hundreds of independent files or audit checks. Notice that orchestrated modes often lift guardrails like parallel subagent caps and cost warnings to move quickly, so switch them on deliberately for big jobs and switch them straight back off afterwards.
 
-## MCP scopes and headless CI agents
+## What the organization decides
 
-When wiring external MCP servers into a team repository, keep scope clear: local settings stay private to one developer on one repo, user settings follow one developer across every repo, and project settings live in version control for the whole team. Never commit raw tokens inside shared server configs; reference environment variable names so every teammate supplies their own credentials. Mature harnesses prompt teammates for explicit consent before launching a server declared in a freshly cloned repository, for the exact same reason they block auto bypass modes.
+Picture a new colleague in their second week. They find a community MCP server that promises to manage cloud resources, install it, and give it their own cloud token, which happens to have administrator rights. Nothing bad happens. But nobody chose that risk. It was taken by the newest person in the team, on a Tuesday, because a blog post recommended it.
+
+Settings come in layers, and a team lead should know which decision belongs to which layer. A developer's own settings are for taste, such as the editor, the favorite model and personal shortcuts. The repository's shared settings are for facts about this code base, such as the test command, the protected folders and the hooks. And above both sits the layer that most teams forget, the policy that the organization manages, which neither a developer nor a repository can loosen.
+
+Four decisions belong in that top layer. Which coding tools and which model providers are approved for company code at all. Which permission modes are switched off for everybody, with the mode that skips all checks first on the list. Which MCP servers may be connected, as a list of allowed ones and not a list of forbidden ones. And where the tools may send data, which for regulated code may mean one provider, one region and no retention.
+
+Keep that policy short, and say the reason beside each rule. A rule that nobody understands is worked around within a month. A rule that says "no unapproved servers, because their descriptions are read by the model as instructions" is one that people repeat to each other.
+
+## Work that you did not watch
+
+More and more coding agents run in the background. You describe a task, close the laptop, and an hour later a pull request is waiting. That changes what you have to be good at. At your desk you steer with small corrections. In the background nobody steers, so everything depends on the brief at the start and the evidence at the end.
+
+A developer writes, "Fix the flaky tests in the billing module," starts five such tasks before lunch, and comes back to five pull requests. Two are fine. One fixed the flakiness by adding a wait of two seconds. One touched forty files. One reports success, and it ran the tests in a container where the database was never started. Sorting that out takes longer than the tasks would have taken by hand.
+
+Three habits make background work pay. First, write the brief as you would for a contractor you cannot phone. The goal, the boundary, what finished means, and what to do when stuck, which is to stop and report, not to improvise. Second, ask for the evidence in the pull request itself. Which commands ran, what they printed, how many tests ran and how many were skipped, and what was not checked. Third, limit how much you start. The number of agent tasks you launch in a day should be the number of pull requests you can review properly that day, and for most people that is three or four, not fifteen. Unreviewed pull requests are stock on a shelf. They go stale, they conflict with each other, and each one is a small piece of work that somebody has to take up again.
+
+## MCP scopes and agents in the build pipeline
+
+When wiring external MCP servers into a team repository, keep scope clear: local settings stay private to one developer on one repository, user settings follow one developer across every repository, and project settings live in version control for the whole team. Never commit raw tokens inside shared server configs; reference environment variable names so every teammate supplies their own credentials. Mature harnesses prompt teammates for explicit consent before launching a server declared in a freshly cloned repository, for the exact same reason they block auto bypass modes.
 
 Finally, push coding agents into headless continuous integration where nobody waits at a terminal. Triaging failing pull requests, bisecting flaky tests across commits, proposing routine dependency bumps and drafting release summaries all shine unattended. Run them in deny by default mode with narrow read and comment tool allowlists, hard turn and spend caps, and zero production secrets. Remember that pull requests opened by external contributors carry untrusted prose, so never let an unattended agent holding write tokens or cloud keys process arbitrary outsider input.
 
@@ -70,7 +88,7 @@ The weak file reads: "This is a web application written in TypeScript. We value 
 
 The strong file reads: "Run a single test with our fast targeted test command; the complete suite takes fourteen minutes, so save it for the end. The client folder under generated is rebuilt automatically from our API schema; edit the schema and regenerate instead of editing output files. Store every database timestamp in UTC and convert only inside the user interface. Both legacy billing and new billing still serve traffic; all new endpoints go into new billing, without reusing the old date library." Every single line prevents a real expensive mistake a teammate actually made. Apply that filter ruthlessly during review: which specific mistake happens if we delete this line? If nobody can name one, delete it.
 
-## A headless CI agent built safely
+## A pipeline agent built safely
 
 Now trace one unattended continuous integration workflow that pays for itself every week without creating a security hole.
 
@@ -84,12 +102,16 @@ Coding agents are configured, not hand built. Keep root instruction files under 
 
 In mixed tool teams, store shared repository facts in one tool neutral file and keep tool specific wrappers minimal.
 
-Separate guidance from locks and alarms: taste goes in instruction files, access boundaries go in deny first permission rules, and must always happen checks go in deterministic hooks mirrored in server CI.
+Separate guidance from locks and alarms: taste goes in instruction files, access boundaries go in deny first permission rules, and must always happen checks go in deterministic hooks mirrored in the build pipeline.
 
 Test blocking hooks explicitly so you never mistake a fail open error code for a hard block.
 
-Use plan mode before non trivial edits, deny by default modes for unattended CI, and disposable containers for bypass modes.
+Let the organization's managed policy decide the approved tools, the forbidden modes, the allowed servers and where data may go, with a reason beside each rule.
+
+For background agents, write the brief for someone you cannot phone, ask for evidence in the pull request, and start only as many tasks as you can review that day.
+
+Use plan mode before non trivial edits, deny by default modes for unattended continuous integration, and disposable containers for bypass modes.
 
 Move infrequent playbooks into skills with human only triggers for risky operations, and use read only subagents to isolate noisy logs.
 
-Use multi agent orchestration only for large parallelizable jobs and turn it off afterwards. Keep MCP secrets in environment variables, and never expose write tokens or secrets to CI agents reading untrusted pull requests.
+Use multi agent orchestration only for large parallelizable jobs and turn it off afterwards. Keep MCP secrets in environment variables, and never expose write tokens or secrets to pipeline agents reading untrusted pull requests.

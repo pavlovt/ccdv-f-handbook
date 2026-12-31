@@ -64,6 +64,20 @@ You do not need to keep your theory to yourself. It is often right, and it saves
 
 The same applies when you ask a question about code. The documentation gives a piece of advice that fits here. Tell the model not to make claims about code that it has not opened. A question such as, "Does our payment module retry failed requests?" invites a plausible answer, because most payment modules do. So add, "Read the code before you answer, and name the function where you found it." With the name of the function, you can check the answer in ten seconds.
 
+## Make it faster
+
+There is a request that carries no theory at all, and it is no better. "Make the search faster."
+
+Faster than what? Where? The assistant has no stopwatch and no production data. It has the code, so it looks for something that looks slow. It finds a loop and rewrites it in a clever way that saves two milliseconds and that nobody will be able to read in a year. It adds a cache, and from now on some customers see yesterday's prices. It adds an index on a column that appears in the code a lot. The search is as slow as before, because the time was lost somewhere else. But the change contains three improvements, and it is hard to say no to improvements.
+
+Think of a plumber whom you tell on the phone, "The water bill is too high." A good one does not start to replace pipes. They ask you to read the meter in the evening and again in the morning, with all the taps closed.
+
+So the first request is not for a change. "Read the path of a search request and tell me what I should measure to find out where the time goes. Do not change anything." You get a short list. The plan that the database makes for the query. The number of queries for one request. The time in each of the three services. Then you measure, and you measure on data of a realistic size. On your laptop, with five hundred products, everything is fast.
+
+The second request contains the numbers. "The search takes two point three seconds for the slowest twentieth of the requests. One point nine of them are spent in this one query. It reads four million rows, because there is no index for the filter on the category. Propose the smallest change that brings the request under three hundred milliseconds. The results and their order must stay the same. Then measure again in the same way and show me both numbers."
+
+Listen to the three parts of it. Where the time is, as a measurement. What the goal is, as a number. And what must not change. With these, the assistant cannot do you the favor of improving something else.
+
 ## The feature with ten holes
 
 Now to new features. You write, "Add an export of the customer list."
@@ -200,6 +214,20 @@ Now you get a different answer. First add the column, but as optional. Then a ve
 
 This is true far beyond databases. Whenever something runs in production, the numbers belong in the prompt. How many, how often, how large, how long, and what must not stop.
 
+## One change, two repositories
+
+The eighty million rows were a fact that lived only in your head. Here is another fact of that kind: the other repository.
+
+The team wants to show an estimated delivery date in the mobile application. The field has to be added in the service that knows the orders, and it has to be displayed in the application, which is in another repository. The developer of the application opens a session there and asks for the feature. The assistant cannot see the service. So it does what it does with every hole. It makes an assumption. The field will be called estimated delivery, written in one word with a capital letter in the middle, and it will be a date with a time. In the other repository, on the same afternoon, a colleague and a second session add the field. They call it delivery estimate, with an underline, and it is a date without a time, and it is missing when the order has not been packed yet.
+
+Both changes are clean. Both have tests, and all the tests are green, because each side tested against its own idea of the other. They meet for the first time on the test server, on the evening before the release.
+
+Never let two sessions guess each other's shape. Before either of them writes code, write the agreement down, and it fits on half a page. The address of the endpoint. The name of the field, exactly, and its type. Whether it can be missing, and what that means. What comes back in case of an error. Put this same text into both sessions, word for word. If your team describes its interfaces in a formal file from which both sides generate their code, then that file is the agreement, and you change it first.
+
+Then comes the order, and it is the same as with the database. The server goes first, and it adds without taking anything away, because old versions of the application will be on people's phones for months. Check the real answer of the server against the agreement. Only then build the client, and give it the awkward cases in the request: the field is missing, the field is empty, the server answers with an error.
+
+And there is a small trick for the handover. At the end of the first session, ask for it. "Write down the interface exactly as you have built it, with one real example of a request and its answer." Give that to the second session. A real example from a running server is worth more than a description from memory.
+
 ## The script that was only meant to tidy up
 
 Now to the small tools, the scripts that nobody reviews because they are only scripts.
@@ -229,6 +257,28 @@ There is a surprise here, and it goes back to how literally the newer models fol
 The way out is to separate finding from filtering. "Report everything you find, and mark each finding with how serious it is and how sure you are." Then you filter, or a second step does. What was never reported, nobody can filter.
 
 And tell the reviewer what you are worried about. "This runs for several tenants, so look especially at whether data can cross over. The amounts are in cents. The function may be called twice." A reviewer who knows where it hurts will press there.
+
+## Reviewing code that a model wrote
+
+Now turn the chair round. You are the reviewer, and the change in front of you was written with an assistant. It may be your colleague's, or it may be your own from yesterday.
+
+Remember the second point from the beginning of this part. Wrong code looks exactly like right code. For years you had warning signs when you read the work of somebody who was in a hurry. Names that did not fit, a comment that stopped in the middle, formatting that changed halfway down. You learned to slow down when you saw them. A model never gives you these signs. The code that misses the point has the same tidy names and the same friendly comments as the code that is right.
+
+Here is what that looks like. A change of six hundred lines adds a discount for returning customers. It reads well. The reviewer scrolls through it, finds nothing ugly, and approves. Three things were in it. A new function that formats amounts of money, although the project has had one for years, with slightly different rounding. A block that catches every error from the payment service and writes a line into the log, so that a failed payment now looks like a successful one. And a test in which the discount service is replaced by a mock, so that the test checks nothing about the discount.
+
+None of the three is ugly. Each of them is the absence of something, or a second copy of something, and you find such things only when you look for them. So change what you look for. Spend little time on style, and ask five questions.
+
+Does this change do what the ticket asks for? Read the ticket first, and not the description that came with the change, because the description was written by the same author as the code.
+
+What already existed? For each new helper, search for an older one.
+
+What happens with empty input, with the same input twice, with a user who is not allowed, and when the step in the middle fails?
+
+Were tests weakened, skipped, or filled with mocks?
+
+And would you be calm if you had to debug this at three in the morning?
+
+If the change is too large to answer the five questions honestly, that is your finding. Send it back and ask for it in pieces. If you lead the team, make this a rule that does not depend on anybody's courage. An assistant produces six hundred lines in four minutes, and reading them takes as long as it always did. The reviewer's hour is now the scarce thing in your team, and a rule about size protects it.
 
 ## Hand over the evidence, not the archive
 
@@ -310,7 +360,7 @@ An invoice contains a subtotal, a tax and a total. Most of the time you get the 
 
 And one amount arrives as a text, with the currency sign and a dot for the thousands, and your code turns one thousand two hundred euros into one euro twenty.
 
-Not one of these is a failure of intelligence. Each of them is a missing sentence. What does the better version say? "The date in the form year, month, day. If the order of day and month is not clear from the document, look at the country of the supplier. If it is still not clear, return null and note the reason. The invoice number only if it is labelled as such, and otherwise null. Never put another number in this field. The total is the final amount to be paid, including tax. Return it as a whole number in cents, with the currency in a separate field."
+Not one of these is a failure of intelligence. Each of them is a missing sentence. What does the better version say? "The date in the form year, month, day. If the order of day and month is not clear from the document, look at the country of the supplier. If it is still not clear, return null and note the reason. The invoice number only if it is labeled as such, and otherwise null. Never put another number in this field. The total is the final amount to be paid, including tax. Return it as a whole number in cents, with the currency in a separate field."
 
 In addition, you use structured output, so that the form is guaranteed, and you allow null in the schema. A field that may not be empty forces the model to invent something.
 
@@ -352,30 +402,6 @@ So what is the sentence in the prompt still good for? It saves an attempt that w
 
 That is a good test for every sentence in a prompt that runs in production. Imagine that it is gone. If the answers become less elegant, it was a good place for that sentence. If money is lost, it was in the wrong place.
 
-## One change across two repositories
-
-A lot of real developer work does not fit inside one repository. You add a field to a backend endpoint in one service, update a shared specification, and consume it in a web client or mobile app in another repository. When you ask an agent in the frontend repo to add the feature, it cannot see the backend, so it guesses the field name, the date format and the error codes.
-
-Never let two sessions guess each other's shape. Write the wire contract down first as one small shared artifact: the path, the request fields, the response fields, which fields may be null, and what each error code means. Put that contract into both sessions explicitly.
-
-Order the rollout the same way you would by hand. First ship the backend change so it accepts the new shape while still honoring the old one. Verify the response against the contract. Then update the client against that same contract and test with realistic payloads, including missing optional fields and errors. If you use a shared schema generator, let both sides generate from it instead of trusting prose to stay in sync.
-
-## Measure before you make it faster
-
-"Make this query faster" or "optimize this page" is one of the riskiest requests you can type. Without measurements, the model looks for something that feels slow. It adds a cache that creates stale data bugs, rewrites a readable loop into clever code that saves two milliseconds, or adds an index on the wrong column while the real bottleneck sits untouched.
-
-Bring evidence before asking for speed. Ask the assistant to read the slow path and tell you what to measure first: the query plan from the database, a profile of where the time is spent, the number of calls made per request, or the memory peak. Run that measurement yourself on realistic data sizes, not on five test rows.
-
-Then paste the numbers back. "This endpoint takes two point three seconds at the ninety fifth percentile. One point nine seconds is spent in this single query, which scans four million rows because the filter is not indexed. Propose the smallest change that brings this below three hundred milliseconds without changing the output." Now you are optimizing engineering reality instead of guessing.
-
-## Reviewing code that a model wrote
-
-AI coding assistants have made pull requests bigger and neater. That changes the job of the human reviewer, whether the code came from Claude, Codex, Gemini or another tool.
-
-The old mental warning bells do not ring as loudly anymore. A human author who rushed usually leaves sloppy formatting, inconsistent names or unfinished comments, and those clues tell you to look closely. A model writes spotless formatting and confident comments even when it has quietly duplicated a helper that already exists, swallowed an exception, dropped an edge case or violated a team convention.
-
-When you review a change written with an agent, spend less time on style and more time on five questions. Does this actually solve the problem stated in the ticket? Which existing helper should it have reused instead of inventing a new one? What happens on empty input, duplicate input, permission failure and partial failure? Did it weaken, skip or over-mock any test? And would you feel calm debugging this at three in the morning? If a pull request is too large to answer those five questions honestly, send it back to be split.
-
 ## The habits, in short
 
 If I look at all of these examples together, I see the same few mistakes again and again.
@@ -416,6 +442,10 @@ If you have corrected the same thing twice, clear the conversation, and write on
 
 Define finished as something that can be checked, and ask for the output and not for an assurance.
 
-Across repositories, write down the wire contract first and roll out backward-compatible server changes before clients. For performance, measure with query plans or profiles before optimizing. And when reviewing AI-written pull requests, look past neat formatting to check intent, reuse, edge cases and tests.
+"Make it faster" needs three things: a measurement of where the time goes, a goal as a number, and what must stay the same.
+
+When a change crosses two repositories, write the interface down first and give the same text to both sessions. The server goes first and only adds.
+
+When you review code from a model, the old warning signs are gone. Read the ticket first, look for what already existed, for the awkward inputs and for weakened tests, and send back what is too large to judge.
 
 Inside your application, a prompt is a function. Allow null, allow "none of these", keep names in one place, test the finished text, and leave the business rules in the code.

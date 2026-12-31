@@ -50,7 +50,7 @@ What does this mean for the design?
 
 The names should say what happens. "Create ticket." "List invoices." If your tools come from several systems, put the name of the system in front, so that it is clear whether a message goes to Slack or into an email. And please, do not have three tools called get user, get user version two, and get user info. A person in a hurry will take the first one.
 
-The size of the tools should fit the task. Here you can fail in both directions. If you make too many small tools, the colleague stands in front of a wall with fifty nearly identical keys. If you make one giant tool with fifty optional fields, they stand in front of the cockpit of an aeroplane. The advice is to combine operations that belong together. For example, one tool for pull requests with a field that says create, review or merge. There is a good test. Show the list to a new engineer and describe a request. If they can name the right tool within ten seconds, the design is fine.
+The size of the tools should fit the task. Here you can fail in both directions. If you make too many small tools, the colleague stands in front of a wall with fifty nearly identical keys. If you make one giant tool with fifty optional fields, they stand in front of the cockpit of an airplane. The advice is to combine operations that belong together. For example, one tool for pull requests with a field that says create, review or merge. There is a good test. Show the list to a new engineer and describe a request. If they can name the right tool within ten seconds, the design is fine.
 
 And design for the task and not for your database. Suppose somebody wants to arrange a meeting. Your calendar system may have five separate operations: list the calendars, read the free times, compare them, reserve, send the invitation. If you offer these five to the model, it has to play conductor, and each step is a chance for a mistake. If you offer one tool that says "schedule a meeting", with the people and the length, the orchestra plays by itself.
 
@@ -158,7 +158,7 @@ And think about the opposite case as well, when four hundred tests fail at the s
 
 I said that the schema describes the form. But is the model bound by it? In the normal case, no. It follows the schema almost always, but nothing enforces it. Once in a while, the amount will arrive as text and not as a number. Or a required field is missing. Or there is an extra field that you never defined.
 
-With strict mode, this changes completely. And it is worth understanding how, because it is a favourite question. Strict mode does not check the answer afterwards. It works while the answer is being written. At each step, only those pieces of text are allowed that still lead to a valid form. Think of a train on rails and a car on a road. The driver of the car usually stays in the lane. The train cannot leave the rails.
+With strict mode, this changes completely. And it is worth understanding how, because it is a favorite question. Strict mode does not check the answer afterwards. It works while the answer is being written. At each step, only those pieces of text are allowed that still lead to a valid form. Think of a train on rails and a car on a road. The driver of the car usually stays in the lane. The train cannot leave the rails.
 
 To use it, you set strict to true on the tool itself, next to the name, and you say in the schema that no additional fields are allowed. There is a restriction. Some rules cannot be expressed in strict mode, for example the lowest and highest value of a number, or the length of a text. If a refund must not be higher than five hundred dollars, your own code has to check this.
 
@@ -195,6 +195,24 @@ The fourth is a limit. Refunds below five dollars go through without a person. T
 In a web application nobody sits at a keyboard waiting, so the gate looks a little different. The tool writes the request into a table, sends a message with two buttons, and returns at once. "The refund is waiting for approval, reference number three hundred and eleven." Claude tells the customer that it is being looked at. Later, when somebody presses the button, a completely different piece of your software makes the payment. The model is no longer involved.
 
 One more sentence on this, because you will hear the opposite in meetings. "The model was very sure." The confidence of the model is not a permission. A permission comes from a person, or from a rule that a person has written.
+
+## Twenty five at a time
+
+A refund is one action, and a person can look at one action. But many tools do not act once. They act on everything that matches.
+
+A team gives its assistant a tool for the ticket system. It is called "close tickets", and it takes a filter. On a quiet afternoon somebody writes, "Please close the stale tickets of the mobile team." What is stale? The model has to turn the word into a filter, and it chooses one that sounds reasonable: no activity for thirty days. In this company, tickets that wait for a customer are often quiet for longer than that. The tool closes three thousand one hundred tickets in four seconds, and each closing sends an email to the customer who opened it.
+
+Nothing was hacked, and nobody was careless in an unusual way. A sensible sentence met a tool without a sense of scale. And a person in front of the lever would not have helped much. Imagine the approval window. "Close tickets with this filter, yes or no?" You would have pressed yes.
+
+So build three things into every tool that changes many things at once.
+
+The first is a look before the leap. The tool has a mode in which it changes nothing and reports what it would change. "This filter matches three thousand one hundred tickets. Here are five of them." Make this the default, so that the real run needs an extra word. You heard the same advice for scripts in the last part, and a bulk tool is a script that somebody else starts.
+
+The second is a ceiling inside the tool. At most twenty five tickets in one call, and the tool says so. "Twenty five closed, three thousand and seventy five more match." Somebody who is tidying up will hardly notice the ceiling. A mistake notices it at once, because a mistake now needs one hundred and twenty calls, and long before that a turn limit, a person or the model itself has asked whether this can be right.
+
+The third is the way back. The tool returns what is needed to undo the step. The list of the tickets it closed. The earlier version. The hash of the commit before the change. Then a mistake costs one more call, and not an afternoon with the backups.
+
+And now the approval window is worth something too, because it can show the number. "Close three thousand one hundred tickets?" Nobody presses yes on that without thinking.
 
 ## Tools you do not have to build
 
@@ -288,6 +306,24 @@ The third is that you do not program at all. You use a host such as Claude Code 
 
 How do you choose? A question about a local server excludes the first way immediately. A question about resources or prompts excludes it as well. If somebody wants the least amount of code for a remote server with tools, then the first way is the answer.
 
+## The fifteenth server
+
+Using a server is so easy that there is a new problem, and it arrives quietly.
+
+A developer connects a server for the ticket system. It is wonderful. Then one for the repository, one for the logs, one for the documentation, one for the calendar, one for the database, one for the chat. Each took two minutes. After some weeks there are fifteen, with two hundred and ten tools. And the assistant has become a little worse. It is slower. It sometimes opens a ticket in the wrong system. The developer blames the new version of the model.
+
+You already know both causes. The first is the menu with forty pages. Every description of every tool travels with every request. Two hundred and ten tools can be thirty or forty thousand tokens, and they are sent, and paid for, before the first word of the user, on every single turn. The second is confusion. One server calls it create issue. The second calls it open ticket. The third calls it file bug. Somebody says, "Write that down as a bug," and the model has to choose between three tools that sound the same, with descriptions that never mention each other, because their authors have never met.
+
+There are three remedies, and they are the same for every host and every provider.
+
+Connect what the task needs, and not everything you have. Most hosts let you switch servers on for one project only, and let you allow single tools of a server. The best order is the one from a moment ago: everything off first, then the few that you want.
+
+Make the borders sharp where two tools overlap. If the servers are your own, put the name of the system into the name of the tool, and write one sentence about the border into both descriptions. If they are not your own, say it in your instructions. "Bugs in the product go to this system. Requests to the infrastructure team go to that one."
+
+And when you honestly need a large catalog, do not put it on the table. This is what tool search is for, the waiter from before. The definitions stay outside the prompt, and the model fetches the three that fit. Claude Code does this by itself when the connected tools become too many.
+
+If you lead a team, there is one more step. Ask who decides which servers are connected in the shared project settings. If the answer is everybody, you will have fifteen by the summer. Treat that list like the list of your dependencies. Somebody proposes an entry, somebody else reads it, and twice a year you remove what nobody has used.
+
 ## Somebody else's words
 
 Finally, the warning that belongs to every one of these ways. A server that you did not write is somebody else's software, and there is a special twist. Its descriptions go straight into the mind of your model.
@@ -299,20 +335,6 @@ The same applies to what a tool returns. A ticket, an email, a web page. All of 
 So treat foreign servers as you would treat any foreign package that you install. Know where it comes from. Allow only the tools that you need, by switching everything off first and then switching on the few that you want. Give it access rights as small as possible. And put a person in front of everything that changes something.
 
 This is a good bridge to the subject of security, but before we go there, we will visit a program in which all of this comes together. An agent with a loop, with tools, with permissions and with servers. It is called Claude Code.
-
-## Dry runs and small blast radii
-
-When you build tools for operations, version control or issue trackers, think about what happens when a sensible instruction lands at the wrong scale. "Close all stale tickets." "Update the tags on matching records." "Remove unused branches." One overly broad filter turns a housekeeping request into a messy afternoon.
-
-Design write tools with a small blast radius and a preview mode. First, separate reading from writing, and separate previewing from applying. Give destructive or bulk tools a dry-run option that returns the exact count and sample identifiers of what would change, without changing anything. Second, enforce a hard cap inside the tool itself. A cleanup tool that may archive at most twenty five items per call forces a conversation before it can wipe out three thousand. And third, return the undo handle, such as the commit hash, the previous version or the backup identifier, so recovery takes one step instead of an excavation.
-
-## When fifty servers become a burden
-
-Connecting your first two MCP servers feels magical. Connecting your fifteenth quietly makes your agent worse.
-
-Every connected server contributes its tool names, descriptions and schemas to the request. Fifty tools across six servers can consume tens of thousands of tokens before the user types a single word. You pay for that overhead on every turn, and worse, the model has to pick the right needle from a growing haystack of overlapping verbs. One server calls it create issue, another calls it open ticket, a third calls it file bug.
-
-The discipline is the same across Claude, OpenAI, Gemini and every MCP host. Enable only the servers and tools that belong to the task, using explicit allowlists rather than connecting everything globally. Give overlapping tools clear system prefixes and sharp boundary sentences. And when an agent genuinely needs access to a large catalog of tools, keep most definitions out of the prompt and expose a tool search step so only the matching definitions load on demand.
 
 ## What to remember from part five
 
@@ -338,6 +360,8 @@ In MCP there are hosts, clients and servers. The two transports are standard I O
 
 The connector in the API reaches only remote servers and only tools.
 
-Give bulk and operations tools a dry-run mode, a hard cap on affected items and an undo handle. Prevent schema bloat with strict allowlists and on-demand tool search when connecting many MCP servers.
+A tool that changes many things shows first what it would change, has a ceiling for one call, and returns what is needed to undo it.
+
+Every connected server costs tokens on every turn, and overlapping tools are confused with each other. Connect only what the task needs, make the borders sharp, and use tool search for a large catalog.
 
 And everything that comes from a foreign server, including its descriptions, is untrusted text.

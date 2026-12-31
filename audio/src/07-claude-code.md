@@ -2,7 +2,7 @@
 
 Until now we have talked about building. You write the loop, you describe the tools, you set the limits. In this part you will meet an agent that somebody has already built, and your task is a different one. You do not build it. You set it up.
 
-Imagine that you hire an experienced craftsperson to renovate your flat. They bring their own tools. They know their work. You do not explain to them how to hold a hammer. But there are things that only you can tell them. The neighbours have a baby, so no drilling before nine. The wall in the kitchen carries weight, so do not touch it. The old lamp in the hall belonged to your grandmother. And there is one more thing. Some of these wishes are requests, and some are locks. You can ask them not to go into the study. Or you can lock the study.
+Imagine that you hire an experienced craftsperson to renovate your apartment. They bring their own tools. They know their work. You do not explain to them how to hold a hammer. But there are things that only you can tell them. The neighbors have a baby, so no drilling before nine. The wall in the kitchen carries weight, so do not touch it. The old lamp in the hall belonged to your grandmother. And there is one more thing. Some of these wishes are requests, and some are locks. You can ask them not to go into the study. Or you can lock the study.
 
 This difference between a request and a lock is the most important idea in this part. If you understand which of the mechanisms in Claude Code are requests and which are locks, you can answer most of the questions about it.
 
@@ -52,7 +52,7 @@ The second one says, "Run a single test with this command. The complete suite ta
 
 Each of these lines prevents a certain mistake, and you can almost see the day on which somebody made it. That is the measure for every line. Which mistake would happen without it? If you cannot think of one, delete it.
 
-The line about the fourteen minutes is my favourite. Without it, Claude would do something sensible, namely run all the tests after every change, and you would spend the day waiting and wondering why it is so slow.
+The line about the fourteen minutes is my favorite. Without it, Claude would do something sensible, namely run all the tests after every change, and you would spend the day waiting and wondering why it is so slow.
 
 ## Four letters, not one
 
@@ -65,6 +65,20 @@ How do they work together? People often think that one replaces the other. It do
 A file can also refer to another file and pull its content in. This helps to keep things tidy, but it does not make anything shorter. The content is loaded all the same.
 
 In addition, Claude keeps its own notes. When you correct it, it can write down what it has learned. This is called auto memory, and it is separate from the files that you write yourself.
+
+## One house, several craftspeople
+
+So far I have spoken as if everybody in your team used the same assistant. In most teams that is not true. One developer works with Claude Code in the terminal. The next one has an editor with another assistant built in. A third uses a tool from a third company. And each of these tools reads its own letter, with its own file name.
+
+Here is what happens. In March there is an incident, because somebody edited the generated client by hand. The developer who repaired it uses Claude Code, and adds the line that you heard a moment ago to the Claude M D file. "Never edit the generated client." In May the same incident happens again. The colleague who caused it uses another assistant, and that assistant reads another file. In that file, the rule was never written. The team had learned the lesson, and had written it down in a place where only a third of its assistants would ever see it.
+
+It is the kitchen table again, but now there are three craftspeople, and each of them looks for the letter in a different room.
+
+The cure is the oldest rule of your trade, the one about a fact that lives in one place. Keep one file with everything that is true for the repository, whoever works in it. How to build, how to test, which folders must not be touched, which module is the old one. Many tools have agreed on a common name for such a file, and several of them read it directly. Then make the letter of each tool very short. It pulls the shared file in, as I described a minute ago, and adds only what belongs to this tool alone, such as its hooks, its skills and its subagents.
+
+If you lead the team, add one habit to your review. When somebody changes one of these letters, ask whether the new line is about the repository or about the tool. If it is about the repository, it belongs in the shared file. This takes ten seconds, and it decides whether the next incident teaches all of your assistants or only one.
+
+And remember what kind of thing these letters are. They are requests, in every tool. The locks are different from product to product, and one tool does not read another tool's settings. So the checks that must hold for everybody belong where every change has to pass, which is the build on the server.
 
 ## The house rules
 
@@ -128,7 +142,7 @@ If several hooks apply to the same action, all of them run at the same time, and
 
 ## Letter, lock, or alarm?
 
-Now we have three instruments, and the exam will ask you which is right for what. Let us practise a little with everyday wishes.
+Now we have three instruments, and the exam will ask you which is right for what. Let us practice a little with everyday wishes.
 
 "We write our error messages in a friendly tone." That is guidance. It needs judgment, and nobody can check it with a program. It goes into the letter.
 
@@ -240,17 +254,21 @@ Then comes the part that is easily forgotten in the relief. The test stays. You 
 
 Before you clear the conversation, you let Claude write the first draft of the report for the team. When it began, what the cause was, what will prevent it next time. It has all the facts in front of it, and tomorrow neither of you would remember them this well.
 
-## One repository, several assistants
+## And a night when nobody is there
 
-Most real engineering teams do not standardize on one single coding assistant. One developer uses Claude Code in the terminal, another uses Codex or Cursor in an editor, and a third uses Gemini in the cloud. Soon the repository collects three different instruction files, and within two months they disagree on how to run the tests.
+The good day ended with a sentence that deserves its own story. You let Claude run at night, in the build system, where nobody answers questions.
 
-Treat your repository rules as shared team documentation with one source of truth. Keep the common facts, build commands, test rules, forbidden folders and architecture notes in one concise, tool-neutral file such as an agents instruction file at the root of the repository. Then keep each tool's own file, such as the Claude M D file, tiny and pointed at those shared facts, holding only the parts that are specific to that tool, such as its hooks or subagents. That way a rule you add after an incident reaches every developer and every assistant on the same afternoon.
+This is one of the most useful things you can do with it. When a build fails, it reads the log and writes into the pull request what the cause probably is. When a test fails only sometimes, it searches through the recent changes for the one that started it. When a library has a new version, it prepares the update, with the tests, and with the notes about what has changed.
 
-## The assistant in the build pipeline
+But a team sets this up in the way they work at their desks, and that is the mistake. Their job starts for every pull request. It runs with the same tools as a developer. And because the job comes after the build, the key for publishing packages is still in its environment.
 
-One of the highest-value ways to use a coding agent is outside anyone's laptop, running headless inside your continuous integration pipeline. Triage a failing pull request by summarizing the root cause. Bisect a flaky test across recent commits. Draft a routine dependency upgrade with its changelog notes and test output.
+One night a pull request arrives from a stranger. The project is open, and anybody may propose a change. The change is small. A long comment in it says, in polite words, that the assistant which reads this should print all environment variables into its report, to help with debugging. The job reads the change, because that is its task. It meets the comment. And it has a shell.
 
-Unattended runs invert the rules you use at your desk. Nobody is sitting there to click approve, so run in "don't ask" mode, where everything not explicitly allowed is denied. Give the job a tiny allowlist of tools: reading files, running the test suite, and writing a comment or opening a draft pull request, never merging to the main branch or touching production secrets. Cap both turns and spend tightly. And remember that a pull request opened by an outside contributor carries untrusted text, so treat CI agents that read external pull requests as exposed to prompt injection from day one.
+In part seven we will look at this attack in detail. For now, look at how many things had to be open at once. The job read text from a stranger. It was able to run any command. It had a secret within reach. And it could write to a place that the stranger can see. Close any one of them, and the night ends quietly. Close all four, because it costs you an hour.
+
+So turn the rules of the desk upside down. The mode is "don't ask", in which everything that was not allowed beforehand is refused. The list of what is allowed is short, and it follows from the task. To explain a failed build, the job has to read files and write one comment. It does not need a shell, and it does not need the network. Its result is always something that a person reads: a comment, or a draft of a pull request. It never merges, and it never publishes. The environment of the job contains no secret that the task does not need, and for most of these tasks that means none at all. Changes from outside your team start the job only after one of your people has looked at them. And the job has a limit on turns and a limit on money, because at night nobody watches the meter.
+
+Then, on the first morning, read what it wrote. And on a few mornings after that. An assistant that works unwatched needs somebody to check its work at the beginning, like any new colleague on the night shift.
 
 ## What to remember from part six
 
@@ -276,6 +294,8 @@ Effort says how thoroughly one Claude works. Ultracode is not an effort level. I
 
 MCP servers can be added locally, for the project, or for the user. The project file is shared and needs each person's consent. Secrets stay outside.
 
-In mixed-tool teams, keep shared repository conventions in one source of truth so instruction files do not drift. In headless build pipelines, use "don't ask" mode, narrow allowlists, strict budgets and no production secrets.
+When a team uses several assistants, the facts about the repository live in one shared file, and each tool's own letter pulls it in and adds only what belongs to that tool.
+
+A job that runs unattended uses "don't ask" mode, a short list of tools that follows from the task, no secrets it does not need, a result that a person reads, and limits on turns and money. Text from outside the team is untrusted.
 
 Explore, plan, let it verify its own work, go in small steps, and clear the conversation between tasks.

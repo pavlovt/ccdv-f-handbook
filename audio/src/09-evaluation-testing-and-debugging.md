@@ -72,6 +72,26 @@ So divide your collection in two. With the first part you work every day. You lo
 
 And do not look into the envelope too often. If you open it, see the mistakes, and improve the prompt because of them, then it is no longer a sealed envelope. It has become part of the training material, and you need a new one.
 
+## A coding agent on your own repository
+
+The review bot only had to point at a line. A coding agent changes files, runs commands and says that it is finished. How do you measure that?
+
+Here is how most teams do it the first time. A new model comes out. The team lead takes the bug that the old one could not solve last week and gives it to the new one. It solves it, and everybody in the meeting is impressed. The team switches. A month later the feeling is that nothing has become better, and nobody can say whether the feeling is right. One task, tried once, is the soup tasted from one spoon.
+
+You can build something better in two days, and again the material is in your version control. Choose twenty or thirty tasks from the past of which you know the end. A bug with its repair. A small feature with its tests. For each one, note the commit just before the work began. That is the starting point, and the agent gets the repository in exactly that state, in a fresh container, together with the text of the ticket as it was written then. It does not get the repair, and it does not get the history after that day. You remember why.
+
+Then the judge. It is the second kind, the program, and here that is the best kind there is. The tests that the real repair brought along are your hidden tests. They are the sealed envelope. The agent does not see them and cannot change them. When it says that it is finished, you put them in and run them, together with all the old tests. Green or red. Nobody has to have an opinion.
+
+Three things make the number honest.
+
+Run each task several times, five times for example. You will find tasks that succeed five times, tasks that never succeed, and tasks that succeed twice. There are two ways to count, and they answer different questions. In how many tasks was at least one attempt right? That tells you what the agent is able to do. In how many tasks were all five right? That tells you what you can rely on at night. If the first number is high and the second is low, you have an agent that needs somebody to check every result.
+
+Separate the failures of the agent from the failures of the surroundings. If a run was red because a package could not be downloaded, that says nothing about the agent. Mark it, repeat it, and do not count it.
+
+And look at the price next to the success. Turns, tokens and minutes for each task. An agent that solves the same twenty tasks with half the turns is the better agent, even when the number of green lights is the same.
+
+From now on, when a new model comes out, the meeting is short. Twenty two of thirty before, twenty five of thirty now, at the same price. That is a decision, and not an impression.
+
 ## Who is the judge?
 
 You have the examples, you have the answers, and now somebody has to judge. There are five kinds of judges, and the rule is to take the simplest one that can really measure what you care about.
@@ -144,6 +164,22 @@ There is a trap with the time, and that is once again the average. Suppose ninet
 
 And how do you decide in the end? Not for the best quality, and not for the lowest price. Set the bar, which means the quality that you need. Then, from everything that gets over the bar, take the cheapest and fastest. It is very often a smaller model with a better prompt. Or a small one for the easy cases and a large one for the difficult ones. And only the measurement can tell you.
 
+## The number in the meeting
+
+If you lead a team, you will rarely run an evaluation yourself. You will sit in a meeting in which somebody shows a number. "The new prompt is at eighty eight percent, and the old one was at eighty six. We would like to ship it." Everybody looks at you.
+
+You do not need to know the details to ask four good questions, and you have heard all four in this part.
+
+How many examples are behind this? With fifty examples, two percentage points are one example. That is not a difference. It is one bowl of soup.
+
+Did you run it more than once? If the same version gives eighty five on one run and eighty nine on the next, then eighty six and eighty eight are the same number.
+
+Which group became worse? There is nearly always one, and it is not in the average. Ask for it by name. The cancellations, the long conversations, the customers who write in another language.
+
+And what did it cost? Tokens, time, and the price of a finished task.
+
+A team that hears these four questions twice will bring the answers along the third time. That is the whole effect, and it is a large one. You have not learned to evaluate. You have made it normal that a number comes with its size, its variation, its weakest group and its price.
+
 ## Being able to see at night
 
 As long as you are developing, you see everything. In production, you see only what you have recorded. And at the moment when something goes wrong, it is too late to start recording.
@@ -154,7 +190,23 @@ If I had to choose only one thing from this list, it would be the version of the
 
 And what do you not record? You know it from the last part. Not the complete texts. No secrets. No documents from private stores. If you need the content, then take a small sample, cleaned, with limited access, and only for a short time.
 
-With agents, there is one more thing. An agent has many steps, so record each one, in order, as a chain. This is called a trace. If you see only the beginning and the end, you know that the traveller set out in the morning and arrived in the wrong city in the evening. With the trace you see the crossroads.
+With agents, there is one more thing. An agent has many steps, so record each one, in order, as a chain. This is called a trace. If you see only the beginning and the end, you know that the traveler set out in the morning and arrived in the wrong city in the evening. With the trace you see the crossroads.
+
+## The run that became longer
+
+Traces have a second use, and it catches a kind of failure that nothing else catches.
+
+A team has an agent that prepares the monthly report for each customer. It looks up the account, fetches the invoices, compares them with the payments, and writes a summary. It needs about six steps. In the spring the team improves the description of one tool. The sentence becomes longer and more exact. The evaluation is green, because the reports are as good as before. Five weeks later, somebody in finance asks why the bill for the model has risen by forty percent.
+
+They put an old trace next to a new one. The old run had six steps. The new one has eleven. Since the change, the agent no longer begins with the lookup of the account. It begins with a search, gets too many results, searches again, and arrives at the account by a detour. The result is the same. The way there has nearly doubled, and with it the price and the waiting time.
+
+The evaluation could not see this, because it looked at the destination. The traveler still arrives in the right city. They have only started to go by way of three others.
+
+So measure the way as well. Keep a handful of tasks that your agent does well, and for each of them the trace of a good run. After every change to the model, to a tool or to the prompt, let the same tasks run again and put the new traces next to the old ones. You do not have to read them line by line. Three numbers are enough for a first look. How many steps did it take? How many tool calls were refused because of a wrong argument? And was the first tool the same one as before? If one of the three moves, read that trace.
+
+Two runs of an agent are never identical, so do not demand the same path. Demand the same range. Six steps or seven is the weather. Eleven is a change in the climate.
+
+Found on the day of the change, this is five minutes of work. Found on the bill, it is five weeks of money, and a search through everything that was changed in those five weeks.
 
 ## The detective
 
@@ -242,22 +294,6 @@ Teams that measure learn from each mistake. Teams that do not measure have the s
 
 If you are going to do only one thing tomorrow because of this book, let it be this. Take twenty real cases from your application. Write next to each one what a good answer would be. That is a beginning, and it takes one morning. Everything else grows out of it.
 
-## Testing a coding agent on real repositories
-
-Evaluating a text summary is one thing. Evaluating a coding agent that edits files, runs tests and opens pull requests is harder, because a single lucky run proves very little.
-
-The reliable pattern is a small benchmark built from your own repository. Pick twenty or thirty past tasks or bug fixes whose real answer you already know. Pin each task to the exact starting commit inside a clean, reproducible container. Give the agent only the problem description and the repository at that commit, never the later fix. Grade the outcome automatically by applying a hidden test suite that the agent cannot see or edit.
-
-Run each task several times and track the pass rate, not just a single pass or fail. Engineers often call the probability that at least one of k attempts succeeds pass at k, and also measure how reliably every attempt succeeds. The gap between those two numbers tells you whether the agent is genuinely dependable or merely lucky occasionally. And always distinguish an environment failure, such as a broken package mirror or a flaky container, from a failure of the agent itself.
-
-## When a quiet upgrade breaks step seven
-
-The hardest regressions to notice are not sudden crashes. They are multi-turn agent runs that used to finish cleanly in six steps and now wander off at step seven after a model upgrade, a changed tool description or a tweaked system prompt.
-
-The final answer may still look polite. Your single-turn evaluations may still be green. The damage hides inside the trajectory: which tools were called, in what order, with which arguments, and how many retries it took.
-
-Keep a small set of golden traces from real tasks that your agent handles well. After any model change, tool edit or prompt change, replay the same tasks and compare the trajectories side by side. Watch for three early warning signs: more turns to finish the same job, a jump in invalid tool arguments, and a sudden drop in how often the model reaches for the right lookup tool first. Finding a drift at step seven on a benchmark takes five minutes. Finding it from a month of inflated invoices takes five weeks.
-
 ## What to remember from part eight
 
 Language models cannot be tested by exact comparison. Use an evaluation: many examples, a way to judge them, and a rate that you compare between versions. Keep the classic tests for the ordinary code.
@@ -272,7 +308,7 @@ Keep one part of the examples in a sealed envelope. Do not tune on it.
 
 Choose the simplest judge that measures the right thing: comparison, code, similarity, model, human. Similar does not mean correct.
 
-A model as a judge needs precise criteria, a fixed verdict, reasoning before the verdict, preferably a different model, and a comparison with human judgments. It tends to favour long answers.
+A model as a judge needs precise criteria, a fixed verdict, reasoning before the verdict, preferably a different model, and a comparison with human judgments. It tends to favor long answers.
 
 Record a baseline, change one thing, run everything, and look at the groups and not only at the average.
 
@@ -284,7 +320,11 @@ When debugging, capture the exact request, repeat it, and question the six suspe
 
 In an A B test, divide by users, choose the main number beforehand, start small, run whole weeks, and keep the way back open.
 
-Evaluate coding agents on pinned repository commits with hidden tests and repeated runs, separating environment flakes from model failures. Save golden traces so you can spot multi-turn trajectory regressions after quiet model or tool upgrades.
+Measure a coding agent on past tasks from your own repository, from the commit before the work, with the real repair's tests as hidden judges. Run each task several times, and count both the tasks that succeeded at least once and those that succeeded every time. Do not count failures of the surroundings.
+
+A number in a meeting comes with four others: how many examples, how much it varies between runs, which group became worse, and what it cost.
+
+For agents, compare the way and not only the result: the number of steps, the refused tool calls, and the first tool.
 
 And every mistake becomes an example, so that it costs you only once.
 

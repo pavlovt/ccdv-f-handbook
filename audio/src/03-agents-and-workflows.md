@@ -24,7 +24,7 @@ That single difference spreads into everything else. In a workflow, the control 
 
 There is a precise signal, and once you know it you will use it all the time. You need an agent when the number and the kind of the steps depend on what the earlier steps discover.
 
-Think of a mechanic who hears that a car makes a strange noise. Nobody can write down the steps in advance. First they listen. Depending on what they hear, they look at the wheels or under the bonnet. Depending on what they see there, they take something apart, or they do not. The second step cannot be known before the first step is finished. "Find the bug that makes these tests fail and fix it" is a task of this kind. Which files must be read depends on the error. Which change is needed depends on what is in the files.
+Think of a mechanic who hears that a car makes a strange noise. Nobody can write down the steps in advance. First they listen. Depending on what they hear, they look at the wheels or under the hood. Depending on what they see there, they take something apart, or they do not. The second step cannot be known before the first step is finished. "Find the bug that makes these tests fail and fix it" is a task of this kind. Which files must be read depends on the error. Which change is needed depends on what is in the files.
 
 Now compare: "Summarize this document, translate the summary, and check the translation against our glossary." Three steps. You knew all three before you had even seen the document. That is a workflow, and giving it to an agent would be like asking the mechanic to use their creativity in filling up the tank.
 
@@ -36,7 +36,7 @@ A typical proposal in a meeting sounds like this. "We receive support emails. Le
 
 ## Three jobs from a developer's week
 
-Let us practise this with three jobs that you know.
+Let us practice this with three jobs that you know.
 
 The first one. Before each release, somebody has to write the release notes. Collect the merged changes since the last version, sort them into new features, repairs and internal work, write one sentence for each, and put everything into the usual form. You can write down all the steps now, before you have seen a single change. That is a workflow. Two or three calls and some ordinary code. If you make an agent out of it, you will one day have release notes that mention a change from the year before, because the agent found it interesting.
 
@@ -140,6 +140,20 @@ The good task goes like this. "The payment provider sends the same message again
 
 The first task has six words, and it costs you a wrong answer that sounds convincing. The second takes two minutes to write. Everything in it is something that you know and the subagent does not. If you want to test your task before you send it, imagine that you find it in your inbox on the first morning after three weeks of holiday. Could you begin?
 
+## When more agents make the work slower
+
+Subagents are so pleasant to use that the next idea comes by itself. If one helper is good, six must be better. A planner, a researcher, an architect, a coder, a tester and a reviewer. On a whiteboard it looks like a well run company.
+
+A team builds exactly this for a small change. A new field, the delivery note, must be added to the order service. The planner writes a plan. The researcher reads the code and writes a summary. The architect reads the summary, not the code, and decides where the field goes. The coder reads the decision and writes it. Forty minutes and a lot of money later, the tests fail. The researcher had noticed that orders are also written by a nightly import, which has its own copy of the list of fields. That sentence was in its notes. It was not in the summary. Nobody after the researcher ever heard about the import.
+
+Think of the game where children whisper a sentence along a row. Every handover is a summary, and a summary drops something, and nobody can know in advance whether the dropped thing was the important one. That is the price of each handover. You also pay in money, because every agent reads the same files again and carries its own instructions, and you pay in time, because they wait for each other.
+
+One engineer then gave the same task to a single agent, with the code open and the tests to run. It was finished in eight minutes. It found the import, because it read the code itself and did not read a report about the code.
+
+So when is a second agent worth it? There are two honest cases. The pieces are really independent, as when twenty modules are reviewed and none of the reviews needs to know about the others. Or the helper protects the main conversation from a mountain of reading, as in the archive. When every step depends closely on the one before, and the whole thing makes sense only to somebody who holds all of it in their head, keep it in one session.
+
+If you lead a team, ask one question when somebody shows you a diagram with six boxes. What did one agent with good tools score on the same twenty tasks? If nobody has measured that, the diagram is a guess. Add the second agent on the day when you can show that the split is better in accuracy, in cost or in speed.
+
 ## The desk that fills up
 
 An agent that works for a long time has a problem that every one of us knows from our own desk. Things arrive, and nothing leaves.
@@ -162,7 +176,7 @@ Two settings deserve a comment. You can say how much must be freed at least, eac
 
 And here is a nice property. The removal happens on Anthropic's side, just before the model reads the prompt. Your own copy of the conversation stays complete. You do not have to keep two versions in agreement.
 
-The third tool is memory. Claude gets a place where it can write files and read them later. When the clearing comes close, most models receive a warning, and they can write down what they do not want to lose. It is like a note in your pocket before you go under anaesthetic. There is one exception to remember. Opus 5.6 does not get this warning. So with Opus 5.6, tell it in the instructions to write down important findings while it works, and not at the last moment.
+The third tool is memory. Claude gets a place where it can write files and read them later. When the clearing comes close, most models receive a warning, and they can write down what they do not want to lose. It is like a note in your pocket before you go under anesthetic. There is one exception to remember. Opus 5.6 does not get this warning. So with Opus 5.6, tell it in the instructions to write down important findings while it works, and not at the last moment.
 
 If you set up none of these tools, what happens when the window is full? The service refuses the request, says that the prompt is too long, and your loop has no elegant way out. So decide before the run, and choose limits that leave some space.
 
@@ -200,6 +214,30 @@ So let it begin by writing a list of all the files into a file, each with the wo
 
 And before all three hundred and forty, do three by hand, together with the agent. Discuss the style. These three become the example for the rest. A mistake in the first file costs you a minute. The same mistake in three hundred files costs you a week.
 
+## Two agents in the same folder
+
+I said that three agents could each take a third of the list. That is true, but only if they do not stand in the same room.
+
+A developer tries it on a Friday afternoon. Three terminals, three agents, one folder on the laptop. The first works on a bug in the login. The second writes tests for billing. The third updates a library. After five minutes, the first one reports that tests in billing are failing, which it never touched. Of course they fail. The second agent is in the middle of writing them. The third has installed its library and rewritten the lock file, and now the first is testing against packages that it did not choose. Then one of them switches to another branch, and the other two are suddenly standing in different code. Each of them sees changes that it did not make, and each of them, being helpful, begins to repair them.
+
+Think of three mechanics. They can work on three cars in three bays. They cannot work with six hands under one hood.
+
+Git has had the tool for this for a long time, and it is called a worktree. It is a second folder that belongs to the same repository and has its own branch and its own files. Give every parallel agent its own worktree, or its own container in the cloud. Coding tools such as Claude Code can create one for you. Each agent then has its own files, its own installed packages and its own test run. When it is finished, its work arrives as one small branch that you can read and merge.
+
+Two things stay shared even then, so think about them before you start. The first is everything outside the folder. Three agents that run their tests against the same local database, or want the same port, will still disturb each other. The second is the files that everybody needs to change. Two agents must not both add the next numbered database migration, and they must not both edit the one file that describes the interface between the services. Decide who owns such a file before the work begins, or let one agent do that part first and start the others afterwards.
+
+## When the job restarts halfway through
+
+The list with the words open and done has one weak moment, and a senior engineer will have seen it already. It is the moment between doing a thing and writing down that it was done.
+
+A long job never fails politely at the end. The network drops at file seventy. The laptop goes to sleep. A rate limit stops the worker. Now picture an agent that sends each customer with an unpaid invoice a reminder. It sends the email to customer number four hundred and twelve, and at that moment the process dies, before the word done is written. In the morning somebody restarts the job. It opens the list, finds number four hundred and twelve still open, and sends the email again. With a reminder, that is embarrassing. With a refund, it is money.
+
+There is a word for the property you want. An operation is called idempotent when doing it twice leaves the world exactly as doing it once. Setting a customer's status to closed is idempotent. Do it five times, the status is closed. Adding ten euros to a balance is not.
+
+You do not get this property by asking for it in the prompt. You build it into the tools. Three habits cover most of it. First, look before you create. Before the tool opens a pull request for task number ninety one, it checks whether a pull request for task ninety one already exists. Second, send a key. Most payment and email services accept a key with the request, and they promise to carry out a request with a certain key only once, however often it arrives. Build the key from the task itself, for example from the invoice number and the word reminder, so that a restarted job produces the same key again. A random key that is made fresh on each attempt protects nothing. Third, write done only after the other side has confirmed, and never before.
+
+With these three, a restart is boring. The job repeats the one step it was not sure about, the service answers that it has seen this key already, and the list moves on. That is how every step of a long agent should feel: safe to play again after a power cut. And it is true for every framework from every provider, because it is not about the model at all.
+
 ## Where should a human stand?
 
 An agent that asks permission for everything is useless, and an agent that asks permission for nothing is dangerous. So how much should a human approve?
@@ -230,7 +268,7 @@ The second failure is harder to see, because everything appears to work. The age
 
 Where does the money go? Big tool results that stay in the conversation. A high effort level on turns that need no thinking. A tree of subagents that became wider than anybody expected. And very often, a cache that never works.
 
-That last one deserves a story. A team notices that its agent is expensive, although caching was switched on weeks ago. They look at the usage report, and the number of tokens read from the cache is zero. Every time. The code for caching is correct. Then somebody prints two prompts and puts them next to each other. The very first line of the system prompt says, "The current time is," and then the time, with seconds. A helpful idea from somebody, months ago. But the cache works only if the beginning is identical, and the beginning was different in every single request. One line, at the wrong end of the prompt, had cancelled the whole saving. They moved the time to the end, and the bill fell by most of its amount overnight.
+That last one deserves a story. A team notices that its agent is expensive, although caching was switched on weeks ago. They look at the usage report, and the number of tokens read from the cache is zero. Every time. The code for caching is correct. Then somebody prints two prompts and puts them next to each other. The very first line of the system prompt says, "The current time is," and then the time, with seconds. A helpful idea from somebody, months ago. But the cache works only if the beginning is identical, and the beginning was different in every single request. One line, at the wrong end of the prompt, had canceled the whole saving. They moved the time to the end, and the bill fell by most of its amount overnight.
 
 So log the full usage of every turn, including the cached tokens and the thinking tokens. Set a limit on cost. And cut large tool results where they enter. A tool that can return a file of four hundred thousand tokens should not do so. It should return the first part and a note that says how to get more.
 
@@ -246,7 +284,7 @@ Also separate the errors that can pass from the errors that cannot. A timeout ma
 
 The fourth failure is invented arguments. The agent asks for an order with a number that does not exist. It sends a word where a number belongs. It gives a status that your system has never heard of.
 
-Most teams say, "The model hallucinates, we need a better model." In most cases it is not the model. It is the description of the tool. Suppose a tool has a field that is described only as "the status". What would you write there, if you were new? You would guess. Maybe "in progress". Maybe "pending". You would invent something reasonable, and that is what the model does. Now suppose the description says that there are exactly three values, open, shipped and cancelled. There is nothing left to invent.
+Most teams say, "The model hallucinates, we need a better model." In most cases it is not the model. It is the description of the tool. Suppose a tool has a field that is described only as "the status". What would you write there, if you were new? You would guess. Maybe "in progress". Maybe "pending". You would invent something reasonable, and that is what the model does. Now suppose the description says that there are exactly three values, open, shipped and canceled. There is nothing left to invent.
 
 So there are four measures, in order of importance. First, check every argument in your own code before you run anything, and never assume that it is correct because you declared how it should look. When the check fails, say exactly what was wrong, and Claude will correct it surprisingly well. Second, write schemas that leave little freedom. Closed lists where there is a closed list. Lowest and highest values for numbers. Third, describe the tools carefully, with their limits. "Finds orders by the email address of the customer. Returns at most twenty. Needs the complete address and not a part of it." Such a description prevents a whole family of mistakes that no instruction in the system prompt will prevent. And fourth, the rule from before: never execute anything from a response that was cut off.
 
@@ -284,30 +322,6 @@ A request arrives. "I sent the shoes back two weeks ago and I still have no mone
 
 Six turns, a few cents. Now look at what stood ready and was not needed. A limit of twenty five turns. A limit on tokens. A clock of two minutes. A counter for failing tools. A check on every argument. A note in the log with the reason for the ending. On this day none of these did anything. They are like the brakes of a car that is driving slowly on an empty road. You do not judge them by that day. You judge them by the other one, when the shipping system is down, the customer's message contains three contradicting numbers, and nobody is in the office.
 
-## Two agents in the same folder
-
-Once developers see how well one coding agent works, their next idea is always the same. Run three of them at once. One fixes the login bug, one writes tests for billing, and one updates the documentation.
-
-If all three share the same working directory on your laptop, they step on each other within five minutes. One runs the test suite while another has half edited a shared configuration file. One switches branches while another is staging its changes. One installs a package and rewrites the lock file underneath the other two. The failures look completely bizarre, because each agent sees changes that it never made.
-
-The solution is old and clean. Give every parallel agent its own copy of the repository, using separate branches and git worktrees, or separate containers in the cloud. Think of three mechanics working on three cars in three bays, rather than six hands reaching into the same bonnet. Each bay has its own working tree, its own temporary files, and its own test run. When an agent finishes, its work arrives as a small, focused branch that you can inspect and merge cleanly. And never let two agents edit the same database migration sequence or the same central contract file in parallel without a coordinator.
-
-## When the job restarts halfway through
-
-A long developer job rarely fails neatly at the end. The network blinks on file seventy. Your laptop goes to sleep on record four thousand. A rate limit stops the worker just after it charged a customer, posted a comment, or opened a pull request, and just before it wrote down that it was done.
-
-When you restart the job, what happens? If the steps are not safe to repeat, you get duplicate pull requests, double comments, duplicate rows, or two charges for one order. Engineers call the opposite property idempotency. An operation is idempotent when running it twice leaves the world in the same state as running it once.
-
-Build it into the tools around the agent, not into a wish in the prompt. Before creating a branch or a pull request, check whether one with that task identifier already exists. Attach a stable idempotency key to every payment, email, or ticket creation. Record each finished item atomically in your progress file or database, only after the external call confirms success. Think of this as making every step safe to replay after a power cut. That habit matters with any agent framework from any provider.
-
-## When more agents make the work slower
-
-Multi-agent diagrams look impressive on a whiteboard. A planner talks to a researcher, who talks to an architect, who hands off to a coder, who hands off to a tester, who reports to a reviewer. In practice, teams often discover that this committee of six performs worse than one focused agent with good tools.
-
-Every handoff carries a coordination tax. Context gets summarized, subtle constraints get dropped, assumptions drift, and the exact edge case that mattered disappears between agent two and agent three. On top of that, you pay for repeated system prompts, repeated reading of the same files, and waiting while agents stand in line for each other.
-
-Multi-agent designs pay off when the pieces are genuinely independent, such as reviewing twenty modules in parallel, or when context isolation truly protects the main agent from reading mountains of raw logs. When every step depends tightly on the last one and requires holding the same fragile mental model together, keep it in one strong session. Add a second agent only when you can measure that the split beats the single run on accuracy, cost or speed.
-
 ## What to remember from part two
 
 In a workflow, your code decides what happens next. In an agent, the model decides. That is the whole difference.
@@ -332,6 +346,8 @@ Put a human in front of actions that cannot be undone, and ask rarely, because o
 
 For long jobs, let ordinary code hold the list and let the model think about each entry. An agent that repairs the build must not be able to change the tests.
 
-Run parallel coding agents in isolated branches or worktrees, never in the same working folder. Make side-effecting steps idempotent so restarts do not double-apply work. And split across multiple agents only when the pieces are truly independent, because every handoff carries a coordination tax.
+Give each parallel coding agent its own worktree or container, and decide beforehand who owns the shared files. Make every step with an effect in the outside world safe to repeat: look before you create, send a key that is built from the task, and write done only after the confirmation.
+
+Every handover between agents is a summary, and a summary drops something. Use several agents when the pieces are independent or when a helper saves the main conversation from a lot of reading, and only after you have measured that one agent does worse.
 
 And the four failures: circles, cost, repeated errors, invented arguments. Fix them in the structure first, and in the prompt second.

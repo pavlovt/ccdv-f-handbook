@@ -58,7 +58,7 @@ When an answer depends on your internal knowledge, current prices or private rep
 
 When a retrieval system fails, print the exact assembled prompt first. Two totally different bugs look identical from the outside: either the right passage was never retrieved, or it was retrieved alongside noisy or outdated pages and got ignored. Adding "be extra accurate" in capitals fixes neither when the missing fact was never in the envelope.
 
-Internal documentation suffers constantly from staleness. When two retrieved pages describe an old tool and its replacement without dates, the model has no reliable way to pick the winner. Always attach a source date, instruct the model to prefer the newest document and flag contradictions, and prune retired docs from the index entirely.
+Internal documentation adds a third failure, which is age. You will hear a whole story about that near the end of this part.
 
 Codebases add a crucial twist that trips up teams copying document pipelines blindly. Naive fixed size chunking splits a function across two chunks, separating its signature from its return statement, and semantic similarity matches prose comments instead of actual callers. For software repositories, exact text search, symbol definitions, import graphs and whole relevant files routinely beat blunt text chunking. When you do index a large repository for retrieval, split cleanly along syntax boundaries such as functions and classes, keep file paths and imports attached, and bring along the tests that exercise that code.
 
@@ -72,7 +72,7 @@ Even then, follow two engineering rules. First, validate the semantics in your o
 
 Three small in app prompt bugs appear in nearly every company.
 
-First is the invoice extractor that passes ten local samples and fails in week one on real traffic. An American invoice writes month before day and gets parsed wrong. A delivery note lacking an invoice number causes the model to copy a customer number into the required slot. A subtotal replaces the total. A formatted European price turns one thousand two hundred euros into one euro twenty. Fix the prompt precisely: standard year month day format, check supplier country or return null when ambiguous, return null rather than copying unrelated numbers, return integer minor units like cents plus a separate currency field, allow null in the schema, and validate arithmetic in code so subtotal plus tax equals total.
+First is the invoice extractor that passes ten local samples and fails in week one on real traffic. An American invoice writes month before day and gets parsed wrong. A delivery note lacking an invoice number causes the model to copy a customer number into the required slot. A subtotal replaces the total. A formatted European price turns one thousand two hundred euros into one euro twenty. Fix the prompt precisely, one failure at a time. Ask for dates as year, month, day, and tell the model to look at the supplier's country, and to return null when the date is still ambiguous. Say that a missing number is returned as null, and never filled with some other number from the page. Ask for amounts as whole cents, with the currency in a separate field. Allow null in the schema, or the model is forced to invent. And check the arithmetic in your own code, so that subtotal plus tax must equal the total before the record is accepted.
 
 Second is the classifier without an exit door. You launch with five neat categories. Six months later the product launches subscription pauses, customers ask to pause, and the model picks the nearest label, "cancellation," triggering automated cancellation workflows. Always include an explicit "none of these" or "needs review" category routed to a human, describe exact boundaries between neighboring labels rather than just names, and monitor the unknown share over time. A sudden jump from one percent to six percent is your smoke detector telling you the real world outgrew your taxonomy.
 
@@ -91,6 +91,16 @@ Finally, apply one litmus test to every rule inside a production prompt: imagine
 Version prompts in source control next to their schemas, examples and evaluation scores. Log the prompt version and model string on every request so any weird production answer traces back to the exact text that produced it.
 
 When a prompt underperforms, never rewrite six sentences by instinct after glancing at one bad sample. Build a small collection of twenty to fifty realistic inputs including nasty edge cases, change one thing at a time, and run the whole set. Diagnose from cheapest layer to most expensive: first inspect the exact assembled prompt that was actually sent, then tighten the instructions, then fix the retrieved context, then adjust reasoning effort, and switch to a larger model last. A stronger model hides vague prompts temporarily by guessing better, billing you forever for guesswork you could have removed in ten minutes.
+
+## A prompt change is a release
+
+Here is a quiet way to cause an incident. A product manager asks for a friendlier tone in the support assistant. A developer changes two sentences in the system prompt, sees three nice answers, and merges it on Friday. On Monday the assistant is indeed friendlier, and it has also stopped asking for the order number before it looks anything up, because the sentence that was softened was the one that carried that rule.
+
+Nobody would ship a change to the payment code that way. A prompt in production deserves the same four things as any other code that customers depend on.
+
+It has an owner, a named team that is asked before it changes, and not whoever touched the file last. It has a review, in which the reviewer sees the evaluation result beside the changed words, because nobody can judge two sentences of English by reading them. It goes out in steps, to a small share of traffic first, with the prompt version written into every log line. And it can be rolled back by changing one setting, without a new build.
+
+For a team lead, the useful rule is short. A pull request that changes a prompt, a tool description or a model setting does not merge without the evaluation numbers before and after. Tool descriptions belong in that rule, and they are the ones people forget. To the model, a tool description is part of the prompt.
 
 ## Packing a bug versus dumping a folder
 
@@ -133,5 +143,7 @@ Practice the five pillars of context engineering: selection, order, compression,
 Enforce structured outputs, validate meaning in code, and evolve schemas additively so rollouts never break receivers.
 
 Always allow null and "none of these" in extractors and classifiers, describe category borders, generate enum lists from one source of truth, and unit test prompt assembly without calling a model.
+
+Treat a change to a prompt, a tool description or a model setting as a release, with an owner, evaluation numbers in the review, a gradual rollout and a quick way back.
 
 Keep business rules in backend code, version prompts like software, and diagnose in order: inspect what was sent, prompt wording, context, effort, and model last.

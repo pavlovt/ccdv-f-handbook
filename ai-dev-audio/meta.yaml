@@ -3,8 +3,8 @@ title: Engineering with Models and Agents
 subtitle: A Developer's Listening Handbook
 author: Compiled with Claude
 date: December 2026
-lang: en-GB
-description: A standalone listening handbook for software developers on using modern AI models and agents efficiently, safely, and reliably. Covers model economics, interactive developer prompting, in-app context engineering, workflows and multi-agent systems, tools and MCP, team coding-agent operations, security, evaluation, and AI-augmented engineering teams. About three hours of plain spoken narration with no code, tables, or exam trivia; each part ends with a short spoken recap.
+lang: en-US
+description: A standalone listening handbook for software developers on using modern AI models and agents efficiently, safely, and reliably. Covers model economics, interactive developer prompting, in-app context engineering, workflows and multi-agent systems, tools and MCP, team coding-agent operations, security, evaluation, and AI-augmented engineering teams. About three and a half hours of plain spoken narration with no code, tables, or exam trivia; each part ends with a short spoken recap.
 rights: Independent developer handbook. Not affiliated with or endorsed by any AI provider.
 output: Engineering_with_Models_and_Agents_Listening_Edition.epub
 ---

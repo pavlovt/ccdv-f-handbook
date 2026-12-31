@@ -42,7 +42,7 @@ For irreversible actions, approvals fail if you show the user only the model's f
 
 Coding agents widen the traditional software supply chain in four practical ways.
 
-First, poisoned repositories: cloning an unfamiliar repo and telling an agent to get it running exposes your laptop's shell to hidden instructions in readme files or build scripts. Open untrusted projects inside disposable containers stripped of cloud keys and personal credentials.
+First, poisoned repositories: cloning an unfamiliar repository and telling an agent to get it running exposes your laptop's shell to hidden instructions in readme files or build scripts. Open untrusted projects inside disposable containers stripped of cloud keys and personal credentials.
 
 Second, slopsquatting: attackers register malicious packages under plausible nonexistent names hallucinated by models. Require explicit human approval before installing any new dependency, and inspect publisher age and adoption.
 
@@ -50,7 +50,7 @@ Third, untrusted third party MCP servers and plugins: their tool descriptions fl
 
 Fourth, hostile pull requests hitting continuous integration agents: strip deployment keys, revoke push access to main branches and lock down network egress whenever an automated agent inspects external contributions.
 
-At your own desk, prevent accidental secret leaks before anything leaves the laptop. Run secret scanners on staged commits and in CI. Add a lightweight local hook blocking patterns resembling cloud tokens, private keys or connection strings. Keep production secrets completely outside routine development shells, and prefer short lived scoped credentials that expire quickly over permanent master keys.
+At your own desk, prevent accidental secret leaks before anything leaves the laptop. Run secret scanners on staged commits and in continuous integration. Add a lightweight local hook blocking patterns resembling cloud tokens, private keys or connection strings. Keep production secrets completely outside routine development shells, and prefer short lived scoped credentials that expire quickly over permanent master keys.
 
 ## Data minimization, privacy, retention and local models
 
@@ -58,7 +58,9 @@ Every token sent to a hosted provider crosses your perimeter. Send only the fiel
 
 Know data retention policies on both sides: how long your hosted provider retains prompts, and whether your compliance rules require zero data retention agreements before adopting specific frontier models. This is also where open weight models hosted inside your own boundary change the equation dramatically. When strict regulations forbid sending raw records externally, running a capable local or private cloud model keeps the trust perimeter completely in house.
 
-Most companies accidentally create their biggest privacy leak right inside their own debug logs. A developer enables full prompt and response logging for one afternoon to chase a bug, forgets to disable it, and a year later forty engineers hold read access to plaintext customer contracts, medical notes and leaked keys that the real database locked down tightly. Log metadata by default: request ID, tenant code, model version, prompt version, token counts, duration, stop reason, tool names and error codes. If you genuinely need payloads for debugging, sample briefly, redact personal data, lock access tightly, enforce short expiration and support deletion requests. Never log credentials.
+Most companies create their biggest privacy leak by accident, inside their own debug logs. A developer switches on full logging of prompts and answers for one afternoon to chase a bug, and forgets to switch it off. A year later forty engineers can read customer contracts, medical notes and leaked keys in plain text, all of it data that the real database keeps tightly locked.
+
+So log the facts about a call by default, and not its content. The request identifier and the tenant. The model version and the prompt version. The token counts, the duration and the stop reason. The names of the tools and the error codes. If you really need the content to debug something, take a small sample for a short time, remove personal data, restrict who can read it, let it expire soon, and make sure a deletion request reaches it. And never log credentials.
 
 ## API keys and untrusted model outputs
 
@@ -84,11 +86,31 @@ System prompt forbids leaking data? Fails. Input classifier screens for jailbrea
 
 You want both layers: prompts and classifiers reduce how often attacks succeed, while deterministic code caps the worst possible outcome. If you have only one afternoon to harden an AI feature, start with the steel doors.
 
+## A threat model in thirty minutes
+
+A team lead does not need a security department to review an AI feature. Five questions and half an hour at a whiteboard are enough, asked before the feature is built and not after.
+
+Take a feature that sounds harmless. The assistant reads incoming support emails, looks up the customer, and drafts a reply for an agent to send.
+
+Question one. What can it read? The email, the customer record and the order history. So it holds private data. Question two. Who can put text in front of it? Anybody in the world who can send an email. So it reads content from strangers. Question three. What can it do, or send, that leaves the building? It writes a draft, and a person presses send. Is that an exit? It is, if the person presses send without reading, which they will on a busy day. Question four. What is the worst single action, assuming the model does exactly what a hostile email tells it? It puts another customer's address into a draft. Question five. What stops that, apart from a sentence in the prompt?
+
+That last question is where the design changes. The lookup tool takes the customer from the sender's verified address and from nothing the model writes, so the model cannot ask for anybody else. The draft cannot contain links or images that the template did not put there. And the screen shows the human agent which record was used, beside the draft.
+
+Write those five answers into the design document, a few lines each. The next reviewer can check them, and the person who adds a tool next year can see which answer that new tool changes. Most real incidents come from exactly that, a harmless feature that received one more tool a year later, with nobody asking the five questions again.
+
+## When it has already happened
+
+Prevention gets all the attention, and the response usually gets none until the first bad afternoon. Somebody notices that the assistant has been including an internal note in its replies since Tuesday, or that an agent in the build pipeline ran a command that nobody recognizes.
+
+Four things decide whether that afternoon is short, and all four have to exist before it. A switch for each AI feature that turns it off without a new release, so that the first step takes one minute and needs no debate. Keys that can be revoked one by one, which is the practical reason for separate keys for each service. Traces that show, for the affected period, what the model read, which tools it called and with which arguments, so that the question of what was exposed gets an answer and not an estimate. And a written list of what each agent can reach, because in an incident the first question is always what it could have touched.
+
+Then treat it like any other incident. Stop the damage, find the extent, tell the people who must be told, and write a review without blame. Add the case to the evaluation suite and to the red team prompts, so that the same trick is tested after every change. One rule is special to AI incidents. Do not close it with a stronger sentence in the prompt. If the fix is only in words, the door is still the friendly guard.
+
 ## Four concrete security cases developers hit every month
 
 Abstract security checklists sink in faster when tied to the exact bugs that show up in code reviews.
 
-First, the natural language sales assistant. Sales managers love asking, "How much did we sell in Austria in May?" A prototype lets the model write SQL queries, adds a system prompt forbidding writes or salary lookups, and ships a quick regex blocking the words delete and update. Attackers and accidental creative queries route right around keyword filters easily. The real defense lives inside the database engine, using machinery built decades ago: a dedicated read only database account pointing exclusively at curated views that omit salaries entirely, row level filtering driven by the authenticated user's region, execution against a read replica, a hard ten second statement timeout and a strict row limit. Now model obedience ceases to matter; the worst possible generated query simply returns nothing dangerous.
+First, the natural language sales assistant. Sales managers love asking, "How much did we sell in Austria in May?" A prototype lets the model write SQL queries, adds a system prompt forbidding writes or salary lookups, and ships a quick pattern filter blocking the words delete and update. Attackers and accidental creative queries route right around keyword filters easily. The real defense lives inside the database engine, using machinery built decades ago: a dedicated read only database account pointing exclusively at curated views that omit salaries entirely, row level filtering driven by the authenticated user's region, execution against a read replica, a hard ten second statement timeout and a strict row limit. Now model obedience ceases to matter; the worst possible generated query simply returns nothing dangerous.
 
 Second, invisible exfiltration through markdown images. Even if an agent holds no email tool and cannot post web requests directly, a browser rendering model output executes image loads automatically. An indirect prompt injection hidden inside a scraped document persuades the model to include an external markdown image whose address appends stolen conversation text as a query parameter. Nobody clicks a link, yet the moment the chat bubble renders, the user's browser delivers the secret straight to the attacker's server. Sanitize rendered output and block arbitrary external image origins by default.
 
@@ -106,8 +128,10 @@ Never let private data, untrusted foreign content and external egress converge i
 
 Validate tool arguments like internet input, bind identity strictly from session state, return identical "not found" responses for missing and forbidden records, and put human approvals out of band showing exact structured payloads.
 
-Protect developer machines and CI pipelines against poisoned repos, slopsquatted packages, untrusted MCP servers, hostile pull requests and accidental secret leaks.
+Protect developer machines and build pipelines against poisoned repositories, slopsquatted packages, untrusted MCP servers, hostile pull requests and accidental secret leaks.
 
 Minimize data sent, know retention rules, weigh open weight local hosting when regulations forbid external transfer, and log metadata instead of raw customer payloads.
+
+Before building an AI feature, ask what it can read, who can put text in front of it, where data can leave, what the worst action is and what stops it. Before the first incident, have a switch for each feature, keys you can revoke one by one, traces, and a list of what each agent can reach.
 
 Keep API keys server side, treat model output as untrusted input, block external markdown image exfiltration, isolate multi tenant data and cache keys strictly below the model, and apply the takeover test to every defense.

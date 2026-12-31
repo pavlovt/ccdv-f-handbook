@@ -6,7 +6,7 @@ There is no code in this book, no tables, no diagrams and no exam questions wait
 
 ## Who this book is for
 
-I assume that you write software for a living, or want to. You have dealt with flaky tests, slow database queries, pull requests that grew too large, production incidents at awkward hours and old modules that nobody wants to touch. You do not need to use any single programming language or any single AI vendor.
+I assume that you write software for a living, and I have two listeners in mind above all. One is the senior developer who is asked to judge designs, large migrations and other people's pull requests. The other is the team lead who has to decide how eight people will work with these tools. Newer developers are welcome too, and nothing here needs more than ordinary experience. You have dealt with flaky tests, slow database queries, pull requests that grew too large, production incidents at awkward hours and old modules that nobody wants to touch. You do not need to use any single programming language or any single AI vendor.
 
 This book is not an exam guide. You will not hear study tips, legacy deprecation trivia, or lists of model prices to memorize. Those details expire in months. What lasts is the engineering reasoning: how to decide what a model should do and what ordinary code should do, how to write a prompt that removes guesses, how to stop an agent from running up a bill or skipping your tests, how to keep untrusted text away from your permissions, and how to measure whether a change made your system better or worse.
 
@@ -36,7 +36,7 @@ Part seven is security, privacy and trust boundaries. It covers prompt injection
 
 Part eight covers evaluation, observability and debugging. You will learn how to replace brittle exact match tests with statistical evaluations, build sealed holdout sets, calibrate model judges, evaluate coding agents on real repository commits, debug six suspects in order and run honest experiments in production.
 
-Part nine brings it up to the team level: reviewing code written by models without rubber stamping, preventing architectural drift, mentoring newer developers when agents handle routine tickets, measuring real engineering outcomes instead of output volume, and maintaining a shared team library of evaluations, skills and hooks.
+Part nine is for the person who leads the team. It covers which work to hand to an agent and which to keep, the first ninety days of a rollout, the review queue, who is responsible when an agent's change fails, architectural drift, documentation that agents read, onboarding and hiring, honest metrics and estimates, licenses and audit, and a shared team library of evaluations, skills and hooks.
 
 You can listen straight through, or jump straight to the part that solves the problem sitting in your backlog today. Each part ends with a short section called What to remember, which gathers the core habits so you can revisit them on a short walk.
 

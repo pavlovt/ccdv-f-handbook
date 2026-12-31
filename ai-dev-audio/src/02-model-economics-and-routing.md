@@ -78,9 +78,9 @@ Watch out for the subtle interaction with routing and evaluations. Never try to 
 
 Put those pieces together on a realistic developer tool. Imagine your team builds a bot that reviews three hundred pull requests a day. Each request sends twenty thousand tokens of repository guidelines and architecture context that stay identical, plus ten thousand tokens of diff, and receives roughly three thousand tokens of reasoning and review comments from a heavyweight model.
 
-Sent naively, every single review pays full input price on all thirty thousand tokens plus output on the three thousand. Once you pin the twenty thousand tokens of guidelines at the front and cache them, the repeated guidelines drop to pennies a day, leaving output tokens as the largest remaining slice of the bill. That immediately tells you where your next optimization belongs: do not waste an afternoon squeezing five hundred words out of your style guide. Instead, ask whether a typo fix in documentation needs the same reasoning depth as a change to authentication.
+Sent naively, every single review pays full input price on all thirty thousand tokens plus output on the three thousand. Once you pin the twenty thousand tokens of guidelines at the front and cache them, the repeated guidelines cost about a twentieth of what they did, leaving output tokens as the largest remaining slice of the bill. That immediately tells you where your next optimization belongs: do not waste an afternoon squeezing five hundred words out of your style guide. Instead, ask whether a typo fix in documentation needs the same reasoning depth as a change to authentication.
 
-Then one morning a single review costs five times more than normal. Somebody upgraded a dependency, and the diff includes a massive lock file of ninety thousand tokens that no human reads. Stripping generated files, minified bundles and lock files before calling the model is five lines of code, drops the spike to zero, and improves review quality because the four meaningful lines are no longer buried under noise. And if you also run a deeper repository wide security audit every night while nobody waits, route it through the batch lane for half price.
+Then one morning a single review costs more than four times as much as normal. Somebody upgraded a dependency, and the diff includes a massive lock file of ninety thousand tokens that no human reads. Stripping generated files, minified bundles and lock files before calling the model is five lines of code, drops the spike to zero, and improves review quality because the four meaningful lines are no longer buried under noise. And if you also run a deeper repository wide security audit every night while nobody waits, route it through the batch lane for half price.
 
 ## Reasoning effort and hidden thinking tokens
 
@@ -106,7 +106,13 @@ Stream whenever a human watches the reply arrive. Remember that heavy hidden rea
 
 Few production systems have only one kind of request. Think of a hospital reception desk. Most visitors need directions, a form or an appointment booking. A few need a surgeon right now. Sending every visitor to the chief surgeon wastes scarce capacity, and letting the receptionist operate is reckless. You put a fast triage desk up front and pass the hard cases along.
 
-In AI engineering, routing is often the biggest single cost reduction available. Three patterns cover almost every use case. First is try cheap, verify, and escalate: run a fast model, check the output deterministically with a schema validator, compiler, invoice checksum or database check, and escalate to a strong model only when verification fails. Second is confidence based escalation, where the small model reports its own certainty; treat that cautiously, because small models can be confidently wrong. Third is classify first, where a tiny call inspects intent and routes billing, coding and refund requests to different specialized prompts, tool sets and models.
+In AI engineering, routing is often the biggest single cost reduction available. Three patterns cover almost every use case.
+
+The first is try cheap, verify, and escalate. A fast model does the work. Then ordinary code checks the result, with a schema validator, a compiler, a checksum on the invoice or a lookup in the database. Only when that check fails does the request go to a strong model. This is the pattern to prefer, because the decision to escalate is made by code and not by an opinion.
+
+The second is escalation on confidence, where the small model reports how certain it is. Treat that with caution, because a small model can be confidently wrong, and it is wrong most confidently on exactly the cases you wanted it to pass on.
+
+The third is classify first. One tiny call looks at what the request is about, and sends billing questions, coding questions and refund requests to different prompts, different tools and different models.
 
 Every router lives or dies by one metric: its escalation rate, the share of traffic that fails on the cheap path and gets paid for twice. Put that metric on your dashboard on day one. When a balanced model costs half as much as a deep model, escalating more than half your traffic makes the router more expensive than calling the deep model directly. Even with a twenty to one price gap, high escalation silently doubles user wait times. Watch for drift as customer documents get messier or validators get stricter.
 
@@ -120,7 +126,25 @@ Price lists tell you the cost of one million tokens. Your business only cares ab
 
 Four forces pull them apart. First are retries: a model that succeeds seventy percent of the time needs roughly one point four attempts per success, raising its true cost by forty percent before counting latency. Second is output verbosity and hidden thinking: a model that deliberates for two thousand tokens to deliver a two hundred token answer bills eleven times the output of a direct answer. Third is turn count in agent loops, which compounds quadratically because every turn re-reads everything before it, like carrying stones up a hill where each trip carries all earlier stones too. A deep model that solves a debugging task in eight turns can genuinely cost less overall than a cheaper model that flounders for twenty five turns. Fourth, and largest of all, is human time: if an engineer spends five minutes fixing output from a cheap model, that salary dwarfs every token involved.
 
-Record for every completed job the model, effort level, input tokens, cached tokens, output tokens, thinking tokens, turn count, whether it escalated, whether it retried, and whether it actually succeeded. Divide total spend by successful jobs. Teams that start measuring that ratio usually discover both a high volume job that a small model handles cleanly and a tangled agent job where a stronger model saves money by finishing sooner.
+So record a few facts for every completed job. The model and the effort level. The tokens, with input, cached, output and thinking counted separately. The number of turns. Whether it escalated, whether it retried, and above all whether it actually succeeded. Then divide the total spend by the number of successful jobs. Teams that start measuring that ratio usually discover both a high volume job that a small model handles cleanly and a tangled agent job where a stronger model saves money by finishing sooner.
+
+## A budget with an owner
+
+Here is a conversation that happens in most companies about four months after the first AI feature ships. Finance forwards an invoice that has doubled, and asks which team caused it. Nobody can say. Every service uses the same key, the provider's dashboard shows one line, and the only person who understands the usage export is on holiday.
+
+A senior engineer prevents that conversation in the first week, and it takes less than a day. Give every service and every environment its own key or its own project, so that the provider's own report already splits the bill for you. Then add three labels to every request in your own logs. Which feature made the call, which team owns that feature, and which customer it was for. Now you can answer the three questions that always come. What does this feature cost for each customer who uses it? Which customer costs more to serve than they pay? And what changed last Tuesday?
+
+Next, set limits that act, and not only limits that report. Give each key a monthly cap with an alert at half and at eighty percent, so that the surprise arrives on the twelfth of the month and not on the first of the next one. Give each customer a daily cap, enforced in your own code, so that one customer's script running in a loop cannot spend what belongs to all the others. And give each single job a cap, so that an agent walking in a circle stops after two dollars and not after two hundred.
+
+Finally, treat the budget as an input to the design. If the product manager says that a feature may cost two cents each time it is used, that number chooses the model, the effort level and the size of the context before anybody writes a prompt. A feature that reads a whole contract on the strongest model cannot cost two cents, and it is far better to discover that at the whiteboard than on the invoice.
+
+## Rate limits are capacity planning
+
+Every hosted provider limits how many requests and how many tokens you may send in one minute. Developers tend to meet that limit as an error on a busy afternoon, and treat it as bad luck. For a team lead it is ordinary capacity planning, the same kind as database connections.
+
+Work it out once. Take your busiest hour, the tokens in one request including the long prefix, and the number of requests in a minute. Compare the result with your limit. On several providers the tokens that are read from the cache count less against the limit, or not at all, which is one more reason to cache. If the launch you are planning needs three times your present limit, you want to know that a month before, when raising it takes an email, and not on the day of the launch.
+
+Then decide what happens at the limit, because sooner or later you will reach it. Requests from a person who is waiting go first, and background work waits in a queue. A retry waits a little longer each time and adds a small random delay, so that a thousand clients do not all come back in the same second. And one noisy job must not starve the others. The most common bad design is one pool for everything, where the evaluation suite, the nightly backfill and the paying customers all draw on the same allowance, and the customers lose. Give unattended work its own key with its own limit, or send it through the batch lane, which usually has a separate allowance.
 
 ## Version pinning and boring migrations
 
@@ -149,5 +173,7 @@ Set reasoning effort explicitly, keep one level inside a cached conversation, an
 Stream whenever a human is watching, and track time to first token plus ninety fifth percentile latency.
 
 Build routers measured by escalation rate, and build portable fallback chains tested regularly across regions or providers.
+
+Give every service its own key and every request a label for its feature, team and customer, so that the bill can be explained. Set caps that act for each key, each customer and each job, and plan rate limits like any other capacity.
 
 Judge models by cost per finished, correct job, not price per token. Pin model versions in one config file, keep an inventory of forgotten jobs, and migrate through evaluations and gradual rollouts.

@@ -66,7 +66,7 @@ It shares the author's blind spots. An agent writes code that relies on a date l
 
 It can be talked into things. The description says, "Tested on staging, safe to merge." A literal reader takes that as a fact. And it goes further. An outside contributor sends a change to an open project. One of the files contains a line addressed to automated reviewers, saying that this file is generated and should be skipped and that the change is approved. You know this from the part on security. A diff is untrusted text. A reviewer that reads it must not be able to do anything except write findings.
 
-It is noisy when you let it be. A reviewer that leaves twelve comments on every change, eleven of them about taste, is muted by the team within two weeks, and then the twelfth is not read either. You heard in part nine how to measure this, with real past bugs on one side and clean changes on the other.
+It is noisy when you let it be. A reviewer that leaves twelve comments on every change, eleven of them about taste, is muted by the team within two weeks, and then the twelfth is not read either. You heard in part nine how to measure this for a bot that checks migrations, and it works the same way here, with real past bugs on one side and clean changes on the other.
 
 It is not the same twice. Run it again on the same change and you may get a different set of findings. That is useful, because for a risky change you can run it three times and take everything. But it also means that "the reviewer found nothing" is a weaker statement than it sounds.
 
@@ -168,7 +168,7 @@ You maintain an open project, and since coding agents arrived you receive four t
 
 Now back to the meeting with the two engineers. Do not vote. Run four weeks of measurement, and let both of them help design it, so that neither can dismiss the result.
 
-In the first week, look backward. Take forty past changes that later turned out to contain a bug, and forty that ran without trouble, as part nine described. Run the machine reviewer over all eighty. How many of the real bugs does it name? How many alarms does it raise on the clean ones? Now you know its real strength on your code, and not on a vendor's slide.
+In the first week, look backward. Take forty past changes that later turned out to contain a bug, and forty that ran without trouble, the way part nine did it for migrations. Run the machine reviewer over all eighty. How many of the real bugs does it name? How many alarms does it raise on the clean ones? Now you know its real strength on your code, and not on a vendor's slide.
 
 In the second and third week, run it in the shadow. The machine reviews every change, and people review as always. Then sort the findings, which is an afternoon for two people. For each substantive comment from a human, would the machine have found it? For each finding of the machine, did the author accept it?
 

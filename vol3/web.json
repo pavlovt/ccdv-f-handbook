@@ -1,0 +1,16 @@
+{
+  "01-how-to-use-this-book.md": { "description": "How to sit the twelve CCDV-F practice exams of Volume III: timing, closed-book rules, marking multiple-response questions and the order to take them in." },
+  "02-exam-1-document-processing-at-scale.md": { "description": "A 53-question CCDV-F practice exam set at Lumenclause, a contract review SaaS, on prompt caching, batch result matching, citations and image limits." },
+  "03-exam-2-conversational-systems.md": { "description": "A 53-question CCDV-F practice exam set at Trellishelp, a support platform, covering chat assistants, ticket triage, escalation paths and batch jobs." },
+  "04-exam-3-batch-and-pipeline-workloads.md": { "description": "A 53-question CCDV-F practice exam on nightly batch and ETL pipelines, covering result joins, custom_id keys, cache hit rates and token limits." },
+  "05-exam-4-developer-tooling-and-code-agents.md": { "description": "A 53-question CCDV-F practice exam on code review and refactoring agents, covering repo caching, output limits, thinking budgets and tool loading." },
+  "06-exam-5-regulated-and-high-assurance-systems.md": { "description": "A 53-question CCDV-F practice exam set in finance and healthcare, covering data residency, spend attribution, strict schemas and model pinning." },
+  "07-exam-6-scale-and-latency.md": { "description": "A 53-question CCDV-F practice exam set in consumer-scale apps, covering latency budgets, streaming, fast mode, rate limits and mobile uploads." },
+  "08-exam-7-commerce-and-catalogue-systems.md": { "description": "A 53-question CCDV-F practice exam set on a retailer's catalogue platform, covering image costs, JSON extraction, SKU batches and citations." },
+  "09-exam-8-content-operations-at-volume.md": { "description": "A 53-question CCDV-F practice exam set in a media group's translation, metadata and archive pipelines, covering JSON output and batch limits." },
+  "10-exam-9-enterprise-knowledge-and-retrieval.md": { "description": "A 53-question CCDV-F practice exam set in enterprise wiki and runbook assistants, covering cache layout, stale documents and Files API access." },
+  "11-exam-10-multimodal-and-document-systems.md": { "description": "A 53-question CCDV-F practice exam set in scanned archive and document systems, covering page image costs, Files API limits and PDF size caps." },
+  "12-exam-11-research-and-analytical-systems.md": { "description": "A 53-question CCDV-F practice exam set at Polaris Scholar, a research platform, covering long-corpus caching, JSON truncation and batch limits." },
+  "13-exam-12-migration-and-modernisation.md": { "description": "A 53-question CCDV-F practice exam set at Halyard Systems, migrating the Keel service off deprecated models, covering cutover and shadow traffic." },
+  "27-reading-your-results.md": { "description": "How to read your scores across the twelve CCDV-F practice exams: which domains are weak, what the pattern of mistakes means and what to study next." }
+}

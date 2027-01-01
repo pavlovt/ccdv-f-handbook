@@ -1,0 +1,47 @@
+{
+  "01-before-you-begin.md": {
+    "description": "CCDV-F exam basics: eligibility through the Claude Partner Network, exam format, passing score, price, domain weights and a study plan."
+  },
+  "02-how-claude-works-at-the-level-that-affects-your-code.md": {
+    "description": "Tokens, the context window, temperature, top_p and top_k, non-determinism, statelessness, system prompts, model tiers and latency in Claude."
+  },
+  "03-the-messages-api.md": {
+    "description": "The Claude Messages API: request and response shape, content blocks, system prompts, max_tokens, stop_reason, token counting, SDK and REST."
+  },
+  "04-streaming-caching-and-batching.md": {
+    "description": "Streaming with server-sent events, prompt caching with cache breakpoints and TTL, and the Message Batches API, with when to use each one."
+  },
+  "05-structured-output-multimodal-input-and-failure-handling.md": {
+    "description": "Structured JSON output and schemas, image and PDF input, citations, the Files API, API errors, 429 rate limits, retries and overload handling."
+  },
+  "06-choosing-and-optimizing-a-model.md": {
+    "description": "Choosing a Claude model: tiers, model IDs, context window, token pricing, extended thinking, routing, cost per task, latency and migration."
+  },
+  "07-agents-and-workflows.md": {
+    "description": "Agents versus workflows: the agent loop, prompt chaining, routing, orchestrator-workers, subagents, memory, failure modes and the Agent SDK."
+  },
+  "08-prompt-and-context-engineering.md": {
+    "description": "Prompt engineering for Claude: system prompts, XML tags, few-shot examples, long documents, retrieval, templates, iteration and versioning."
+  },
+  "09-tools-and-the-model-context-protocol.md": {
+    "description": "Tool use with Claude: tool definitions and schemas, tool choice, parallel calls, tool errors, and building and connecting MCP servers."
+  },
+  "10-claude-code.md": {
+    "description": "Claude Code: installation, CLAUDE.md, settings, permission modes, hooks, slash commands, skills, subagents, effort levels and MCP servers."
+  },
+  "11-security-and-safety.md": {
+    "description": "Prompt injection, permissions enforced in code, least privilege, confirmation gates, API key management, output validation and tenant isolation."
+  },
+  "12-evaluation-testing-and-debugging.md": {
+    "description": "Evaluating LLM applications: success criteria, eval sets, grading and LLM judges, regression tests, observability, debugging and A/B tests."
+  },
+  "13-full-length-mock-exam.md": {
+    "description": "A full-length CCDV-F mock exam of 53 questions across the eight exam domains, in the format of the real paper, with an answer key that explains each one."
+  },
+  "21-glossary.md": {
+    "description": "Definitions of Claude API and CCDV-F terms, such as adaptive thinking, agent loop, cache breakpoint, content block and context window."
+  },
+  "22-resources.md": {
+    "description": "Official Anthropic documentation, Academy courses, certification pages, Pearson VUE and support contacts, plus a warning about exam dumps."
+  }
+}

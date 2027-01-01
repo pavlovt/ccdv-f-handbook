@@ -1,0 +1,74 @@
+{
+  "01-before-you-press-play.md": {
+    "description": "How the listening edition is organized: eight parts from model choice to evaluation, how names and prices are read, and what applies beyond Claude.",
+    "verdict": "retelling",
+    "counterpart": "vol1/01-before-you-begin.md",
+    "new_share": 0,
+    "why": "An introduction that explains this edition's eight parts, naming conventions and date of its facts; it teaches no topic or technique of its own.",
+    "index": true
+  },
+  "02-choosing-and-optimizing-a-model.md": {
+    "description": "How to choose between Haiku, Sonnet, Opus and Fable: token prices, caching, batches, effort levels, routing, cost per finished job and model migration.",
+    "verdict": "retelling",
+    "counterpart": "vol1/06-choosing-and-optimizing-a-model.md",
+    "new_share": 10,
+    "why": "Tiers, pinning, the Haiku price step, effort, routing, cost per task, sampling and migration follow vol1/06 point by point; only provider fallback, the review bot sum and the repository search add to it, and cost attribution is in vol2/02.",
+    "index": false
+  },
+  "03-agents-and-workflows.md": {
+    "description": "When to use a workflow or an agent, how the tool loop works, turn, token and time budgets, subagents, compaction, approvals and common agent failures.",
+    "verdict": "retelling",
+    "counterpart": "vol1/07-agents-and-workflows.md",
+    "new_share": 15,
+    "why": "The loop, three budgets, five patterns, subagents, compaction, state, checkpoints and four failures match vol1/07; new are git worktrees for parallel agents, the cost of handovers and the agent that skips tests, while safe repeats are in vol2.",
+    "index": false
+  },
+  "04-prompt-and-context-engineering.md": {
+    "description": "Writing prompts as specifications, with examples, tags and structured output, then choosing context, fixing retrieval and testing each prompt change.",
+    "verdict": "retelling",
+    "counterpart": "vol1/08-prompt-and-context-engineering.md",
+    "new_share": 15,
+    "why": "Specification, roles, tags, examples, prefilling, long documents, grounding, templates and layered diagnosis match vol1/08; new are changing an output schema safely, searching code compared with documents, and ownership of a shared prompt.",
+    "index": false
+  },
+  "05-prompting-for-developers.md": {
+    "description": "Better requests to a coding assistant for bugs, features, old code, tests, migrations and reviews, plus prompts for extraction and sorting inside an app.",
+    "verdict": "new",
+    "counterpart": "ai-dev-audio/03-prompting-for-developers.md",
+    "new_share": 85,
+    "why": "vol1/08 has only general prompt rules and nothing on requests for bug fixes, refactoring, tests, race conditions, migrations or code review; however, ai-dev-audio/03 and 04 cover nearly all the same topics with other examples.",
+    "index": false
+  },
+  "06-tools-and-the-model-context-protocol.md": {
+    "description": "How Claude calls tools: descriptions, schemas, strict mode, errors, approvals and limits on bulk actions, then MCP hosts, servers, transports and trust.",
+    "verdict": "retelling",
+    "counterpart": "vol1/09-tools-and-the-model-context-protocol.md",
+    "new_share": 10,
+    "why": "Descriptions, tool choice, parallel calls, errors, strict mode, the approval gate and all of MCP match vol1/09, and dry runs are in vol2/06; new are the per-call ceiling for bulk tools, the test runner that ran nothing and the overlap of many servers.",
+    "index": false
+  },
+  "07-claude-code.md": {
+    "description": "Setting up Claude Code: CLAUDE.md files, settings, permission rules and modes, hooks, skills, subagents, Ultracode, MCP servers and unattended night jobs.",
+    "verdict": "retelling",
+    "counterpart": "vol1/10-claude-code.md",
+    "new_share": 20,
+    "why": "Memory files, settings order, permissions, modes, hooks, skills, Ultracode and MCP scopes match vol1/10; new are one shared instruction file for several assistants, the worked hooks, the incident walkthrough and hardening of unattended CI jobs.",
+    "index": false
+  },
+  "08-security-and-safety.md": {
+    "description": "Prompt injection and the controls that limit it: permissions in code, least privilege, approvals, safe logs, API keys, output checks and tenant isolation.",
+    "verdict": "retelling",
+    "counterpart": "vol1/11-security-and-safety.md",
+    "new_share": 20,
+    "why": "Injection, the three risky abilities, code-level permission checks, approvals, logs, keys, output, jailbreaks and tenants match vol1/11; new are model-written database queries, poisoned repositories, leaked secrets in pasted errors and incident response.",
+    "index": false
+  },
+  "09-evaluation-testing-and-debugging.md": {
+    "description": "Testing systems with varying answers: success criteria, example sets, model judges, regression runs, traces, debugging by layer and A/B tests with users.",
+    "verdict": "retelling",
+    "counterpart": "vol1/12-evaluation-testing-and-debugging.md",
+    "new_share": 15,
+    "why": "Criteria, example sets, judges, regression, percentiles, logging, debugging layers and A/B tests match vol1/12, and repeated runs and step counts are in vol2/05; new are evaluating review bots and coding agents on past commits and the pipeline tiers.",
+    "index": false
+  }
+}

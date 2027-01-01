@@ -1,0 +1,106 @@
+{
+  "01-before-you-press-play.md": {
+    "description": "Introduction to a listening handbook for senior developers and team leads: who it is for, why Claude is the main example, and what the twelve parts cover.",
+    "verdict": "new",
+    "counterpart": "audio/01-before-you-press-play.md",
+    "new_share": 60,
+    "why": "The no-code format, the spoken names and the note on other model families match the audio introduction, but the audience, the reason for using Claude as an example and the outline of twelve parts belong to this book only.",
+    "index": true
+  },
+  "02-model-economics-and-routing.md": {
+    "description": "How to choose between fast, balanced, deep and local models, and control cost with caching, batches, effort settings, routing, fallbacks and budgets.",
+    "verdict": "retelling",
+    "counterpart": "audio/02-choosing-and-optimizing-a-model.md",
+    "new_share": 15,
+    "why": "Tiers, caching, batches, effort, latency, routing, fallbacks, cost per job, keys and caps, and migration are all in audio/02, and rate limits are in vol2/02; only open weight hosting, provider differences in caching and the planning view of limits are added.",
+    "index": true
+  },
+  "03-prompting-for-developers.md": {
+    "description": "How to ask a coding assistant for bug fixes, features, design reviews, refactoring, tests, database migrations and changes across hundreds of files.",
+    "verdict": "retelling",
+    "counterpart": "audio/05-prompting-for-developers.md",
+    "new_share": 15,
+    "why": "Nearly every section has a section on the same point in audio/05, often under the same title; only testing a design before building it and most of the recipe for a change in four hundred files are new, about 800 of 5,200 words.",
+    "index": true
+  },
+  "04-prompts-inside-software.md": {
+    "description": "Writing prompts that run inside an application: specifications, examples, context selection, structured output, schema changes, unit tests and releases.",
+    "verdict": "retelling",
+    "counterpart": "audio/04-prompt-and-context-engineering.md",
+    "new_share": 5,
+    "why": "Specifications, fences, examples, the five context activities, code search, schema changes, stale pages and prompt releases are in audio/04, and extractors, unknown categories and prompt unit tests are in audio/05; only the examples differ.",
+    "index": true
+  },
+  "05-retrieval-knowledge-and-memory.md": {
+    "description": "Building document search for a model: when to skip it, cutting text, hybrid search, reranking, index updates, permissions, hit rate, memory and training.",
+    "verdict": "new",
+    "counterpart": "audio/04-prompt-and-context-engineering.md",
+    "new_share": 70,
+    "why": "The other books give retrieval a short outline plus stale pages, code search and tenant filters; reranking, query rewriting, index deletions, embedding model changes, user memory design and retrieval versus training are not treated there.",
+    "index": true
+  },
+  "06-workflows-agents-and-multi-agent-systems.md": {
+    "description": "When to use a workflow or an agent, and how to run agents with tool loops, budgets, subagents, saved progress, crash recovery and human approval.",
+    "verdict": "retelling",
+    "counterpart": "audio/03-agents-and-workflows.md",
+    "new_share": 5,
+    "why": "Every section, from the five loop details and three budgets to worktrees, idempotency, approval fatigue and the four ways to run an agent, makes the points of audio/03; the three closing stories are new examples of the same lessons.",
+    "index": true
+  },
+  "07-tools-interfaces-and-mcp.md": {
+    "description": "Designing tools a model can call correctly: descriptions, schemas, dry runs, error messages, approval gates, versioning, and when to build an MCP server.",
+    "verdict": "retelling",
+    "counterpart": "audio/06-tools-and-the-model-context-protocol.md",
+    "new_share": 10,
+    "why": "Descriptions, closed lists, bulk limits, empty results, strict mode, gates, MCP roles and even the log server example are in audio/06; only treating a shared tool as a versioned interface between teams is new, about 300 of 3,200 words.",
+    "index": true
+  },
+  "08-operating-coding-agents-at-scale.md": {
+    "description": "Setting up coding agents for a team: instruction files, permissions, hooks, skills, organization policy, background tasks and unattended pipeline jobs.",
+    "verdict": "retelling",
+    "counterpart": "audio/07-claude-code.md",
+    "new_share": 20,
+    "why": "Shared instruction files, deny rules, hooks, modes, skills, MCP scopes, the good and bad day and the night job are in audio/07; the four decisions for organization policy and the habits for background tasks are new, about 550 of 2,950 words.",
+    "index": true
+  },
+  "09-security-privacy-and-trust-boundaries.md": {
+    "description": "Protecting AI features from prompt injection, data leaks and supply chain attacks with checks in code, least privilege, safe logs and a short threat model.",
+    "verdict": "retelling",
+    "counterpart": "audio/08-security-and-safety.md",
+    "new_share": 10,
+    "why": "Injection, the three risky abilities, session identity, database limits, logs, keys, tenants, the takeover test and incident response are all in audio/08; the threat model in five questions is the only section of its own, about 300 of 3,050 words.",
+    "index": true
+  },
+  "10-evaluation-observability-and-debugging.md": {
+    "description": "Testing systems built on models: example sets, holdouts, model judges, coding agent benchmarks, score noise, traces, debugging steps and A/B experiments.",
+    "verdict": "retelling",
+    "counterpart": "audio/09-evaluation-testing-and-debugging.md",
+    "new_share": 10,
+    "why": "Data sets, judges, agent benchmarks, pipeline tiers, traces, six suspects and live experiments all match audio/09, which also covers score noise, as vol2/04 does in more depth; reading the cases that flipped is a small addition.",
+    "index": true
+  },
+  "11-shipping-a-model-feature.md": {
+    "description": "Taking a model feature from demo to users: whether a model is needed, wrong answers, autonomy levels, outages, human handover, rollout and cost per user.",
+    "verdict": "new",
+    "counterpart": "audio/09-evaluation-testing-and-debugging.md",
+    "new_share": 80,
+    "why": "Product design for wrong answers, levels of freedom per action, disclosure, waiting, the handover to a person, cost spread across users and the page for other departments have no counterpart; fallbacks, shadow runs and user signals partly do.",
+    "index": true
+  },
+  "12-code-review-and-approval.md": {
+    "description": "Who should review and approve code, people or machines: five jobs of review, four risk lanes, automatic approval, audit duties and a four week trial.",
+    "verdict": "new",
+    "counterpart": "audio/05-prompting-for-developers.md",
+    "new_share": 90,
+    "why": "The other books only cover asking for a review, five questions for model-written code and measuring a review bot; the five jobs, risk lanes, approval policy, audit duties and the team trial appear in none of them.",
+    "index": true
+  },
+  "13-ai-augmented-engineering-teams.md": {
+    "description": "Leading a team that uses coding agents: what to delegate, a ninety day rollout, review queues, responsibility, hiring, estimates, metrics and licenses.",
+    "verdict": "new",
+    "counterpart": "audio/05-prompting-for-developers.md",
+    "new_share": 85,
+    "why": "Delegation by checking and undoing, the rollout plan, limits on waiting reviews, onboarding, hiring, estimates and audit records are not in the other books, which only offer scattered advice to team leads on review size, prompts and servers.",
+    "index": true
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "01-about-volume-ii.md": {
+    "description": "What Volume II of the CCDV-F study handbook covers: the three heaviest exam domains, question difficulty, the mock exam and its limits."
+  },
+  "02-integration-architecture-in-production.md": {
+    "description": "Claude API integration in production: deadlines, circuit breaking, prompt caching break-even, batch vs streaming, rate limits and cost attribution."
+  },
+  "03-failure-correctness-and-recovery.md": {
+    "description": "Claude API error handling: 429 and 529 retries, idempotency, max_tokens recovery, structured output validation, observability and post-mortems."
+  },
+  "04-cost-and-performance-engineering.md": {
+    "description": "Claude cost and latency: the cost model, the Haiku 100K cliff, effort levels, cascades and routing, batch economics, benchmarking and migration."
+  },
+  "05-agent-engineering.md": {
+    "description": "Claude agent engineering: run budgets, context strategy, orchestrator-worker design, memory, loop detection, evaluation and human-in-the-loop."
+  },
+  "06-tool-and-mcp-design-at-depth.md": {
+    "description": "Tool and MCP design for Claude: granularity, descriptions, schemas, pagination, error messages, idempotency, MCP servers and third-party trust."
+  },
+  "07-advanced-mock-exam.md": {
+    "description": "An advanced CCDV-F mock exam of 60 questions on integration, model selection and agents, set harder than the real exam, many needing a calculation."
+  }
+}

@@ -1,6 +1,8 @@
 <img src=".github/banner.png" alt="CCDV-F Study Handbook: three volumes, 1,016 questions" width="100%">
 
-Markdown sources for the three-volume study handbook for the **Claude Certified Developer – Foundations (CCDV-F)** exam, plus two listening editions (one aligned to CCDV-F and one standalone model-agnostic developer handbook), and the scripts that build them into EPUB.
+Markdown sources for the three-volume study handbook for the **Claude Certified Developer – Foundations (CCDV-F)** exam, plus two listening editions (one aligned to CCDV-F and one standalone model-agnostic developer handbook), and the scripts that build them into EPUB and into the pages of the website.
+
+Read the books online: <https://pavlovt.github.io/projects/ccdv-f-handbook/>. Every chapter is a page there, and each book is an EPUB to download.
 
 | Folder | Book | Contents |
 |---|---|---|
@@ -19,10 +21,12 @@ Study compilation built from public documentation. Not affiliated with or endors
 ```
 style.css            shared stylesheet for all the books
 build.py             builds the EPUBs into dist/
+website.py           writes the books as pages into a checkout of the website
 preflight.py         checks questions against answer keys, and that the listening edition can be read aloud
 volN/meta.yaml       title page, EPUB metadata, output file name
 volN/cover.png       cover image (optional)
 volN/src/NN-*.md     one file per chapter, exam or answer key
+volN/web.json        for the website: each page's description, and which listening parts stay out of search engines
 audio/               the CCDV-F listening edition, same structure
 ai-dev-audio/        the standalone developer listening handbook, same structure
 dist/                build output (not committed)
@@ -41,6 +45,16 @@ python build.py audio        # the CCDV-F listening edition
 python build.py ai-dev-audio # the standalone developer listening handbook
 python build.py --check      # run preflight first; stop if it finds defects
 ```
+
+## The website
+
+```
+python website.py <folder of pavlovt.github.io>
+```
+
+It writes a contents page for each book and a page for each chapter into `projects/ccdv-f-handbook/` of the website's repository, in the layout of the site's documentation, with a Markdown copy of each page, `llms.txt`, and the pages' lines in the site's `sitemap.xml`. It renders the text with pandoc, checks that no link it wrote is broken, and publishes nothing: commit and push the website's repository to publish.
+
+A page's description for search engines is in the book's `web.json`, keyed by the chapter's file name. A new chapter needs a `description` there (answer keys get one by themselves). A part of a listening book that only retells another chapter has `"index": false` and a `counterpart`: the page is kept out of search engines and links to the chapter that has the subject in full. A part with content of its own is indexed like any other page.
 
 ## Question and answer-key format
 
